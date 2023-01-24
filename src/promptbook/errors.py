@@ -39,5 +39,4 @@ def conflict(code: str, message: str) -> ConflictError:
 
 
 def not_found(entity: str, value: object) -> NotFoundError:
-    return NotFoundError(f"{entity}_not_found",
-                         f"{entity} {value} not found")
+    return NotFoundError(f"{entity}_not_found", f"{entity} {value} not found")
