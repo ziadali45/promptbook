@@ -45,8 +45,7 @@ MIGRATION_1 = (
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )
     """,
-    "CREATE INDEX rehearsal_idx ON rehearsals"
-    " (production_id, rehearsal_on)",
+    "CREATE INDEX rehearsal_idx ON rehearsals (production_id, rehearsal_on)",
 )
 
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
