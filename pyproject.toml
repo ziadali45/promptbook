@@ -36,6 +36,9 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S"]
+# S608: SQL identifiers come only from the closed TABLES allowlist
+# (store._check_columns); every value is a bound parameter.
+ignore = ["S608"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
