@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.errors import conflict
-from promptbook.record import Conn, Family, Stamp, TimestampedRecord
-from promptbook.store import audit_event, mutation, query_dicts, update_row
+from promptbook.record import Family, TimestampedRecord
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date, parse_window
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
