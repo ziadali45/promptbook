@@ -1,0 +1,60 @@
+"""Shared fixtures: in-memory database and factories."""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any
+
+import pytest
+
+from promptbook.errors import PromptbookError
+from promptbook.people import Person, create_person
+from promptbook.productions import Production, create_production
+from promptbook.store import init_db
+
+ACTOR = "sam"
+NOW = "2027-01-01T09:00:00+00:00"
+
+
+@pytest.fixture()
+def db() -> Iterator[sqlite3.Connection]:
+    conn = init_db(":memory:")
+    yield conn
+    conn.close()
+
+
+def act(fn: Any, conn: sqlite3.Connection, *args: Any, **values: Any) -> Any:
+    values.setdefault("actor", ACTOR)
+    values.setdefault("now", NOW)
+    return fn(conn, *args, **values)
+
+
+@contextmanager
+def raises_code(code: str) -> Iterator[None]:
+    with pytest.raises(PromptbookError) as caught:
+        yield
+    assert caught.value.code == code
+
+
+def make_production(conn: sqlite3.Connection, **overrides: object) -> Production:
+    values: dict[str, object] = {
+        "code": "PROD-HAMLET",
+        "title": "Hamlet",
+        "playwright": "William Shakespeare",
+        "opens_on": "2027-03-01",
+        "closes_on": "2027-03-20",
+    }
+    values.update(overrides)
+    return create_production(conn, actor=ACTOR, now=NOW, **values)
+
+
+def make_person(conn: sqlite3.Connection, **overrides: object) -> Person:
+    values: dict[str, object] = {
+        "code": "PER-ADA",
+        "name": "Ada Lovelace",
+        "kind": "actor",
+    }
+    values.update(overrides)
+    return create_person(conn, actor=ACTOR, now=NOW, **values)
