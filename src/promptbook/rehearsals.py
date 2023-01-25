@@ -1,0 +1,76 @@
+"""Rehearsals: calls against a production, with time guards."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from promptbook.errors import conflict
+from promptbook.productions import get_production
+from promptbook.record import Family, TimestampedRecord
+from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.timeutil import parse_date, parse_time, parse_window
+from promptbook.validation import FieldSpec, clean_fields, require_present
+
+
+@dataclass(frozen=True)
+class Rehearsal(TimestampedRecord):
+    production_id: int
+    rehearsal_on: str
+    starts_at: str
+    ends_at: str
+    venue: str
+    called_by: str
+    focus: str
+    notes: str
+
+
+_REHEARSALS = Family("rehearsals", Rehearsal, "rehearsal")
+_SPECS: dict[str, FieldSpec] = {
+    "venue": ("optional_text", 160),
+    "called_by": ("text", 100),
+    "focus": ("optional_text", 200),
+    "notes": ("optional_text", 500),
+}
+
+# fmt: off
+list_rehearsals = _REHEARSALS.child_lister(
+    get_production, "production_id", "rehearsal_on")
+
+
+def schedule_rehearsal(conn: Conn, production_id: int, *,
+                       actor: str, rehearsal_on: str,
+                       starts_at: str, ends_at: str,
+                       now: Stamp = None,
+                       **values: Any) -> Rehearsal:
+    production = get_production(conn, production_id)
+    if not production.active or production.status == "closed":
+        raise conflict("production_closed",
+                       "a closed production takes no rehearsals")
+    cleaned = clean_fields(values, _SPECS, partial=False)
+    require_present(cleaned, "rehearsal", "called_by")
+    day = parse_date("rehearsal_on", rehearsal_on).isoformat()
+    start = parse_time("starts_at", starts_at)
+    end = parse_time("ends_at", ends_at)
+    if end <= start:
+        raise conflict("rehearsal_times_inverted",
+                       "ends_at must follow starts_at")
+    row = {**cleaned, "production_id": production_id,
+           "rehearsal_on": day, "starts_at": start,
+           "ends_at": end}
+    return _REHEARSALS.create(conn, row, actor, now)
+
+
+def rehearsals_between(conn: Conn, *, since: str,
+                       until: str) -> list[dict[str, Any]]:
+    parse_window(since, until)
+    return query_dicts(conn, """
+        SELECT r.id AS rehearsal_id, p.code AS production_code,
+               r.rehearsal_on, r.starts_at, r.ends_at, r.venue,
+               r.focus
+        FROM rehearsals r
+        JOIN productions p ON p.id = r.production_id
+        WHERE r.rehearsal_on BETWEEN ? AND ?
+        ORDER BY r.rehearsal_on, r.starts_at, p.code""",
+        (since, until))
+# fmt: on
