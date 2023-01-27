@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  release:
+    name: verify, build, publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: astral-sh/setup-uv@e58605a9b6da7c637471fab8847a5e5a6b8df081 # v5
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Tag must match package version
+        run: |
+          version=$(python -c "import promptbook; print(promptbook.__version__)")
+          test "v$version" = "$GITHUB_REF_NAME"
+      - name: Re-run tests with coverage gate
+        run: |
+          coverage run -m pytest
+          coverage report
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Build and smoke-test the container
+        run: |
+          docker build -t promptbook:release .
+          docker run --rm promptbook:release healthcheck
+      - name: Publish to PyPI via trusted publishing
+        uses: pypa/gh-action-pypi-publish@993dc8f67a50ee8b6ed29ca8fba8d50a38a7bdf4 # v1.12.4
