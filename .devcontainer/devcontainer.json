@@ -1,0 +1,1 @@
+{"customizations":{"vscode":{"extensions":["ms-python.python","charliermarsh.ruff"],"settings":{"editor.formatOnSave":true,"python.testing.pytestEnabled":true}}},"image":"mcr.microsoft.com/devcontainers/python:3.12","name":"Promptbook","postCreateCommand":"pip install uv && pip install -e ".[dev]""}
