@@ -44,3 +44,38 @@ def duplicate_share(lines: list[str]) -> float:
     counts = Counter(lines)
     duplicated = sum(count - 1 for count in counts.values() if count > 1)
     return 100.0 * duplicated / max(len(lines), 1)
+
+
+def measure() -> dict[str, float]:
+    per_file = [meaningful_lines(path) for path in python_files()]
+    all_lines = [line for lines in per_file for line in lines]
+    filtered = [line for line in all_lines if not is_structural(line)]
+    blocks: Counter[tuple[str, ...]] = Counter()
+    for lines in per_file:
+        for index in range(len(lines) - BLOCK + 1):
+            blocks[tuple(lines[index : index + BLOCK])] += 1
+    repeated = sum(1 for count in blocks.values() if count > 1)
+    return {
+        "lines": float(len(all_lines)),
+        "raw_pct": duplicate_share(all_lines),
+        "filtered_pct": duplicate_share(filtered),
+        "repeated_blocks": float(repeated),
+    }
+
+
+def main(argv: list[str]) -> int:
+    result = measure()
+    print(
+        "duplication: lines={lines:.0f} raw={raw_pct:.2f}% "
+        "filtered={filtered_pct:.2f}% "
+        "repeated_6line_blocks={repeated_blocks:.0f} "
+        f"ceiling={FILTERED_CEILING:.2f}%".format(**result)
+    )
+    if "--check" in argv and result["filtered_pct"] > FILTERED_CEILING:
+        print("duplication gate: FAIL", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
