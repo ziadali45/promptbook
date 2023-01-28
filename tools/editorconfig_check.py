@@ -1,0 +1,54 @@
+"""Check tracked text files honour .editorconfig basics.
+
+Every tracked text file must end with a newline, use LF
+line endings, and carry no trailing whitespace. Binary and
+generated files (uv.lock) are skipped.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKIP = {"uv.lock"}
+TEXT_SUFFIXES = {
+    ".py",
+    ".md",
+    ".toml",
+    ".yml",
+    ".yaml",
+    ".json",
+    ".txt",
+    ".cfg",
+    ".example",
+}
+
+
+def tracked_files() -> list[Path]:
+    output = subprocess.run(
+        ["git", "ls-files"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return [ROOT / line for line in output.splitlines() if line]
+
+
+def problems(path: Path) -> list[str]:
+    if path.name in SKIP or path.suffix not in TEXT_SUFFIXES:
+        if path.name not in {".editorconfig", ".gitignore", "Dockerfile"}:
+            return []
+    data = path.read_bytes()
+    found: list[str] = []
+    if data and not data.endswith(b"\n"):
+        found.append("missing final newline")
+    if b"\r\n" in data:
+        found.append("CRLF line endings")
+    for number, line in enumerate(data.split(b"\n"), start=1):
+        if line != line.rstrip():
+            found.append(f"trailing whitespace on line {number}")
+            break
+    return found
