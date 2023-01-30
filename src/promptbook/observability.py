@@ -14,6 +14,7 @@ import os
 import sys
 from typing import Any
 
+import sentry_sdk
 import structlog
 from prometheus_client import CollectorRegistry, Counter, generate_latest
 
@@ -55,3 +56,34 @@ def configure_logging(level: str | None = None) -> None:
         cache_logger_on_first_use=True,
     )
     _configured = True
+
+
+def get_logger(name: str = "promptbook") -> Any:
+    configure_logging()
+    return structlog.get_logger(name)
+
+
+def init_error_tracking(dsn: str | None = None) -> bool:
+    """Initialise Sentry when a DSN is configured.
+
+    Returns True when error tracking is active. An empty or
+    missing DSN disables it silently by design: Promptbook is
+    local-first and must run fully offline.
+    """
+    chosen = dsn if dsn is not None else os.environ.get("SENTRY_DSN", "")
+    if not chosen.strip():
+        return False
+    sentry_sdk.init(dsn=chosen.strip(), traces_sample_rate=0.0)
+    return True
+
+
+def record_command(command: str, outcome: str) -> None:
+    COMMANDS.labels(command=command or "unknown", outcome=outcome).inc()
+
+
+def record_mutation(entity: str) -> None:
+    MUTATIONS.labels(entity=entity).inc()
+
+
+def metrics_text() -> str:
+    return generate_latest(REGISTRY).decode("utf-8")
