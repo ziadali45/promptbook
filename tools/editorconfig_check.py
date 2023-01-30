@@ -52,3 +52,20 @@ def problems(path: Path) -> list[str]:
             found.append(f"trailing whitespace on line {number}")
             break
     return found
+
+
+def main() -> int:
+    failures = 0
+    for path in tracked_files():
+        for problem in problems(path):
+            print(f"{path.relative_to(ROOT)}: {problem}")
+            failures += 1
+    if failures:
+        print(f"editorconfig check: {failures} problem(s)")
+        return 1
+    print("editorconfig check: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
