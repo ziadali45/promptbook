@@ -15,6 +15,7 @@ from dataclasses import asdict, is_dataclass
 from typing import Any
 
 from promptbook.errors import ConflictError, NotFoundError, PromptbookError, ValidationError
+from promptbook.observability import record_command
 from promptbook.store import Conn
 
 Configure = Callable[[argparse.ArgumentParser], None]
@@ -178,16 +179,22 @@ def run(
             conn = connect(args.database)
         result = handler(args, conn)
     except ValidationError as error:
+        record_command(getattr(args, "command", "") or "", "validation")
         print(json.dumps({"error": error.code, "message": error.message}), file=sys.stderr)
         return 2
     except (ConflictError, NotFoundError) as error:
+        record_command(getattr(args, "command", "") or "", "conflict")
         print(json.dumps({"error": error.code, "message": error.message}), file=sys.stderr)
         return 1
     except PromptbookError as error:
+        record_command(getattr(args, "command", "") or "", "error")
         print(json.dumps({"error": error.code, "message": error.message}), file=sys.stderr)
         return 1
     finally:
         if conn is not None:
             conn.close()
+    record_command(getattr(args, "command", "") or "", "ok")
     print(json.dumps(_serialise(result), indent=2, default=str))
+    if isinstance(result, dict) and result.get("status") == "unhealthy":
+        return 1
     return 0

@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from promptbook import people, productions, rehearsals
+from promptbook import __version__, people, productions, rehearsals
+from promptbook.health import health_report
+from promptbook.observability import metrics_text
 from promptbook.cli_core import (
     ACTIVE,
     CODE,
@@ -159,6 +161,13 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     init_parser = subparsers.add_parser("init", help="initialise the database")
     init_parser.set_defaults(handler=lambda a, c: {"database": a.database, "initialised": True})
+    for name in ("healthcheck", "health"):
+        health_parser = subparsers.add_parser(name, help="report database health")
+        health_parser.set_defaults(handler=lambda a, c: health_report(_conn(c)))
+    version_parser = subparsers.add_parser("version", help="print the Promptbook version")
+    version_parser.set_defaults(handler=lambda a, c: {"version": __version__})
+    metrics_parser = subparsers.add_parser("metrics", help="print Prometheus metrics")
+    metrics_parser.set_defaults(handler=lambda a, c: {"metrics": metrics_text()})
     register_group(
         subparsers,
         "productions",
