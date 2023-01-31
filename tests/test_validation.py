@@ -50,3 +50,55 @@ def test_code_and_text_cleaning() -> None:
     with raises_code("title_too_long"):
         clean_value("title", "x" * 161, ("text", 160))
     assert clean_value("notes", None, ("optional_text", 10)) == ""
+
+
+def test_choice_int_and_flag_cleaning() -> None:
+    kinds = ("choice", ("actor", "crew"))
+    assert clean_value("kind", "actor", kinds) == "actor"
+    assert clean_value("kind", None, kinds) is None
+    with raises_code("kind_invalid"):
+        clean_value("kind", "star", kinds)
+    seats = ("int", (1, 500, True))
+    assert clean_value("seats", 120, seats) == 120
+    with raises_code("seats_invalid"):
+        clean_value("seats", True, seats)
+    with raises_code("seats_invalid"):
+        clean_value("seats", "120", seats)
+    with raises_code("seats_required"):
+        clean_value("seats", None, seats)
+    with raises_code("seats_out_of_range"):
+        clean_value("seats", 0, seats)
+    with raises_code("seats_out_of_range"):
+        clean_value("seats", 501, seats)
+    assert clean_value("seats", None, ("int", (1, 500, False))) is None
+    assert clean_value("active", True, ("flag", None)) == 1
+    assert clean_value("active", 0, ("flag", None)) == 0
+    assert clean_value("active", None, ("flag", None)) is None
+    with raises_code("active_invalid"):
+        clean_value("active", "yes", ("flag", None))
+    with raises_code("field_spec_invalid"):
+        clean_value("odd", 1, ("mystery", None))
+
+
+def test_clean_fields_materialisation_and_unknown() -> None:
+    specs = {
+        "code": ("code", 32),
+        "notes": ("optional_text", 100),
+        "kind": ("choice", ("actor",)),
+        "seats": ("int", (1, 9, False)),
+        "price": OPTIONAL_MONEY,
+    }
+    cleaned = clean_fields({"code": "A-1"}, specs, partial=False)
+    assert cleaned == {
+        "code": "A-1",
+        "notes": "",
+        "kind": None,
+        "seats": None,
+        "price": None,
+    }
+    assert clean_fields({"code": "A-1"}, specs, partial=True) == {"code": "A-1"}
+    with raises_code("unknown_field"):
+        clean_fields({"surprise": 1}, specs, partial=True)
+    with raises_code("venue_name_required"):
+        require_present({"name": ""}, "venue", "name")
+    require_present({"name": "Grand"}, "venue", "name")
