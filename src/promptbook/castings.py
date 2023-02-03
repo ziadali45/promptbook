@@ -87,3 +87,36 @@ def create_casting(
         "is_cover": int(cleaned.get("is_cover") or 0),
     }
     return _CASTINGS.create(conn, row, actor, now)
+
+
+def _check_acceptable(conn: Conn, casting: Casting) -> None:
+    role = get_role(conn, casting.role_id)
+    if not casting.is_cover:
+        rival = conn.execute(
+            """
+            SELECT id FROM castings
+            WHERE role_id = ? AND status = 'accepted'
+              AND is_cover = 0 AND id != ?
+            """,
+            (casting.role_id, casting.id),
+        ).fetchone()
+        if rival is not None:
+            raise conflict(
+                "role_already_cast", "role already has an accepted casting"
+            )
+    if role.kind == "principal" and not casting.is_cover:
+        other = conn.execute(
+            """
+            SELECT c.id FROM castings c
+            JOIN roles r ON r.id = c.role_id
+            WHERE c.person_id = ? AND c.status = 'accepted'
+              AND c.is_cover = 0 AND r.kind = 'principal'
+              AND r.production_id = ? AND c.id != ?
+            """,
+            (casting.person_id, role.production_id, casting.id),
+        ).fetchone()
+        if other is not None:
+            raise conflict(
+                "person_double_cast",
+                "person already holds a principal role in this production",
+            )
