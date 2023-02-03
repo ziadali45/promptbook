@@ -49,3 +49,41 @@ get_casting = _CASTINGS.get
 list_castings = _CASTINGS.child_lister(
     get_role, "role_id", "id", status_choices=STATUSES
 )
+
+
+def create_casting(
+    conn: Conn,
+    role_id: int,
+    person_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> Casting:
+    role = get_role(conn, role_id)
+    person = get_person(conn, person_id)
+    if not role.active:
+        raise conflict("role_inactive", "an inactive role takes no castings")
+    if not person.active:
+        raise conflict("person_inactive", "an inactive person cannot be cast")
+    cleaned = clean_fields(values, _SPECS, partial=False)
+    duplicate = conn.execute(
+        """
+        SELECT id FROM castings
+        WHERE role_id = ? AND person_id = ?
+          AND status IN ('offered', 'accepted')
+        """,
+        (role_id, person_id),
+    ).fetchone()
+    if duplicate is not None:
+        raise conflict(
+            "casting_exists", "person already has a live casting for this role"
+        )
+    row = {
+        **cleaned,
+        "role_id": role_id,
+        "person_id": person_id,
+        "status": "offered",
+        "is_cover": int(cleaned.get("is_cover") or 0),
+    }
+    return _CASTINGS.create(conn, row, actor, now)
