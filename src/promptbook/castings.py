@@ -120,3 +120,43 @@ def _check_acceptable(conn: Conn, casting: Casting) -> None:
                 "person_double_cast",
                 "person already holds a principal role in this production",
             )
+
+
+def set_casting_status(
+    conn: Conn,
+    casting_id: int,
+    *,
+    actor: str,
+    status: str,
+    now: Stamp = None,
+) -> Casting:
+    casting = get_casting(conn, casting_id)
+    if status not in STATUSES:
+        raise conflict("casting_status_invalid", f"unknown casting status {status}")
+    if status not in _TRANSITIONS[casting.status]:
+        raise conflict(
+            "casting_transition_invalid",
+            f"casting cannot move {casting.status} to {status}",
+        )
+    if status == "accepted":
+        _check_acceptable(conn, casting)
+    with mutation(conn, actor, now) as (_actor, stamp):
+        update_row(
+            conn, "castings", casting_id, {"status": status, "updated_at": stamp}
+        )
+        audit_event(
+            conn, _actor, stamp, "casting.status", "casting", casting_id, status
+        )
+    return get_casting(conn, casting_id)
+
+
+def update_casting(
+    conn: Conn,
+    casting_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> Casting:
+    cleaned = clean_fields(values, _SPECS, partial=True)
+    return _CASTINGS.update(conn, casting_id, cleaned, actor, now)
