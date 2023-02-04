@@ -200,3 +200,39 @@ def uncast_roles(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+def person_commitments(conn: Conn, person_id: int) -> list[dict[str, Any]]:
+    get_person(conn, person_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT c.id AS casting_id, c.status, c.is_cover, c.fee_cents,
+               r.code AS role_code, r.name AS role_name, r.kind,
+               p.code AS production_code, p.title AS production_title,
+               p.status AS production_status,
+               p.opens_on, p.closes_on
+        FROM castings c
+        JOIN roles r ON r.id = c.role_id
+        JOIN productions p ON p.id = r.production_id
+        WHERE c.person_id = ?
+        ORDER BY p.opens_on, p.code, r.billing_order
+        """,
+        (person_id,),
+    )
+
+
+def casting_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT c.status, COUNT(*) AS castings,
+               COALESCE(SUM(c.fee_cents), 0) AS fee_cents
+        FROM castings c
+        JOIN roles r ON r.id = c.role_id
+        WHERE r.production_id = ?
+        GROUP BY c.status ORDER BY c.status
+        """,
+        (production_id,),
+    )
