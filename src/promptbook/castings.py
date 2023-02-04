@@ -14,6 +14,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.people import get_person
+from promptbook.productions import get_production
 from promptbook.record import Family, TimestampedRecord
 from promptbook.roles import get_role
 from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
@@ -160,3 +161,42 @@ def update_casting(
 ) -> Casting:
     cleaned = clean_fields(values, _SPECS, partial=True)
     return _CASTINGS.update(conn, casting_id, cleaned, actor, now)
+
+
+def casting_board(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Every active role with its accepted casting, if any."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT r.id AS role_id, r.code AS role_code, r.name AS role_name,
+               r.kind, r.billing_order,
+               c.id AS casting_id, p.code AS person_code,
+               p.name AS person_name, c.is_cover, c.fee_cents
+        FROM roles r
+        LEFT JOIN castings c
+          ON c.role_id = r.id AND c.status = 'accepted'
+        LEFT JOIN people p ON p.id = c.person_id
+        WHERE r.production_id = ? AND r.active = 1
+        ORDER BY r.billing_order, r.code, c.is_cover, p.name
+        """,
+        (production_id,),
+    )
+
+
+def uncast_roles(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT r.id AS role_id, r.code, r.name, r.kind, r.billing_order
+        FROM roles r
+        WHERE r.production_id = ? AND r.active = 1
+          AND NOT EXISTS (
+              SELECT 1 FROM castings c
+              WHERE c.role_id = r.id AND c.status = 'accepted'
+                AND c.is_cover = 0)
+        ORDER BY r.billing_order, r.code
+        """,
+        (production_id,),
+    )
