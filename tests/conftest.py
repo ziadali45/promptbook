@@ -12,6 +12,7 @@ import pytest
 from promptbook.errors import PromptbookError
 from promptbook.people import Person, create_person
 from promptbook.productions import Production, create_production
+from promptbook.roles import Role, create_role
 from promptbook.store import init_db
 
 ACTOR = "sam"
@@ -58,3 +59,16 @@ def make_person(conn: sqlite3.Connection, **overrides: object) -> Person:
     }
     values.update(overrides)
     return create_person(conn, actor=ACTOR, now=NOW, **values)
+
+
+def make_role(
+    conn: sqlite3.Connection, production_id: int, **overrides: object
+) -> Role:
+    values: dict[str, object] = {
+        "code": "ROLE-HAMLET",
+        "name": "Hamlet",
+        "kind": "principal",
+        "billing_order": 1,
+    }
+    values.update(overrides)
+    return create_role(conn, production_id, actor=ACTOR, now=NOW, **values)
