@@ -122,3 +122,60 @@ CASTING_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+CASTING_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "board",
+        "casting board for a production",
+        lambda a, c: list_result(
+            castings.casting_board(_conn(c), a.id),
+            (
+                "role_id",
+                "role_code",
+                "role_name",
+                "kind",
+                "billing_order",
+                "casting_id",
+                "person_code",
+                "person_name",
+                "is_cover",
+                "fee_cents",
+            ),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+    (
+        "uncast",
+        "roles without an accepted casting",
+        lambda a, c: list_result(
+            castings.uncast_roles(_conn(c), a.id),
+            ("role_id", "code", "name", "kind", "billing_order"),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+    (
+        "commitments",
+        "castings held by a person",
+        lambda a, c: list_result(
+            castings.person_commitments(_conn(c), a.id),
+            (
+                "casting_id",
+                "status",
+                "is_cover",
+                "role_code",
+                "production_code",
+                "production_status",
+            ),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+    (
+        "summary",
+        "casting summary by status",
+        lambda a, c: list_result(
+            castings.casting_summary(_conn(c), a.id),
+            ("status", "castings", "fee_cents"),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+)
