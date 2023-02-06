@@ -69,3 +69,30 @@ def test_casting_offer_and_accept(db: sqlite3.Connection) -> None:
         act(set_casting_status, db, casting.id, status="offered")
     with raises_code("casting_status_invalid"):
         act(set_casting_status, db, casting.id, status="starred")
+
+
+def test_casting_conflicts_and_covers(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    hamlet = make_role(db, production.id)
+    claudius = make_role(
+        db, production.id, code="ROLE-CLAUDIUS", name="Claudius",
+        billing_order=2,
+    )
+    ada = make_person(db)
+    grace = make_person(db, code="PER-GRACE", name="Grace Hopper")
+    first = act(create_casting, db, hamlet.id, ada.id)
+    act(set_casting_status, db, first.id, status="accepted")
+    rival = act(create_casting, db, hamlet.id, grace.id)
+    with raises_code("role_already_cast"):
+        act(set_casting_status, db, rival.id, status="accepted")
+    act(set_casting_status, db, rival.id, status="declined")
+    cover = act(create_casting, db, hamlet.id, grace.id, is_cover=True)
+    act(set_casting_status, db, cover.id, status="accepted")
+    assert get_casting(db, cover.id).is_cover == 1
+    second_principal = act(create_casting, db, claudius.id, ada.id)
+    with raises_code("person_double_cast"):
+        act(set_casting_status, db, second_principal.id, status="accepted")
+    with raises_code("casting_transition_invalid"):
+        act(set_casting_status, db, rival.id, status="accepted")
+    act(set_casting_status, db, first.id, status="withdrawn")
+    assert uncast_roles(db, production.id)[0]["code"] == "ROLE-HAMLET"
