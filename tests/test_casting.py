@@ -40,3 +40,32 @@ def test_role_register(db: sqlite3.Connection) -> None:
     assert role_summary(db, production.id)[0]["roles"] == 1
     act(set_role_active, db, role.id, active=False)
     assert role_summary(db, production.id) == []
+
+
+def test_casting_offer_and_accept(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    role = make_role(db, production.id)
+    person = make_person(db)
+    assert uncast_roles(db, production.id)[0]["code"] == "ROLE-HAMLET"
+    casting = act(
+        create_casting, db, role.id, person.id, fee_cents="2500.00"
+    )
+    assert casting.status == "offered"
+    assert casting.fee_cents == 250000
+    with raises_code("casting_exists"):
+        act(create_casting, db, role.id, person.id)
+    act(update_casting, db, casting.id, notes="confirmed by phone")
+    assert get_casting(db, casting.id).notes == "confirmed by phone"
+    act(set_casting_status, db, casting.id, status="accepted")
+    assert list_castings(db, role.id, status="accepted").total == 1
+    assert uncast_roles(db, production.id) == []
+    board = casting_board(db, production.id)
+    assert board[0]["person_name"] == "Ada Lovelace"
+    summary = casting_summary(db, production.id)
+    assert summary[0]["fee_cents"] == 250000
+    commitments = person_commitments(db, person.id)
+    assert commitments[0]["role_code"] == "ROLE-HAMLET"
+    with raises_code("casting_transition_invalid"):
+        act(set_casting_status, db, casting.id, status="offered")
+    with raises_code("casting_status_invalid"):
+        act(set_casting_status, db, casting.id, status="starred")
