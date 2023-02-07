@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from promptbook import __version__, people, productions, rehearsals
+from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.cli_core import (
@@ -178,6 +179,14 @@ def build_parser() -> argparse.ArgumentParser:
     register_group(subparsers, "people", "people register", "people_command", _PEOPLE_LEAVES)
     register_group(
         subparsers, "rehearsals", "rehearsal scheduling", "rehearsals_command", _REHEARSAL_LEAVES
+    )
+    register_group(subparsers, "roles", "role register", "roles_command", ROLE_LEAVES)
+    register_group(
+        subparsers,
+        "castings",
+        "casting assignments",
+        "castings_command",
+        CASTING_LEAVES + CASTING_REPORT_LEAVES,
     )
     return parser
 
