@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from test_cli import CliRunner
+from conftest import CliRunner
 
 
 def test_cli_casting_round_trip(

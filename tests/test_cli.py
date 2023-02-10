@@ -2,29 +2,8 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from typing import Any
-
 import pytest
-
-from promptbook.cli import main
-
-
-class CliRunner:
-    def __init__(self, database: Path) -> None:
-        self.database = str(database)
-
-    def ok(self, *args: str, capsys: pytest.CaptureFixture[str]) -> Any:
-        code = main(["--database", self.database, *args])
-        out = capsys.readouterr().out
-        assert code == 0, out
-        return json.loads(out)
-
-
-@pytest.fixture()
-def cli(tmp_path: Path) -> CliRunner:
-    return CliRunner(tmp_path / "promptbook.db")
+from conftest import CliRunner
 
 
 # fmt: off
