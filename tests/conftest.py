@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from promptbook.cli import main
 from promptbook.errors import PromptbookError
 from promptbook.people import Person, create_person
 from promptbook.productions import Production, create_production
@@ -72,3 +75,35 @@ def make_role(
     }
     values.update(overrides)
     return create_role(conn, production_id, actor=ACTOR, now=NOW, **values)
+
+
+class CliRunner:
+    """Drive the real parser against a temporary database."""
+
+    def __init__(self, database: Path) -> None:
+        self.database = str(database)
+
+    def run(
+        self, *args: str, capsys: pytest.CaptureFixture[str]
+    ) -> tuple[int, Any, str]:
+        code = main(["--database", self.database, *args])
+        captured = capsys.readouterr()
+        payload = json.loads(captured.out) if captured.out.strip() else None
+        return code, payload, captured.err
+
+    def ok(self, *args: str, capsys: pytest.CaptureFixture[str]) -> Any:
+        code, payload, err = self.run(*args, capsys=capsys)
+        assert code == 0, err
+        return payload
+
+    def fails(
+        self, expected: int, *args: str, capsys: pytest.CaptureFixture[str]
+    ) -> dict[str, Any]:
+        code, _payload, err = self.run(*args, capsys=capsys)
+        assert code == expected, err
+        return json.loads(err)
+
+
+@pytest.fixture()
+def cli(tmp_path: Path) -> CliRunner:
+    return CliRunner(tmp_path / "promptbook.db")
