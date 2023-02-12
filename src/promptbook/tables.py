@@ -29,5 +29,8 @@ TABLES: dict[str, tuple[str, ...]] = {
                        "booking_on", "starts_at", "ends_at",
                        "purpose", "status", "notes",
                        "created_at", "updated_at"),
+    "venue_blackouts": ("id", "venue_id", "starts_on",
+                        "ends_on", "reason", "created_at",
+                        "updated_at"),
 }
 # fmt: on
