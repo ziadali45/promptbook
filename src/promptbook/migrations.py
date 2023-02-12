@@ -112,6 +112,17 @@ MIGRATION_3 = (
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE venue_blackouts (
+        id INTEGER PRIMARY KEY,
+        venue_id INTEGER NOT NULL REFERENCES venues (id),
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX venue_booking_idx ON venue_bookings (venue_id, booking_on)",
+    "CREATE INDEX venue_blackout_idx ON venue_blackouts (venue_id, starts_on)",
 )
 
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
