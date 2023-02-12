@@ -20,5 +20,14 @@ TABLES: dict[str, tuple[str, ...]] = {
     "castings": ("id", "role_id", "person_id", "status",
                  "is_cover", "fee_cents", "notes",
                  "created_at", "updated_at"),
+    "venues": ("id", "code", "name", "city", "address",
+               "capacity", "stage_width_cm", "stage_depth_cm",
+               "hire_cost_cents", "contact_name",
+               "contact_email", "contact_phone", "access_notes",
+               "notes", "active", "created_at", "updated_at"),
+    "venue_bookings": ("id", "venue_id", "production_id",
+                       "booking_on", "starts_at", "ends_at",
+                       "purpose", "status", "notes",
+                       "created_at", "updated_at"),
 }
 # fmt: on
