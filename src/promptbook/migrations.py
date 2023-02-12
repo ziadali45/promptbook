@@ -81,7 +81,41 @@ MIGRATION_2 = (
     "CREATE INDEX casting_person_idx ON castings (person_id, status)",
 )
 
+MIGRATION_3 = (
+    """
+    CREATE TABLE venues (
+        id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL, city TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        capacity INTEGER NOT NULL DEFAULT 0,
+        stage_width_cm INTEGER, stage_depth_cm INTEGER,
+        hire_cost_cents INTEGER,
+        contact_name TEXT NOT NULL DEFAULT '',
+        contact_email TEXT NOT NULL DEFAULT '',
+        contact_phone TEXT NOT NULL DEFAULT '',
+        access_notes TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE venue_bookings (
+        id INTEGER PRIMARY KEY,
+        venue_id INTEGER NOT NULL REFERENCES venues (id),
+        production_id INTEGER REFERENCES productions (id),
+        booking_on TEXT NOT NULL, starts_at TEXT NOT NULL,
+        ends_at TEXT NOT NULL,
+        purpose TEXT NOT NULL DEFAULT 'performance',
+        status TEXT NOT NULL DEFAULT 'confirmed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
+    (3, "venues bookings blackouts", MIGRATION_3),
 )
