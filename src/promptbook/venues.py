@@ -54,3 +54,41 @@ _SPECS: dict[str, FieldSpec] = {
     "access_notes": ("optional_text", 500),
     "notes": ("optional_text", 500),
 }
+
+create_venue = _VENUES.creator(
+    _SPECS, "code", "name", defaults={"capacity": 0}, unique_field="code"
+)
+get_venue = _VENUES.get
+list_venues = _VENUES.lister("code")
+update_venue = _VENUES.updater(_SPECS, unique_field="code")
+set_venue_active = _VENUES.active
+
+
+def capacity_summary(conn: Conn) -> list[dict[str, object]]:
+    return query_dicts(
+        conn,
+        """
+        SELECT city, COUNT(*) AS venues,
+               COALESCE(SUM(capacity), 0) AS capacity
+        FROM venues WHERE active = 1
+        GROUP BY city ORDER BY capacity DESC, city
+        """,
+    )
+
+
+def venues_fitting(
+    conn: Conn, *, min_capacity: int, min_width_cm: int = 0
+) -> list[dict[str, object]]:
+    """Active venues that can seat and stage a production."""
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS venue_id, code, name, city, capacity,
+               stage_width_cm, stage_depth_cm, hire_cost_cents
+        FROM venues
+        WHERE active = 1 AND capacity >= ?
+          AND COALESCE(stage_width_cm, 0) >= ?
+        ORDER BY capacity, code
+        """,
+        (min_capacity, min_width_cm),
+    )
