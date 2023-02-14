@@ -47,3 +47,30 @@ list_bookings = _BOOKINGS.child_lister(
     get_venue, "venue_id", "booking_on", status_choices=BOOKING_STATUSES
 )
 list_blackouts = _BLACKOUTS.child_lister(get_venue, "venue_id", "starts_on")
+
+
+def _check_window(
+    conn: Conn, venue_id: int, day: str, start: str, end: str
+) -> None:
+    blackout = conn.execute(
+        """
+        SELECT id FROM venue_blackouts
+        WHERE venue_id = ? AND starts_on <= ? AND ends_on >= ?
+        """,
+        (venue_id, day, day),
+    ).fetchone()
+    if blackout is not None:
+        raise conflict("venue_blackout", "venue is blacked out on that date")
+    overlap = conn.execute(
+        """
+        SELECT id FROM venue_bookings
+        WHERE venue_id = ? AND booking_on = ?
+          AND status = 'confirmed'
+          AND starts_at < ? AND ends_at > ?
+        """,
+        (venue_id, day, end, start),
+    ).fetchone()
+    if overlap is not None:
+        raise conflict(
+            "venue_booking_overlap", "venue already booked for that window"
+        )
