@@ -74,3 +74,44 @@ def _check_window(
         raise conflict(
             "venue_booking_overlap", "venue already booked for that window"
         )
+
+
+def book_venue(
+    conn: Conn,
+    venue_id: int,
+    *,
+    actor: str,
+    booking_on: str,
+    starts_at: str,
+    ends_at: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> VenueBooking:
+    venue = get_venue(conn, venue_id)
+    if not venue.active:
+        raise conflict("venue_inactive", "an inactive venue takes no bookings")
+    if production_id is not None:
+        get_production(conn, production_id)
+    cleaned = clean_fields(values, _SPECS, partial=False)
+    day = parse_date("booking_on", booking_on).isoformat()
+    start = parse_time("starts_at", starts_at)
+    end = parse_time("ends_at", ends_at)
+    if end <= start:
+        raise conflict(
+            "venue_booking_times_inverted", "ends_at must follow starts_at"
+        )
+    status = cleaned.get("status") or "confirmed"
+    if status == "confirmed":
+        _check_window(conn, venue_id, day, start, end)
+    row = {
+        **cleaned,
+        "venue_id": venue_id,
+        "production_id": production_id,
+        "booking_on": day,
+        "starts_at": start,
+        "ends_at": end,
+        "purpose": cleaned.get("purpose") or "performance",
+        "status": status,
+    }
+    return _BOOKINGS.create(conn, row, actor, now)
