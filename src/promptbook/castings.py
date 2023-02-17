@@ -17,7 +17,8 @@ from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.record import Family, TimestampedRecord
 from promptbook.roles import get_role
-from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
+from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.transitions import apply_status, check_transition
 from promptbook.validation import FieldSpec, clean_fields
 
 STATUSES = ("offered", "accepted", "declined", "withdrawn")
@@ -132,22 +133,12 @@ def set_casting_status(
     now: Stamp = None,
 ) -> Casting:
     casting = get_casting(conn, casting_id)
-    if status not in STATUSES:
-        raise conflict("casting_status_invalid", f"unknown casting status {status}")
-    if status not in _TRANSITIONS[casting.status]:
-        raise conflict(
-            "casting_transition_invalid",
-            f"casting cannot move {casting.status} to {status}",
-        )
+    check_transition("casting", casting.status, status, STATUSES, _TRANSITIONS)
     if status == "accepted":
         _check_acceptable(conn, casting)
-    with mutation(conn, actor, now) as (_actor, stamp):
-        update_row(
-            conn, "castings", casting_id, {"status": status, "updated_at": stamp}
-        )
-        audit_event(
-            conn, _actor, stamp, "casting.status", "casting", casting_id, status
-        )
+    apply_status(
+        conn, "castings", "casting", casting_id, status, actor=actor, now=now
+    )
     return get_casting(conn, casting_id)
 
 
