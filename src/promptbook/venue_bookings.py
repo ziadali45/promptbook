@@ -171,3 +171,47 @@ def add_blackout(
         "reason": reason.strip(),
     }
     return _BLACKOUTS.create(conn, row, actor, now)
+
+
+def bookings_between(
+    conn: Conn, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT b.id AS booking_id, v.code AS venue_code,
+               v.name AS venue_name, p.code AS production_code,
+               b.booking_on, b.starts_at, b.ends_at,
+               b.purpose, b.status
+        FROM venue_bookings b
+        JOIN venues v ON v.id = b.venue_id
+        LEFT JOIN productions p ON p.id = b.production_id
+        WHERE b.booking_on BETWEEN ? AND ?
+        ORDER BY b.booking_on, b.starts_at, v.code
+        """,
+        (since, until),
+    )
+
+
+def venue_utilisation(
+    conn: Conn, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT v.code AS venue_code, v.name AS venue_name,
+               COUNT(b.id) AS bookings,
+               COALESCE(SUM(CASE WHEN b.status = 'confirmed'
+                                 THEN 1 ELSE 0 END), 0) AS confirmed
+        FROM venues v
+        LEFT JOIN venue_bookings b
+          ON b.venue_id = v.id
+         AND b.booking_on BETWEEN ? AND ?
+        WHERE v.active = 1
+        GROUP BY v.id, v.code, v.name
+        ORDER BY confirmed DESC, v.code
+        """,
+        (since, until),
+    )
