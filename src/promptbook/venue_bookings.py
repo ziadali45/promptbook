@@ -115,3 +115,59 @@ def book_venue(
         "status": status,
     }
     return _BOOKINGS.create(conn, row, actor, now)
+
+
+def set_booking_status(
+    conn: Conn,
+    booking_id: int,
+    *,
+    actor: str,
+    status: str,
+    now: Stamp = None,
+) -> VenueBooking:
+    booking = get_booking(conn, booking_id)
+    if status not in BOOKING_STATUSES:
+        raise conflict(
+            "venue_booking_status_invalid", f"unknown booking status {status}"
+        )
+    if booking.status == "cancelled" and status != "cancelled":
+        raise conflict(
+            "venue_booking_transition_invalid",
+            "a cancelled booking cannot be revived",
+        )
+    if status == "confirmed" and booking.status != "confirmed":
+        _check_window(
+            conn, booking.venue_id, booking.booking_on,
+            booking.starts_at, booking.ends_at,
+        )
+    with mutation(conn, actor, now) as (_actor, stamp):
+        update_row(
+            conn, "venue_bookings", booking_id,
+            {"status": status, "updated_at": stamp},
+        )
+        audit_event(
+            conn, _actor, stamp, "venue_booking.status",
+            "venue_booking", booking_id, status,
+        )
+    return get_booking(conn, booking_id)
+
+
+def add_blackout(
+    conn: Conn,
+    venue_id: int,
+    *,
+    actor: str,
+    starts_on: str,
+    ends_on: str,
+    reason: str = "",
+    now: Stamp = None,
+) -> VenueBlackout:
+    get_venue(conn, venue_id)
+    start, end = parse_window(starts_on, ends_on)
+    row = {
+        "venue_id": venue_id,
+        "starts_on": start.isoformat(),
+        "ends_on": end.isoformat(),
+        "reason": reason.strip(),
+    }
+    return _BLACKOUTS.create(conn, row, actor, now)
