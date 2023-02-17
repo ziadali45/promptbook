@@ -8,8 +8,9 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.productions import get_production
 from promptbook.record import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time, parse_window
+from promptbook.transitions import apply_status, check_transition
 from promptbook.validation import FieldSpec, clean_fields
 from promptbook.venues import BOOKING_STATUSES, PURPOSES, get_venue
 
@@ -126,29 +127,26 @@ def set_booking_status(
     now: Stamp = None,
 ) -> VenueBooking:
     booking = get_booking(conn, booking_id)
-    if status not in BOOKING_STATUSES:
-        raise conflict(
-            "venue_booking_status_invalid", f"unknown booking status {status}"
-        )
-    if booking.status == "cancelled" and status != "cancelled":
-        raise conflict(
-            "venue_booking_transition_invalid",
-            "a cancelled booking cannot be revived",
-        )
+    check_transition(
+        "venue_booking",
+        booking.status,
+        status,
+        BOOKING_STATUSES,
+        {
+            "tentative": BOOKING_STATUSES,
+            "confirmed": BOOKING_STATUSES,
+            "cancelled": ("cancelled",),
+        },
+    )
     if status == "confirmed" and booking.status != "confirmed":
         _check_window(
             conn, booking.venue_id, booking.booking_on,
             booking.starts_at, booking.ends_at,
         )
-    with mutation(conn, actor, now) as (_actor, stamp):
-        update_row(
-            conn, "venue_bookings", booking_id,
-            {"status": status, "updated_at": stamp},
-        )
-        audit_event(
-            conn, _actor, stamp, "venue_booking.status",
-            "venue_booking", booking_id, status,
-        )
+    apply_status(
+        conn, "venue_bookings", "venue_booking", booking_id, status,
+        actor=actor, now=now,
+    )
     return get_booking(conn, booking_id)
 
 
