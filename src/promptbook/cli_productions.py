@@ -52,3 +52,58 @@ _production_list = page_handler(
     ),
     ("id", "code", "title", "status", "opens_on", "closes_on", "active"),
 )
+
+PRODUCTION_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a production",
+        record_handler(
+            lambda a, c: actor_call(
+                productions.create_production,
+                c,
+                opens_on=a.opens_on,
+                closes_on=a.closes_on,
+                **spec_values(a, _PRODUCTION),
+            )
+        ),
+        args_with(
+            (*_PRODUCTION, ("opens_on", "text", None), ("closes_on", "text", None)),
+            required=("code", "title"),
+        ),
+    ),
+    ("list", "list productions", _production_list, _production_list_args),
+    show_leaf("show", "production", productions.get_production),
+    update_leaf("update", "a production", _PRODUCTION, productions.update_production),
+    active_leaf("set-active", "a production", productions.set_production_active),
+    (
+        "status",
+        "set production status",
+        record_handler(
+            lambda a, c: actor_call(
+                productions.set_production_status, c, a.id, status=a.status
+            )
+        ),
+        args_with(
+            (("status", "choice", productions.STATUSES),),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "opening",
+        "productions opening in a window",
+        lambda a, c: list_result(
+            productions.opening_between(_conn(c), since=a.since, until=a.until),
+            ("production_id", "code", "title", "status", "opens_on", "closes_on"),
+        ),
+        WINDOW_ARGS,
+    ),
+    (
+        "summary",
+        "production summary by status",
+        lambda a, c: list_result(
+            productions.status_summary(_conn(c)), ("status", "productions")
+        ),
+        args_with(()),
+    ),
+)
