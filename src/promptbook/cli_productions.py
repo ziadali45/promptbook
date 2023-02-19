@@ -107,3 +107,54 @@ PRODUCTION_LEAVES: tuple[Leaf, ...] = (
         args_with(()),
     ),
 )
+
+_PERSON: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("kind", "choice", people.KINDS),
+    ("email", "text", None),
+    ("phone", "text", None),
+    NOTES,
+)
+
+
+def _person_list_args(parser: Any) -> None:
+    list_args((ACTIVE,))(parser)
+    parser.add_argument("--kind", choices=people.KINDS)
+
+
+_person_list = page_handler(
+    lambda a, c, limit, offset: people.list_people(
+        _conn(c),
+        active=flag_value(a.active),
+        kind=a.kind,
+        limit=limit,
+        offset=offset,
+    ),
+    ("id", "code", "name", "kind", "email", "active"),
+)
+
+PEOPLE_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a person",
+        record_handler(
+            lambda a, c: actor_call(
+                people.create_person, c, **spec_values(a, _PERSON)
+            )
+        ),
+        args_with(_PERSON, required=("code", "name")),
+    ),
+    ("list", "list people", _person_list, _person_list_args),
+    show_leaf("show", "person", people.get_person),
+    update_leaf("update", "a person", _PERSON, people.update_person),
+    active_leaf("set-active", "a person", people.set_person_active),
+    (
+        "summary",
+        "people summary by kind",
+        lambda a, c: list_result(
+            people.kind_summary(_conn(c)), ("kind", "people")
+        ),
+        args_with(()),
+    ),
+)
