@@ -158,3 +158,63 @@ PEOPLE_LEAVES: tuple[Leaf, ...] = (
         args_with(()),
     ),
 )
+
+_REHEARSAL: tuple[ArgSpec, ...] = (
+    ("rehearsal_on", "text", None),
+    ("starts_at", "text", None),
+    ("ends_at", "text", None),
+    ("venue", "text", None),
+    ("called_by", "text", None),
+    ("focus", "text", None),
+    NOTES,
+)
+
+REHEARSAL_LEAVES: tuple[Leaf, ...] = (
+    (
+        "schedule",
+        "schedule a rehearsal",
+        record_handler(
+            lambda a, c: actor_call(
+                rehearsals.schedule_rehearsal,
+                c,
+                a.id,
+                **spec_values(a, _REHEARSAL),
+            )
+        ),
+        args_with(
+            _REHEARSAL,
+            ID,
+            required=("id", "rehearsal_on", "starts_at", "ends_at", "called_by"),
+        ),
+    ),
+    (
+        "list",
+        "list production rehearsals",
+        page_handler(
+            lambda a, c, limit, offset: rehearsals.list_rehearsals(
+                _conn(c), a.id, limit=limit, offset=offset
+            ),
+            ("id", "rehearsal_on", "starts_at", "ends_at", "venue", "focus"),
+        ),
+        id_paging,
+    ),
+    (
+        "between",
+        "rehearsals in a window",
+        lambda a, c: list_result(
+            rehearsals.rehearsals_between(
+                _conn(c), since=a.since, until=a.until
+            ),
+            (
+                "rehearsal_id",
+                "production_code",
+                "rehearsal_on",
+                "starts_at",
+                "ends_at",
+                "venue",
+                "focus",
+            ),
+        ),
+        WINDOW_ARGS,
+    ),
+)
