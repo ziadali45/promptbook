@@ -13,6 +13,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.record import Family, TimestampedRecord
+from promptbook.reporting import grouped_count
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_window
 from promptbook.transitions import apply_status, check_transition
@@ -105,8 +106,5 @@ def opening_between(conn: Conn, *, since: str,
 
 
 def status_summary(conn: Conn) -> list[dict[str, Any]]:
-    return query_dicts(conn, """
-        SELECT status, COUNT(*) AS productions
-        FROM productions WHERE active = 1
-        GROUP BY status ORDER BY productions DESC, status""")
+    return grouped_count(conn, "productions", "status", "productions")
 # fmt: on

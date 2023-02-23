@@ -14,7 +14,8 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.productions import get_production
 from promptbook.record import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.reporting import grouped_count
+from promptbook.store import Conn, Stamp
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 KINDS = ("principal", "supporting", "ensemble", "understudy_track", "crew")
@@ -86,12 +87,11 @@ def create_role(
 
 def role_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
     get_production(conn, production_id)
-    return query_dicts(
+    return grouped_count(
         conn,
-        """
-        SELECT kind, COUNT(*) AS roles FROM roles
-        WHERE production_id = ? AND active = 1
-        GROUP BY kind ORDER BY roles DESC, kind
-        """,
-        (production_id,),
+        "roles",
+        "kind",
+        "roles",
+        scope_field="production_id",
+        scope_value=production_id,
     )
