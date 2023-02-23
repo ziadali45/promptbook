@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from promptbook.record import Family, TimestampedRecord
-from promptbook.store import Conn, query_dicts
+from promptbook.reporting import grouped_count
+from promptbook.store import Conn
 from promptbook.validation import FieldSpec
 
 KINDS = (
@@ -53,8 +54,5 @@ set_person_active = _PEOPLE.active
 
 
 def kind_summary(conn: Conn) -> list[dict[str, object]]:
-    return query_dicts(conn, """
-        SELECT kind, COUNT(*) AS people FROM people
-        WHERE active = 1 GROUP BY kind
-        ORDER BY people DESC, kind""")
+    return grouped_count(conn, "people", "kind", "people")
 # fmt: on
