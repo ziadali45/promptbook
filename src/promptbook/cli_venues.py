@@ -93,3 +93,13 @@ VENUE_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+_BOOKING: tuple[ArgSpec, ...] = (
+    ("booking_on", "text", None),
+    ("starts_at", "text", None),
+    ("ends_at", "text", None),
+    ("production_id", "int", None),
+    ("purpose", "choice", venues.PURPOSES),
+    ("status", "choice", venues.BOOKING_STATUSES),
+    NOTES,
+)
