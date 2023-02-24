@@ -42,3 +42,54 @@ _VENUE: tuple[ArgSpec, ...] = (
     ("access_notes", "text", None),
     NOTES,
 )
+
+VENUE_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a venue",
+        record_handler(
+            lambda a, c: actor_call(
+                venues.create_venue, c, **spec_values(a, _VENUE)
+            )
+        ),
+        args_with(_VENUE, required=("code", "name")),
+    ),
+    (
+        "list",
+        "list venues",
+        page_handler(
+            lambda a, c, limit, offset: venues.list_venues(
+                _conn(c), active=flag_value(a.active), limit=limit, offset=offset
+            ),
+            ("id", "code", "name", "city", "capacity", "active"),
+        ),
+        list_args((ACTIVE,)),
+    ),
+    show_leaf("show", "venue", venues.get_venue),
+    update_leaf("update", "a venue", _VENUE, venues.update_venue),
+    active_leaf("set-active", "a venue", venues.set_venue_active),
+    (
+        "capacity",
+        "capacity summary by city",
+        lambda a, c: list_result(
+            venues.capacity_summary(_conn(c)), ("city", "venues", "capacity")
+        ),
+        args_with(()),
+    ),
+    (
+        "fitting",
+        "venues fitting capacity and stage width",
+        lambda a, c: list_result(
+            venues.venues_fitting(
+                _conn(c),
+                min_capacity=a.min_capacity,
+                min_width_cm=a.min_width_cm or 0,
+            ),
+            ("venue_id", "code", "name", "city", "capacity", "stage_width_cm"),
+        ),
+        args_with(
+            (("min_capacity", "int", None), ("min_width_cm", "int", None)),
+            required=("min_capacity",),
+        ),
+    ),
+)
