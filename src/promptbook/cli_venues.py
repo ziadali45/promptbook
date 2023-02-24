@@ -103,3 +103,58 @@ _BOOKING: tuple[ArgSpec, ...] = (
     ("status", "choice", venues.BOOKING_STATUSES),
     NOTES,
 )
+
+BOOKING_LEAVES: tuple[Leaf, ...] = (
+    (
+        "book",
+        "book a venue window",
+        record_handler(
+            lambda a, c: actor_call(
+                venue_bookings.book_venue,
+                c,
+                a.id,
+                booking_on=a.booking_on,
+                starts_at=a.starts_at,
+                ends_at=a.ends_at,
+                production_id=a.production_id,
+                purpose=a.purpose,
+                status=a.status,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            _BOOKING,
+            ID,
+            required=("id", "booking_on", "starts_at", "ends_at"),
+        ),
+    ),
+    (
+        "list",
+        "list venue bookings",
+        page_handler(
+            lambda a, c, limit, offset: venue_bookings.list_bookings(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "booking_on", "starts_at", "ends_at", "purpose", "status"),
+        ),
+        lambda parser: (
+            id_paging(parser),
+            parser.add_argument("--status", choices=venues.BOOKING_STATUSES),
+        ),
+    ),
+    show_leaf("show", "venue booking", venue_bookings.get_booking),
+    (
+        "status",
+        "set booking status",
+        record_handler(
+            lambda a, c: actor_call(
+                venue_bookings.set_booking_status, c, a.id, status=a.status
+            )
+        ),
+        args_with(
+            (("status", "choice", venues.BOOKING_STATUSES),),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+)
