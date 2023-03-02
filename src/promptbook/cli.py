@@ -10,6 +10,7 @@ from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_L
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
+from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
@@ -47,6 +48,14 @@ def build_parser() -> argparse.ArgumentParser:
         "casting assignments",
         "castings_command",
         CASTING_LEAVES + CASTING_REPORT_LEAVES,
+    )
+    register_group(subparsers, "venues", "venue register", "venues_command", VENUE_LEAVES)
+    register_group(
+        subparsers,
+        "bookings",
+        "venue bookings",
+        "bookings_command",
+        BOOKING_LEAVES + BOOKING_REPORT_LEAVES,
     )
     return parser
 
