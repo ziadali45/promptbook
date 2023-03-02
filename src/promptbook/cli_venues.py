@@ -158,3 +158,37 @@ BOOKING_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "blackout",
+        "add a venue blackout",
+        record_handler(
+            lambda a, c: actor_call(
+                venue_bookings.add_blackout,
+                c,
+                a.id,
+                starts_on=a.starts_on,
+                ends_on=a.ends_on,
+                reason=a.reason or "",
+            )
+        ),
+        args_with(
+            (
+                ("starts_on", "text", None),
+                ("ends_on", "text", None),
+                ("reason", "text", None),
+            ),
+            ID,
+            required=("id", "starts_on", "ends_on"),
+        ),
+    ),
+    (
+        "blackouts",
+        "list venue blackouts",
+        page_handler(
+            lambda a, c, limit, offset: venue_bookings.list_blackouts(
+                _conn(c), a.id, limit=limit, offset=offset
+            ),
+            ("id", "starts_on", "ends_on", "reason"),
+        ),
