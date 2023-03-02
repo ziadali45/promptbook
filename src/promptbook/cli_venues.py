@@ -192,3 +192,37 @@ BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "starts_on", "ends_on", "reason"),
         ),
+        id_paging,
+    ),
+    (
+        "between",
+        "bookings in a window",
+        lambda a, c: list_result(
+            venue_bookings.bookings_between(
+                _conn(c), since=a.since, until=a.until
+            ),
+            (
+                "booking_id",
+                "venue_code",
+                "production_code",
+                "booking_on",
+                "starts_at",
+                "ends_at",
+                "purpose",
+                "status",
+            ),
+        ),
+        WINDOW_ARGS,
+    ),
+    (
+        "utilisation",
+        "venue utilisation in a window",
+        lambda a, c: list_result(
+            venue_bookings.venue_utilisation(
+                _conn(c), since=a.since, until=a.until
+            ),
+            ("venue_code", "venue_name", "bookings", "confirmed"),
+        ),
+        WINDOW_ARGS,
+    ),
+)
