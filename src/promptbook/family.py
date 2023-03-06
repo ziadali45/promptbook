@@ -140,3 +140,63 @@ class Family(Generic[T]):
                     for field, allowed in choice_map.items()
                 }
             if equals:
+                filters["equals"] = {field: kwargs.pop(field, None) for field in equals}
+            if kwargs:
+                raise TypeError(f"unexpected filters: {sorted(kwargs)}")
+            return self.page(conn, order_by, limit, offset, **filters)
+
+        return list_records
+
+    def child_lister(
+        self, parent_get: Any, foreign_key: str, order_by: str, status_choices: Any = None
+    ) -> Any:
+        """List children of a parent record."""
+
+        def list_children(
+            conn: Conn,
+            parent_id: int,
+            *,
+            status: str | None = None,
+            limit: int = 100,
+            offset: int = 0,
+        ) -> Page[T]:
+            parent_get(conn, parent_id)
+            if status_choices is None:
+                if status is not None:
+                    raise TypeError("status filter not supported")
+                return self.page(conn, order_by, limit, offset, equals={foreign_key: parent_id})
+            return self.page(
+                conn,
+                order_by,
+                limit,
+                offset,
+                equals={foreign_key: parent_id},
+                choices={"status": (status, status_choices)},
+            )
+
+        return list_children
+
+    def active(
+        self,
+        conn: Conn,
+        record_id: int,
+        actor: str,
+        active: bool,
+        now: Stamp = None,
+        **options: Any,
+    ) -> T:
+        current = self.get(conn, record_id)
+        if bool(vars(current)["active"]) == active:
+            return current
+        with mutation(conn, actor, now) as (_actor, stamp):
+            update_row(conn, self.table, record_id, {"active": int(active), "updated_at": stamp})
+            audit_event(
+                conn,
+                _actor,
+                stamp,
+                f"{self.entity}.active",
+                self.entity,
+                record_id,
+                "active" if active else "inactive",
+            )
+        return self.get(conn, record_id)
