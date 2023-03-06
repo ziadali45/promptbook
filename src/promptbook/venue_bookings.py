@@ -7,7 +7,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.productions import get_production
-from promptbook.record import Family, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time, parse_window
 from promptbook.transitions import apply_status, check_transition

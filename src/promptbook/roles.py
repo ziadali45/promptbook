@@ -13,7 +13,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.productions import get_production
-from promptbook.record import Family, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, Stamp
 from promptbook.validation import FieldSpec, clean_fields, require_present

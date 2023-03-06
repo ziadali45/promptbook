@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from promptbook.record import Family, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, query_dicts
 from promptbook.validation import FieldSpec
 
