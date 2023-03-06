@@ -80,3 +80,63 @@ class Family(Generic[T]):
             cleaned = clean_fields(values, specs, partial=True)
             for field in drop:
                 cleaned.pop(field, None)
+            return self.update(conn, record_id, cleaned, actor, now, **options)
+
+        return update
+
+    def creator(
+        self,
+        specs: dict[str, FieldSpec],
+        *required: str,
+        defaults: dict[str, Any] | None = None,
+        active: bool = True,
+        **options: Any,
+    ) -> Any:
+        """The create-register-record function families repeat."""
+
+        def create(conn: Conn, *, actor: str, now: Stamp = None, **values: Any) -> T:
+            cleaned = clean_fields(values, specs, partial=False)
+            require_present(cleaned, self.entity, *required)
+            for field, value in (defaults or {}).items():
+                if cleaned.get(field) is None:
+                    cleaned[field] = value
+            row = {**cleaned, "active": 1} if active else cleaned
+            return self.create(conn, row, actor, now, **options)
+
+        return create
+
+    def lister(
+        self,
+        order_by: str,
+        choice_field: Any = None,
+        choices: Any = None,
+        *,
+        active: bool = True,
+        equals: tuple[str, ...] = (),
+    ) -> Any:
+        """The list-register function every family repeats."""
+        if isinstance(choice_field, dict):
+            choice_map = dict(choice_field)
+        elif choice_field is not None:
+            choice_map = {choice_field: choices}
+        else:
+            choice_map = {}
+        has_active = active
+
+        def list_records(
+            conn: Conn,
+            *,
+            active: bool | None = None,
+            limit: int = 50,
+            offset: int = 0,
+            **kwargs: Any,
+        ) -> Page[T]:
+            filters: dict[str, Any] = {}
+            if has_active:
+                filters["flags"] = {"active": active}
+            if choice_map:
+                filters["choices"] = {
+                    field: (kwargs.pop(field, None), allowed)
+                    for field, allowed in choice_map.items()
+                }
+            if equals:
