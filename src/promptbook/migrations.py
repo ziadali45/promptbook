@@ -125,8 +125,40 @@ MIGRATION_3 = (
     "CREATE INDEX venue_blackout_idx ON venue_blackouts (venue_id, starts_on)",
 )
 
+MIGRATION_4 = (
+    """
+    CREATE TABLE props (
+        id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general',
+        quantity INTEGER NOT NULL DEFAULT 1,
+        condition TEXT NOT NULL DEFAULT 'good',
+        location TEXT NOT NULL DEFAULT '',
+        owner TEXT NOT NULL DEFAULT '',
+        replacement_cost_cents INTEGER,
+        notes TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE prop_assignments (
+        id INTEGER PRIMARY KEY,
+        prop_id INTEGER NOT NULL REFERENCES props (id),
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        scene TEXT NOT NULL DEFAULT '',
+        quantity INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'reserved',
+        needed_on TEXT, returned_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
     (3, "venues bookings blackouts", MIGRATION_3),
+    (4, "props costumes fittings", MIGRATION_4),
 )
