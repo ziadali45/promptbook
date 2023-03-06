@@ -1,9 +1,8 @@
-"""Generic record family: create/get/page/update/active.
+"""Record primitives: create/get/page/update over one table.
 
-Domain modules declare ``_F = Family(table, Record, entity)``
-and bind one-line wrappers, instead of repeating the same five
-arguments in every function. Unique rules raise
-``{entity}_exists``; missing rows raise ``{entity}_not_found``.
+The ergonomic ``Family`` seam over these primitives lives
+in ``family``. Unique rules raise ``{entity}_exists``;
+missing rows raise ``{entity}_not_found``.
 """
 
 from __future__ import annotations
@@ -14,7 +13,6 @@ from typing import Any, Generic, TypeVar
 from promptbook.errors import conflict, not_found, validation
 from promptbook.store import Conn, Stamp, audit_event, insert_row, mutation, update_row
 from promptbook.tables import TABLES
-from promptbook.validation import FieldSpec, clean_fields, require_present
 
 
 @dataclass(frozen=True)

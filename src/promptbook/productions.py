@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.errors import conflict
-from promptbook.record import Family, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_window

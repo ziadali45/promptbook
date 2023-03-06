@@ -15,7 +15,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.record import Family, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.roles import get_role
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import apply_status, check_transition

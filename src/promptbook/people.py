@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from promptbook.record import Family, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn
 from promptbook.validation import FieldSpec
