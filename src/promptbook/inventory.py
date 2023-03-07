@@ -38,3 +38,31 @@ def base_specs(cost_field: str) -> dict[str, FieldSpec]:
         "code": ("code", 32),
         "name": ("text", 160),
         "condition": ("choice", CONDITIONS),
+        "location": ("optional_text", 160),
+        cost_field: ("money_cents", (0, 100_000_000, False)),
+        "notes": ("optional_text", 500),
+    }
+
+
+def committed_quantity(
+    conn: Conn, table: str, item_field: str, item_id: int
+) -> int:
+    placeholders = ", ".join("?" for _ in LIVE_ASSIGNMENT_STATUSES)
+    row = conn.execute(
+        f"""
+        SELECT COALESCE(SUM(quantity), 0) FROM {table}
+        WHERE {item_field} = ? AND status IN ({placeholders})
+        """,
+        (item_id, *LIVE_ASSIGNMENT_STATUSES),
+    ).fetchone()
+    return int(row[0])
+
+
+def check_available(
+    entity: str, owned: int, committed: int, requested: int
+) -> None:
+    if requested > owned - committed:
+        raise conflict(
+            f"{entity}_unavailable",
+            f"only {owned - committed} of {owned} available",
+        )
