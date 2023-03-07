@@ -154,6 +154,40 @@ MIGRATION_4 = (
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE costumes (
+        id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL, size TEXT NOT NULL DEFAULT '',
+        period TEXT NOT NULL DEFAULT '',
+        condition TEXT NOT NULL DEFAULT 'good',
+        cleaning_state TEXT NOT NULL DEFAULT 'clean',
+        maker TEXT NOT NULL DEFAULT '',
+        location TEXT NOT NULL DEFAULT '',
+        cost_cents INTEGER,
+        notes TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE costume_fittings (
+        id INTEGER PRIMARY KEY,
+        costume_id INTEGER NOT NULL REFERENCES costumes (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        role_id INTEGER REFERENCES roles (id),
+        fitting_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        measurements TEXT NOT NULL DEFAULT '',
+        alteration_notes TEXT NOT NULL DEFAULT '',
+        due_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX prop_assignment_idx ON prop_assignments (production_id, status)",
+    "CREATE INDEX fitting_idx ON costume_fittings (production_id, status)",
 )
 
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
