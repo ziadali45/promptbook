@@ -9,6 +9,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.inventory import (
     ASSIGNMENT_STATUSES,
+    CONDITIONS,
     ASSIGNMENT_TRANSITIONS,
     base_specs,
     check_available,
@@ -48,3 +49,21 @@ class Prop(TimestampedRecord):
 
 
 _PROPS = Family("props", Prop, "prop")
+_SPECS: dict[str, FieldSpec] = {
+    **base_specs("replacement_cost_cents"),
+    "category": ("choice", CATEGORIES),
+    "quantity": ("int", (0, 100000, False)),
+    "owner": ("optional_text", 120),
+}
+
+create_prop = _PROPS.creator(
+    _SPECS,
+    "code",
+    "name",
+    defaults={"category": "general", "quantity": 1, "condition": "good"},
+    unique_field="code",
+)
+get_prop = _PROPS.get
+list_props = _PROPS.lister("code", "condition", CONDITIONS)
+update_prop = _PROPS.updater(_SPECS, unique_field="code")
+set_prop_active = _PROPS.active
