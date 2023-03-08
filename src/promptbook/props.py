@@ -67,3 +67,60 @@ get_prop = _PROPS.get
 list_props = _PROPS.lister("code", "condition", CONDITIONS)
 update_prop = _PROPS.updater(_SPECS, unique_field="code")
 set_prop_active = _PROPS.active
+
+
+@dataclass(frozen=True)
+class PropAssignment(TimestampedRecord):
+    prop_id: int
+    production_id: int
+    scene: str
+    quantity: int
+    status: str
+    needed_on: str | None
+    returned_on: str | None
+    notes: str
+
+
+_ASSIGNMENTS = Family("prop_assignments", PropAssignment, "prop_assignment")
+_ASSIGNMENT_SPECS: dict[str, FieldSpec] = {
+    "scene": ("optional_text", 120),
+    "quantity": ("int", (1, 100000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_assignment = _ASSIGNMENTS.get
+list_assignments = _ASSIGNMENTS.child_lister(
+    get_production, "production_id", "id", status_choices=ASSIGNMENT_STATUSES
+)
+
+
+def assign_prop(
+    conn: Conn,
+    prop_id: int,
+    production_id: int,
+    *,
+    actor: str,
+    needed_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> PropAssignment:
+    prop = get_prop(conn, prop_id)
+    get_production(conn, production_id)
+    if not prop.active or prop.condition in ("lost", "retired"):
+        raise conflict("prop_unavailable", "prop is not available to assign")
+    cleaned = clean_fields(values, _ASSIGNMENT_SPECS, partial=False)
+    quantity = cleaned.get("quantity") or 1
+    committed = committed_quantity(conn, "prop_assignments", "prop_id", prop_id)
+    check_available("prop", prop.quantity, committed, quantity)
+    row = {
+        **cleaned,
+        "prop_id": prop_id,
+        "production_id": production_id,
+        "quantity": quantity,
+        "status": "reserved",
+        "needed_on": parse_date("needed_on", needed_on).isoformat()
+        if needed_on
+        else None,
+        "returned_on": None,
+    }
+    return _ASSIGNMENTS.create(conn, row, actor, now)
