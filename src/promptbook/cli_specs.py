@@ -71,3 +71,18 @@ WINDOW_ARGS: Configure = args_with(WINDOW, required=("since", "until"))
 ON_ARGS: Configure = args_with((ON,), required=("on",))
 ID_ARGS: Configure = args_with((ID,), required=("id",))
 ACTIVE_ARGS: Configure = args_with((ACTIVE, ID), required=("id", "active"))
+def flag_value(value: str | None) -> bool | None:
+    if value is None:
+        return None
+    return value == "yes"
+
+
+def spec_values(args: argparse.Namespace, specs: tuple[ArgSpec, ...]) -> dict[str, Any]:
+    values: dict[str, Any] = {}
+    for name, kind, _rule in specs:
+        value = getattr(args, name, None)
+        if kind == "flag" and value is not None:
+            value = value == "yes"
+        values[name] = value
+    return values
+
