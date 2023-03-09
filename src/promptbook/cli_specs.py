@@ -19,3 +19,55 @@ Configure = Callable[[argparse.ArgumentParser], None]
 Handler = Callable[[argparse.Namespace, Conn | None], Any]
 Leaf = tuple[str, str, Handler, Configure]
 ArgSpec = tuple[str, str, Any]
+CODE: ArgSpec = ("code", "text", None)
+NAME: ArgSpec = ("name", "text", None)
+NOTES: ArgSpec = ("notes", "text", None)
+ACTIVE: ArgSpec = ("active", "flag", None)
+ID: ArgSpec = ("id", "int", None)
+ON: ArgSpec = ("on", "text", None)
+WINDOW: tuple[ArgSpec, ...] = (("since", "text", None), ("until", "text", None))
+
+
+def _add_spec(parser: argparse.ArgumentParser, spec: ArgSpec, required: bool) -> None:
+    name, kind, rule = spec
+    flag = "--" + name.replace("_", "-")
+    if kind == "int":
+        parser.add_argument(flag, type=int, required=required)
+    elif kind == "choice":
+        parser.add_argument(flag, choices=rule, required=required)
+    elif kind == "flag":
+        parser.add_argument(flag, choices=("yes", "no"), required=required)
+    else:
+        parser.add_argument(flag, required=required)
+
+
+def args_with(
+    specs: tuple[ArgSpec, ...], *extra: ArgSpec, required: tuple[str, ...] = ()
+) -> Configure:
+    def configure(parser: argparse.ArgumentParser) -> None:
+        for spec in (*specs, *extra):
+            _add_spec(parser, spec, spec[0] in required)
+
+    return configure
+
+
+def id_paging(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--id", type=int, required=True)
+    parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--offset", type=int, default=0)
+
+
+def list_args(specs: tuple[ArgSpec, ...]) -> Configure:
+    def configure(parser: argparse.ArgumentParser) -> None:
+        for spec in specs:
+            _add_spec(parser, spec, required=False)
+        parser.add_argument("--limit", type=int, default=50)
+        parser.add_argument("--offset", type=int, default=0)
+
+    return configure
+
+
+WINDOW_ARGS: Configure = args_with(WINDOW, required=("since", "until"))
+ON_ARGS: Configure = args_with((ON,), required=("on",))
+ID_ARGS: Configure = args_with((ID,), required=("id",))
+ACTIVE_ARGS: Configure = args_with((ACTIVE, ID), required=("id", "active"))
