@@ -41,3 +41,41 @@ class Costume(TimestampedRecord):
     cost_cents: int | None
     notes: str
     active: int
+
+
+_COSTUMES = Family("costumes", Costume, "costume")
+_SPECS: dict[str, FieldSpec] = {
+    **base_specs("cost_cents"),
+    "size": ("optional_text", 40),
+    "period": ("optional_text", 80),
+    "cleaning_state": ("choice", CLEANING_STATES),
+    "maker": ("optional_text", 120),
+}
+
+create_costume = _COSTUMES.creator(
+    _SPECS,
+    "code",
+    "name",
+    defaults={"condition": "good", "cleaning_state": "clean"},
+    unique_field="code",
+)
+get_costume = _COSTUMES.get
+list_costumes = _COSTUMES.lister("code", "condition", CONDITIONS)
+update_costume = _COSTUMES.updater(_SPECS, unique_field="code")
+set_costume_active = _COSTUMES.active
+
+
+def cleaning_summary(conn: Conn) -> list[dict[str, Any]]:
+    return grouped_count(conn, "costumes", "cleaning_state", "costumes")
+
+
+def cleaning_queue(conn: Conn) -> list[dict[str, Any]]:
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS costume_id, code, name, cleaning_state, location
+        FROM costumes
+        WHERE active = 1 AND cleaning_state != 'clean'
+        ORDER BY cleaning_state, code
+        """,
+    )
