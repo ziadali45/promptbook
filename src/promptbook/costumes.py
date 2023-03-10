@@ -79,3 +79,33 @@ def cleaning_queue(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY cleaning_state, code
         """,
     )
+
+
+@dataclass(frozen=True)
+class CostumeFitting(TimestampedRecord):
+    costume_id: int
+    person_id: int
+    production_id: int
+    role_id: int | None
+    fitting_on: str
+    status: str
+    measurements: str
+    alteration_notes: str
+    due_on: str | None
+    notes: str
+
+
+_FITTINGS = Family("costume_fittings", CostumeFitting, "costume_fitting")
+_FITTING_SPECS: dict[str, FieldSpec] = {
+    "measurements": ("optional_text", 500),
+    "alteration_notes": ("optional_text", 500),
+    "notes": ("optional_text", 500),
+}
+
+get_fitting = _FITTINGS.get
+list_fittings = _FITTINGS.child_lister(
+    get_production, "production_id", "fitting_on",
+    status_choices=FITTING_STATUSES,
+)
+
+
