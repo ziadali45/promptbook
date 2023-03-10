@@ -6,6 +6,15 @@ from typing import Any
 
 from promptbook import people, productions, rehearsals
 from promptbook.cli_core import (
+    active_leaf,
+    actor_call,
+    list_result,
+    page_handler,
+    record_handler,
+    show_leaf,
+    update_leaf,
+)
+from promptbook.cli_specs import (
     ACTIVE,
     CODE,
     ID,
@@ -14,18 +23,11 @@ from promptbook.cli_core import (
     WINDOW_ARGS,
     ArgSpec,
     Leaf,
-    active_leaf,
-    actor_call,
     args_with,
     flag_value,
     id_paging,
     list_args,
-    list_result,
-    page_handler,
-    record_handler,
-    show_leaf,
     spec_values,
-    update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
 

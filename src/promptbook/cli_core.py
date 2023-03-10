@@ -1,8 +1,9 @@
-"""Declarative CLI core: leaf tables, handlers, JSON output.
+"""CLI handlers and runner: JSON output and exit codes.
 
 Exit codes: 0 answered, 1 negative/partial (conflict, not
 found), 2 unusable input (validation). Records print as JSON
 objects; pages and reports print as ``{total, items}``.
+Argument specs live in ``cli_specs``.
 """
 
 from __future__ import annotations
@@ -14,83 +15,40 @@ from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
 from typing import Any
 
+from promptbook.cli_specs import (
+    ACTIVE_ARGS,
+    ID_ARGS,
+    ArgSpec,
+    Configure,
+    Handler,
+    Leaf,
+    args_with,
+    spec_values,
+)
 from promptbook.errors import ConflictError, NotFoundError, PromptbookError, ValidationError
 from promptbook.observability import record_command
 from promptbook.store import Conn
 
-Configure = Callable[[argparse.ArgumentParser], None]
-Handler = Callable[[argparse.Namespace, Conn | None], Any]
-Leaf = tuple[str, str, Handler, Configure]
-ArgSpec = tuple[str, str, Any]
-
-CODE: ArgSpec = ("code", "text", None)
-NAME: ArgSpec = ("name", "text", None)
-NOTES: ArgSpec = ("notes", "text", None)
-ACTIVE: ArgSpec = ("active", "flag", None)
-ID: ArgSpec = ("id", "int", None)
-ON: ArgSpec = ("on", "text", None)
-WINDOW: tuple[ArgSpec, ...] = (("since", "text", None), ("until", "text", None))
-
-
-def _add_spec(parser: argparse.ArgumentParser, spec: ArgSpec, required: bool) -> None:
-    name, kind, rule = spec
-    flag = "--" + name.replace("_", "-")
-    if kind == "int":
-        parser.add_argument(flag, type=int, required=required)
-    elif kind == "choice":
-        parser.add_argument(flag, choices=rule, required=required)
-    elif kind == "flag":
-        parser.add_argument(flag, choices=("yes", "no"), required=required)
-    else:
-        parser.add_argument(flag, required=required)
-
-
-def args_with(
-    specs: tuple[ArgSpec, ...], *extra: ArgSpec, required: tuple[str, ...] = ()
-) -> Configure:
-    def configure(parser: argparse.ArgumentParser) -> None:
-        for spec in (*specs, *extra):
-            _add_spec(parser, spec, spec[0] in required)
-
-    return configure
-
-
-def id_paging(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--id", type=int, required=True)
-    parser.add_argument("--limit", type=int, default=50)
-    parser.add_argument("--offset", type=int, default=0)
-
-
-def list_args(specs: tuple[ArgSpec, ...]) -> Configure:
-    def configure(parser: argparse.ArgumentParser) -> None:
-        for spec in specs:
-            _add_spec(parser, spec, required=False)
-        parser.add_argument("--limit", type=int, default=50)
-        parser.add_argument("--offset", type=int, default=0)
-
-    return configure
-
-
-WINDOW_ARGS: Configure = args_with(WINDOW, required=("since", "until"))
-ON_ARGS: Configure = args_with((ON,), required=("on",))
-ID_ARGS: Configure = args_with((ID,), required=("id",))
-ACTIVE_ARGS: Configure = args_with((ACTIVE, ID), required=("id", "active"))
-
-
-def flag_value(value: str | None) -> bool | None:
-    if value is None:
-        return None
-    return value == "yes"
-
-
-def spec_values(args: argparse.Namespace, specs: tuple[ArgSpec, ...]) -> dict[str, Any]:
-    values: dict[str, Any] = {}
-    for name, kind, _rule in specs:
-        value = getattr(args, name, None)
-        if kind == "flag" and value is not None:
-            value = value == "yes"
-        values[name] = value
-    return values
+__all__ = [
+    "ACTIVE_ARGS",
+    "ID_ARGS",
+    "ArgSpec",
+    "Configure",
+    "Handler",
+    "Leaf",
+    "active_leaf",
+    "actor_call",
+    "args_with",
+    "list_result",
+    "page_handler",
+    "record_handler",
+    "register_group",
+    "require_conn",
+    "run",
+    "show_leaf",
+    "spec_values",
+    "update_leaf",
+]
 
 
 def require_conn(conn: Conn | None) -> Conn:
