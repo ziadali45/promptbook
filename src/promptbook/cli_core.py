@@ -17,6 +17,7 @@ from typing import Any
 
 from promptbook.cli_specs import (
     ACTIVE_ARGS,
+    ID,
     ID_ARGS,
     ArgSpec,
     Configure,
