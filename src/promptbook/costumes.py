@@ -109,3 +109,37 @@ list_fittings = _FITTINGS.child_lister(
 )
 
 
+def schedule_fitting(
+    conn: Conn,
+    costume_id: int,
+    person_id: int,
+    production_id: int,
+    *,
+    actor: str,
+    fitting_on: str,
+    role_id: int | None = None,
+    due_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> CostumeFitting:
+    costume = get_costume(conn, costume_id)
+    get_person(conn, person_id)
+    get_production(conn, production_id)
+    if role_id is not None:
+        get_role(conn, role_id)
+    if not costume.active or costume.condition in ("lost", "retired"):
+        raise conflict(
+            "costume_unavailable", "costume is not available for fitting"
+        )
+    cleaned = clean_fields(values, _FITTING_SPECS, partial=False)
+    row = {
+        **cleaned,
+        "costume_id": costume_id,
+        "person_id": person_id,
+        "production_id": production_id,
+        "role_id": role_id,
+        "fitting_on": parse_date("fitting_on", fitting_on).isoformat(),
+        "status": "scheduled",
+        "due_on": parse_date("due_on", due_on).isoformat() if due_on else None,
+    }
+    return _FITTINGS.create(conn, row, actor, now)
