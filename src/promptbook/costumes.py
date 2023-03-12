@@ -143,3 +143,51 @@ def schedule_fitting(
         "due_on": parse_date("due_on", due_on).isoformat() if due_on else None,
     }
     return _FITTINGS.create(conn, row, actor, now)
+
+
+def set_fitting_status(
+    conn: Conn,
+    fitting_id: int,
+    *,
+    actor: str,
+    status: str,
+    now: Stamp = None,
+) -> CostumeFitting:
+    fitting = get_fitting(conn, fitting_id)
+    check_transition(
+        "costume_fitting",
+        fitting.status,
+        status,
+        FITTING_STATUSES,
+        FITTING_TRANSITIONS,
+    )
+    apply_status(
+        conn,
+        "costume_fittings",
+        "costume_fitting",
+        fitting_id,
+        status,
+        actor=actor,
+        now=now,
+    )
+    return get_fitting(conn, fitting_id)
+
+
+def costume_plot(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT f.id AS fitting_id, c.code AS costume_code,
+               c.name AS costume_name, p.name AS person_name,
+               r.name AS role_name, f.fitting_on, f.status,
+               f.due_on, c.cleaning_state
+        FROM costume_fittings f
+        JOIN costumes c ON c.id = f.costume_id
+        JOIN people p ON p.id = f.person_id
+        LEFT JOIN roles r ON r.id = f.role_id
+        WHERE f.production_id = ?
+        ORDER BY f.fitting_on, c.code
+        """,
+        (production_id,),
+    )
