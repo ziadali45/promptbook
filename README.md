@@ -9,7 +9,66 @@ SQLite. It records what a production needs, who is doing it,
 where it happens, and whether it is ready — without spreadsheets
 drifting out of sync with the rehearsal room.
 
-## Status
+## What it covers
 
-Early development. The first release will cover productions,
-people, and rehearsal scheduling.
+- **Productions and people** — shows moving from planned to
+  closed, and the actors, crew, and creatives behind them.
+- **Casting** — roles with billing order, offers, acceptances,
+  covers, and a casting board per production.
+- **Rehearsals** — calls against a production with time guards.
+- **Venues** — capacity, stage dimensions, bookings with
+  overlap and blackout guards, and utilisation reports.
+- **Props and costumes** — registers with condition and
+  location, assignments with availability guards, fittings,
+  cleaning queues, and costume plots.
+- **Performances and ticketing** — scheduled performances,
+  ticket types, and box-office sales in exact USD cents.
+
+## Quick start
+
+```text
+promptbook --database promptbook.db init
+promptbook productions add --code PROD-HAMLET --title Hamlet \
+  --opens-on 2027-03-01 --closes-on 2027-03-20
+promptbook people add --code PER-ADA --name "Ada Lovelace"
+promptbook roles add --id 1 --code ROLE-HAMLET --name Hamlet \
+  --kind principal --billing-order 1
+promptbook castings offer --role-id 1 --person-id 1
+promptbook castings status --id 1 --status accepted
+promptbook castings board --id 1
+```
+
+Every command prints JSON. Exit code 0 means answered, 1 means
+a conflict or missing record, and 2 means unusable input.
+Invalid values are refused with a stable error code; nothing
+is silently clamped or defaulted. Money is USD cents, parsed
+exactly: `2500.00` is stored as `250000`, and fractional cents
+are refused.
+
+## Guides
+
+- [Getting started](docs/getting-started.md)
+- [Casting](docs/casting.md)
+- [Venues](docs/venues.md)
+- [Props and costumes](docs/inventory.md)
+- [Performances and ticketing](docs/ticketing.md)
+
+## Development
+
+```text
+pip install -e ".[dev]"
+pytest
+ruff check .
+mypy
+python tools/duplication.py --check
+```
+
+`promptbook healthcheck` (alias `health`) reports database
+health as JSON and exits non-zero when unhealthy; the
+container image uses it as its `HEALTHCHECK`. Structured logs
+go to stderr, error tracking activates only when `SENTRY_DSN`
+is set, and `promptbook metrics` prints Prometheus counters.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
