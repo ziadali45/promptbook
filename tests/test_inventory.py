@@ -65,3 +65,33 @@ def test_prop_register_and_assignment(db: sqlite3.Connection) -> None:
     assert condition_summary(db)[0]["props"] == 1
     with raises_code("prop_assignment_transition_invalid"):
         act(set_assignment_status, db, assignment.id, status="checked_out")
+
+
+def test_costume_register_and_fitting(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    person = make_person(db)
+    role = make_role(db, production.id)
+    costume = create_costume(
+        db, actor=ACTOR, now=NOW, code="COS-CLOAK", name="Black cloak",
+        size="M", period="Elizabethan", cleaning_state="needs_cleaning",
+        cost_cents="320.00",
+    )
+    assert get_costume(db, costume.id).cost_cents == 32000
+    assert list_costumes(db, condition="good").total == 1
+    assert cleaning_queue(db)[0]["code"] == "COS-CLOAK"
+    assert cleaning_summary(db)[0]["costumes"] == 1
+    fitting = act(
+        schedule_fitting, db, costume.id, person.id, production.id,
+        fitting_on="2027-02-10", role_id=role.id, due_on="2027-02-20",
+        measurements="chest 96cm",
+    )
+    assert fitting.status == "scheduled"
+    act(set_fitting_status, db, fitting.id, status="fitted")
+    act(set_fitting_status, db, fitting.id, status="alterations")
+    act(set_fitting_status, db, fitting.id, status="ready")
+    assert list_fittings(db, production.id, status="ready").total == 1
+    plot = costume_plot(db, production.id)
+    assert plot[0]["costume_code"] == "COS-CLOAK"
+    assert plot[0]["role_name"] == "Hamlet"
+    with raises_code("costume_fitting_transition_invalid"):
+        act(set_fitting_status, db, fitting.id, status="fitted")
