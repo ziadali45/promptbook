@@ -131,3 +131,35 @@ PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
             (
                 ("status", "choice", ASSIGNMENT_STATUSES),
                 ("returned_on", "text", None),
+            ),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "readiness",
+        "prop readiness for a production",
+        lambda a, c: list_result(
+            props.prop_readiness(_conn(c), a.id),
+            (
+                "assignment_id",
+                "prop_code",
+                "prop_name",
+                "scene",
+                "quantity",
+                "status",
+                "needed_on",
+                "condition",
+            ),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+    (
+        "summary",
+        "prop summary by condition",
+        lambda a, c: list_result(
+            props.condition_summary(_conn(c)), ("condition", "props")
+        ),
+        args_with(()),
+    ),
+)
