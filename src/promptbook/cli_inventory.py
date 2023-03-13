@@ -163,3 +163,59 @@ PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
         args_with(()),
     ),
 )
+
+_COSTUME: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("size", "text", None),
+    ("period", "text", None),
+    ("condition", "choice", CONDITIONS),
+    ("cleaning_state", "choice", costumes.CLEANING_STATES),
+    ("maker", "text", None),
+    ("location", "text", None),
+    ("cost_cents", "text", None),
+    NOTES,
+)
+
+COSTUME_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a costume",
+        record_handler(
+            lambda a, c: actor_call(
+                costumes.create_costume, c, **spec_values(a, _COSTUME)
+            )
+        ),
+        args_with(_COSTUME, required=("code", "name")),
+    ),
+    (
+        "list",
+        "list costumes",
+        page_handler(
+            lambda a, c, limit, offset: costumes.list_costumes(
+                _conn(c),
+                active=flag_value(a.active),
+                condition=a.condition,
+                limit=limit,
+                offset=offset,
+            ),
+            ("id", "code", "name", "size", "condition", "cleaning_state"),
+        ),
+        lambda parser: (
+            list_args((ACTIVE,))(parser),
+            parser.add_argument("--condition", choices=CONDITIONS),
+        ),
+    ),
+    show_leaf("show", "costume", costumes.get_costume),
+    update_leaf("update", "a costume", _COSTUME, costumes.update_costume),
+    active_leaf("set-active", "a costume", costumes.set_costume_active),
+    (
+        "cleaning-queue",
+        "costumes awaiting cleaning",
+        lambda a, c: list_result(
+            costumes.cleaning_queue(_conn(c)),
+            ("costume_id", "code", "name", "cleaning_state", "location"),
+        ),
+        args_with(()),
+    ),
+)
