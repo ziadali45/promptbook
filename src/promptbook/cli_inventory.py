@@ -40,3 +40,62 @@ _PROP: tuple[ArgSpec, ...] = (
     ("replacement_cost_cents", "text", None),
     NOTES,
 )
+
+PROP_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a prop",
+        record_handler(
+            lambda a, c: actor_call(props.create_prop, c, **spec_values(a, _PROP))
+        ),
+        args_with(_PROP, required=("code", "name")),
+    ),
+    (
+        "list",
+        "list props",
+        page_handler(
+            lambda a, c, limit, offset: props.list_props(
+                _conn(c),
+                active=flag_value(a.active),
+                condition=a.condition,
+                limit=limit,
+                offset=offset,
+            ),
+            ("id", "code", "name", "category", "quantity", "condition", "location"),
+        ),
+        lambda parser: (
+            list_args((ACTIVE,))(parser),
+            parser.add_argument("--condition", choices=CONDITIONS),
+        ),
+    ),
+    show_leaf("show", "prop", props.get_prop),
+    update_leaf("update", "a prop", _PROP, props.update_prop),
+    active_leaf("set-active", "a prop", props.set_prop_active),
+    (
+        "assign",
+        "assign a prop to a production",
+        record_handler(
+            lambda a, c: actor_call(
+                props.assign_prop,
+                c,
+                a.id,
+                a.production_id,
+                scene=a.scene,
+                quantity=a.quantity,
+                needed_on=a.needed_on,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            (
+                ("production_id", "int", None),
+                ("scene", "text", None),
+                ("quantity", "int", None),
+                ("needed_on", "text", None),
+                NOTES,
+            ),
+            ID,
+            required=("id", "production_id"),
+        ),
+    ),
+)
