@@ -99,3 +99,35 @@ PROP_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "assignments",
+        "prop assignments for a production",
+        page_handler(
+            lambda a, c, limit, offset: props.list_assignments(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "prop_id", "scene", "quantity", "status", "needed_on"),
+        ),
+        lambda parser: (
+            id_paging(parser),
+            parser.add_argument("--status", choices=ASSIGNMENT_STATUSES),
+        ),
+    ),
+    (
+        "assignment-status",
+        "set prop assignment status",
+        record_handler(
+            lambda a, c: actor_call(
+                props.set_assignment_status,
+                c,
+                a.id,
+                status=a.status,
+                returned_on=a.returned_on,
+            )
+        ),
+        args_with(
+            (
+                ("status", "choice", ASSIGNMENT_STATUSES),
+                ("returned_on", "text", None),
