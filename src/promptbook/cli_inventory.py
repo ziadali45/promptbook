@@ -259,3 +259,44 @@ FITTING_LEAVES: tuple[Leaf, ...] = (
         "list fittings for a production",
         page_handler(
             lambda a, c, limit, offset: costumes.list_fittings(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "costume_id", "person_id", "fitting_on", "status", "due_on"),
+        ),
+        lambda parser: (
+            id_paging(parser),
+            parser.add_argument("--status", choices=costumes.FITTING_STATUSES),
+        ),
+    ),
+    (
+        "status",
+        "set fitting status",
+        record_handler(
+            lambda a, c: actor_call(
+                costumes.set_fitting_status, c, a.id, status=a.status
+            )
+        ),
+        args_with(
+            (("status", "choice", costumes.FITTING_STATUSES),),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "plot",
+        "costume plot for a production",
+        lambda a, c: list_result(
+            costumes.costume_plot(_conn(c), a.id),
+            (
+                "fitting_id",
+                "costume_code",
+                "costume_name",
+                "person_name",
+                "role_name",
+                "fitting_on",
+                "status",
+            ),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+)
