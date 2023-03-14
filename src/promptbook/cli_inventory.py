@@ -219,3 +219,43 @@ COSTUME_LEAVES: tuple[Leaf, ...] = (
         args_with(()),
     ),
 )
+
+FITTING_LEAVES: tuple[Leaf, ...] = (
+    (
+        "schedule",
+        "schedule a costume fitting",
+        record_handler(
+            lambda a, c: actor_call(
+                costumes.schedule_fitting,
+                c,
+                a.id,
+                a.person_id,
+                a.production_id,
+                fitting_on=a.fitting_on,
+                role_id=a.role_id,
+                due_on=a.due_on,
+                measurements=a.measurements,
+                alteration_notes=a.alteration_notes,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            (
+                ("person_id", "int", None),
+                ("production_id", "int", None),
+                ("role_id", "int", None),
+                ("fitting_on", "text", None),
+                ("due_on", "text", None),
+                ("measurements", "text", None),
+                ("alteration_notes", "text", None),
+                NOTES,
+            ),
+            ID,
+            required=("id", "person_id", "production_id", "fitting_on"),
+        ),
+    ),
+    (
+        "list",
+        "list fittings for a production",
+        page_handler(
+            lambda a, c, limit, offset: costumes.list_fittings(
