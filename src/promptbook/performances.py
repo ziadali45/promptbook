@@ -41,3 +41,20 @@ class Performance(TimestampedRecord):
     status: str
     capacity: int
     notes: str
+
+
+_PERFORMANCES = Family("performances", Performance, "performance")
+_SPECS: dict[str, FieldSpec] = {
+    "running_minutes": ("int", (1, 1440, False)),
+    "interval_minutes": ("int", (0, 240, False)),
+    "capacity": ("int", (0, 100000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_performance = _PERFORMANCES.get
+list_performances = _PERFORMANCES.child_lister(
+    get_production, "production_id", "performance_on",
+    status_choices=STATUSES,
+)
+
+
