@@ -57,5 +57,10 @@ TABLES: dict[str, tuple[str, ...]] = {
     "ticket_types": ("id", "performance_id", "code", "name",
                      "price_cents", "allocation", "active",
                      "created_at", "updated_at"),
+    "ticket_sales": ("id", "performance_id", "ticket_type_id",
+                     "quantity", "unit_price_cents",
+                     "total_cents", "channel", "buyer_name",
+                     "buyer_email", "status", "sold_on",
+                     "notes", "created_at", "updated_at"),
 }
 # fmt: on

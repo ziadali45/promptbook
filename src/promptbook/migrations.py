@@ -220,6 +220,27 @@ MIGRATION_5 = (
         UNIQUE (performance_id, code)
     )
     """,
+    """
+    CREATE TABLE ticket_sales (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        ticket_type_id INTEGER NOT NULL
+            REFERENCES ticket_types (id),
+        quantity INTEGER NOT NULL DEFAULT 1,
+        unit_price_cents INTEGER NOT NULL DEFAULT 0,
+        total_cents INTEGER NOT NULL DEFAULT 0,
+        channel TEXT NOT NULL DEFAULT 'box_office',
+        buyer_name TEXT NOT NULL DEFAULT '',
+        buyer_email TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'confirmed',
+        sold_on TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX performance_idx ON performances (production_id, performance_on)",
+    "CREATE INDEX ticket_sale_idx ON ticket_sales (performance_id, status)",
 )
 
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
