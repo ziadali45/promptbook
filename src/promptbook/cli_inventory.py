@@ -4,11 +4,6 @@ from __future__ import annotations
 
 from promptbook import costumes, props
 from promptbook.cli_core import (
-    ACTIVE,
-    CODE,
-    ID,
-    NAME,
-    NOTES,
     active_leaf,
     actor_call,
     list_result,
@@ -19,6 +14,11 @@ from promptbook.cli_core import (
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_specs import (
+    ACTIVE,
+    CODE,
+    ID,
+    NAME,
+    NOTES,
     ArgSpec,
     Leaf,
     args_with,
