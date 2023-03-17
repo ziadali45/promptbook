@@ -58,3 +58,63 @@ list_performances = _PERFORMANCES.child_lister(
 )
 
 
+def schedule_performance(
+    conn: Conn,
+    production_id: int,
+    venue_id: int,
+    *,
+    actor: str,
+    performance_on: str,
+    starts_at: str,
+    doors_at: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Performance:
+    production = get_production(conn, production_id)
+    venue = get_venue(conn, venue_id)
+    if not production.active or production.status == "closed":
+        raise conflict(
+            "production_closed", "a closed production takes no performances"
+        )
+    if not venue.active:
+        raise conflict("venue_inactive", "an inactive venue hosts no performances")
+    cleaned = clean_fields(values, _SPECS, partial=False)
+    start = parse_time("starts_at", starts_at)
+    doors = parse_time("doors_at", doors_at) if doors_at else None
+    if doors is not None and doors > start:
+        raise conflict(
+            "doors_after_curtain", "doors_at must not follow starts_at"
+        )
+    clash = conn.execute(
+        """
+        SELECT id FROM performances
+        WHERE venue_id = ? AND performance_on = ?
+          AND starts_at = ? AND status != 'cancelled'
+        """,
+        (venue_id, performance_on, start),
+    ).fetchone()
+    if clash is not None:
+        raise conflict(
+            "performance_clash", "venue already has a performance then"
+        )
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "venue_id": venue_id,
+        "performance_on": parse_date(
+            "performance_on", performance_on
+        ).isoformat(),
+        "starts_at": start,
+        "doors_at": doors,
+        "running_minutes": cleaned.get("running_minutes") or 120,
+        "interval_minutes": (
+            cleaned["interval_minutes"]
+            if cleaned.get("interval_minutes") is not None
+            else 20
+        ),
+        "status": "scheduled",
+        "capacity": cleaned.get("capacity")
+        if cleaned.get("capacity") is not None
+        else venue.capacity,
+    }
+    return _PERFORMANCES.create(conn, row, actor, now)
