@@ -118,3 +118,49 @@ def schedule_performance(
         else venue.capacity,
     }
     return _PERFORMANCES.create(conn, row, actor, now)
+
+
+def set_performance_status(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    status: str,
+    now: Stamp = None,
+) -> Performance:
+    performance = get_performance(conn, performance_id)
+    check_transition(
+        "performance", performance.status, status, STATUSES, TRANSITIONS
+    )
+    apply_status(
+        conn,
+        "performances",
+        "performance",
+        performance_id,
+        status,
+        actor=actor,
+        now=now,
+    )
+    return get_performance(conn, performance_id)
+
+
+def performances_between(
+    conn: Conn, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id,
+               p.code AS production_code, p.title,
+               v.code AS venue_code, v.name AS venue_name,
+               pf.performance_on, pf.starts_at, pf.status,
+               pf.capacity
+        FROM performances pf
+        JOIN productions p ON p.id = pf.production_id
+        JOIN venues v ON v.id = pf.venue_id
+        WHERE pf.performance_on BETWEEN ? AND ?
+        ORDER BY pf.performance_on, pf.starts_at, p.code
+        """,
+        (since, until),
+    )
