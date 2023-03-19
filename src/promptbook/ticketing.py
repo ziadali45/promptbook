@@ -38,3 +38,45 @@ class TicketType(TimestampedRecord):
     price_cents: int
     allocation: int | None
     active: int
+
+
+_TYPES = Family("ticket_types", TicketType, "ticket_type")
+_TYPE_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 120),
+    "price_cents": ("money_cents", (0, 10_000_000, False)),
+    "allocation": ("int", (0, 100000, False)),
+}
+
+get_ticket_type = _TYPES.get
+list_ticket_types = _TYPES.child_lister(
+    get_performance, "performance_id", "code"
+)
+set_ticket_type_active = _TYPES.active
+
+
+def create_ticket_type(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> TicketType:
+    get_performance(conn, performance_id)
+    cleaned = clean_fields(values, _TYPE_SPECS, partial=False)
+    require_present(cleaned, "ticket_type", "code", "name")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "price_cents": cleaned.get("price_cents") or 0,
+        "active": 1,
+    }
+    return _TYPES.create(
+        conn,
+        row,
+        actor,
+        now,
+        unique_field="code",
+        unique_scope={"performance_id": performance_id},
+    )
