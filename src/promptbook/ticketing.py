@@ -218,3 +218,36 @@ def box_office_summary(
                COALESCE(SUM(s.total_cents), 0) AS total_cents
         FROM ticket_sales s
         WHERE s.performance_id = ?
+        GROUP BY s.status, s.channel
+        ORDER BY s.status, s.channel
+        """,
+        (performance_id,),
+    )
+
+
+def sales_by_type(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    performance = get_performance(conn, performance_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT t.id AS ticket_type_id, t.code, t.name,
+               t.price_cents, t.allocation,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity ELSE 0 END), 0)
+                   AS sold,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS total_cents
+        FROM ticket_types t
+        LEFT JOIN ticket_sales s ON s.ticket_type_id = t.id
+        WHERE t.performance_id = ?
+        GROUP BY t.id, t.code, t.name, t.price_cents, t.allocation
+        ORDER BY t.code
+        """,
+        (performance_id,),
+    )
+    remaining = performance.capacity - sold_quantity(conn, performance_id)
+    for row in rows:
+        row["capacity"] = performance.capacity
+        row["remaining"] = remaining
+    return rows
