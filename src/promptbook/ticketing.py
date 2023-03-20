@@ -133,3 +133,55 @@ def sold_quantity(
             (performance_id, ticket_type_id),
         ).fetchone()
     return int(row[0])
+
+
+def sell_tickets(
+    conn: Conn,
+    performance_id: int,
+    ticket_type_id: int,
+    *,
+    actor: str,
+    sold_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> TicketSale:
+    performance = get_performance(conn, performance_id)
+    ticket_type = get_ticket_type(conn, ticket_type_id)
+    if ticket_type.performance_id != performance_id:
+        raise conflict(
+            "ticket_type_mismatch",
+            "ticket type belongs to another performance",
+        )
+    if performance.status != "on_sale":
+        raise conflict(
+            "performance_not_on_sale", "performance is not on sale"
+        )
+    if not ticket_type.active:
+        raise conflict("ticket_type_inactive", "ticket type is inactive")
+    cleaned = clean_fields(values, _SALE_SPECS, partial=False)
+    quantity = cleaned.get("quantity") or 1
+    channel = cleaned.get("channel") or "box_office"
+    if sold_quantity(conn, performance_id) + quantity > performance.capacity:
+        raise conflict(
+            "performance_sold_out", "sale exceeds performance capacity"
+        )
+    if ticket_type.allocation is not None:
+        allocated = sold_quantity(conn, performance_id, ticket_type_id)
+        if allocated + quantity > ticket_type.allocation:
+            raise conflict(
+                "ticket_allocation_exceeded",
+                "sale exceeds ticket type allocation",
+            )
+    unit_price = 0 if channel == "comp" else ticket_type.price_cents
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "ticket_type_id": ticket_type_id,
+        "quantity": quantity,
+        "unit_price_cents": unit_price,
+        "total_cents": unit_price * quantity,
+        "channel": channel,
+        "status": "confirmed",
+        "sold_on": parse_date("sold_on", sold_on).isoformat(),
+    }
+    return _SALES.create(conn, row, actor, now)
