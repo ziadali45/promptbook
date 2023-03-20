@@ -80,3 +80,56 @@ def create_ticket_type(
         unique_field="code",
         unique_scope={"performance_id": performance_id},
     )
+
+
+@dataclass(frozen=True)
+class TicketSale(TimestampedRecord):
+    performance_id: int
+    ticket_type_id: int
+    quantity: int
+    unit_price_cents: int
+    total_cents: int
+    channel: str
+    buyer_name: str
+    buyer_email: str
+    status: str
+    sold_on: str
+    notes: str
+
+
+_SALES = Family("ticket_sales", TicketSale, "ticket_sale")
+_SALE_SPECS: dict[str, FieldSpec] = {
+    "quantity": ("int", (1, 10000, False)),
+    "channel": ("choice", CHANNELS),
+    "buyer_name": ("optional_text", 160),
+    "buyer_email": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+
+get_sale = _SALES.get
+list_sales = _SALES.child_lister(
+    get_performance, "performance_id", "id", status_choices=SALE_STATUSES
+)
+
+
+def sold_quantity(
+    conn: Conn, performance_id: int, ticket_type_id: int | None = None
+) -> int:
+    if ticket_type_id is None:
+        row = conn.execute(
+            """
+            SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+            WHERE performance_id = ? AND status = 'confirmed'
+            """,
+            (performance_id,),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            """
+            SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+            WHERE performance_id = ? AND ticket_type_id = ?
+              AND status = 'confirmed'
+            """,
+            (performance_id, ticket_type_id),
+        ).fetchone()
+    return int(row[0])
