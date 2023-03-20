@@ -185,3 +185,36 @@ def sell_tickets(
         "sold_on": parse_date("sold_on", sold_on).isoformat(),
     }
     return _SALES.create(conn, row, actor, now)
+
+
+def set_sale_status(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    status: str,
+    now: Stamp = None,
+) -> TicketSale:
+    sale = get_sale(conn, sale_id)
+    check_transition(
+        "ticket_sale", sale.status, status, SALE_STATUSES, SALE_TRANSITIONS
+    )
+    apply_status(
+        conn, "ticket_sales", "ticket_sale", sale_id, status,
+        actor=actor, now=now,
+    )
+    return get_sale(conn, sale_id)
+
+
+def box_office_summary(
+    conn: Conn, performance_id: int
+) -> list[dict[str, Any]]:
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.status, s.channel,
+               COALESCE(SUM(s.quantity), 0) AS tickets,
+               COALESCE(SUM(s.total_cents), 0) AS total_cents
+        FROM ticket_sales s
+        WHERE s.performance_id = ?
