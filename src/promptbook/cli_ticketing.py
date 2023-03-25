@@ -58,3 +58,61 @@ PERFORMANCE_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "list",
+        "list production performances",
+        page_handler(
+            lambda a, c, limit, offset: performances.list_performances(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            (
+                "id",
+                "venue_id",
+                "performance_on",
+                "starts_at",
+                "status",
+                "capacity",
+            ),
+        ),
+        lambda parser: (
+            id_paging(parser),
+            parser.add_argument("--status", choices=performances.STATUSES),
+        ),
+    ),
+    show_leaf("show", "performance", performances.get_performance),
+    (
+        "status",
+        "set performance status",
+        record_handler(
+            lambda a, c: actor_call(
+                performances.set_performance_status, c, a.id, status=a.status
+            )
+        ),
+        args_with(
+            (("status", "choice", performances.STATUSES),),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "between",
+        "performances in a window",
+        lambda a, c: list_result(
+            performances.performances_between(
+                _conn(c), since=a.since, until=a.until
+            ),
+            (
+                "performance_id",
+                "production_code",
+                "venue_code",
+                "performance_on",
+                "starts_at",
+                "status",
+                "capacity",
+            ),
+        ),
+        WINDOW_ARGS,
+    ),
+)
