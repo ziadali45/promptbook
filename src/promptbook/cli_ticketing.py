@@ -116,3 +116,38 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
         WINDOW_ARGS,
     ),
 )
+
+TICKET_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add-type",
+        "add a ticket type to a performance",
+        record_handler(
+            lambda a, c: actor_call(
+                ticketing.create_ticket_type,
+                c,
+                a.id,
+                code=a.code,
+                name=a.name,
+                price_cents=a.price_cents,
+                allocation=a.allocation,
+            )
+        ),
+        args_with(
+            (
+                ("code", "text", None),
+                ("name", "text", None),
+                ("price_cents", "text", None),
+                ("allocation", "int", None),
+            ),
+            ID,
+            required=("id", "code", "name"),
+        ),
+    ),
+    (
+        "types",
+        "list ticket types for a performance",
+        page_handler(
+            lambda a, c, limit, offset: ticketing.list_ticket_types(
+                _conn(c), a.id, limit=limit, offset=offset
+            ),
+            ("id", "code", "name", "price_cents", "allocation", "active"),
