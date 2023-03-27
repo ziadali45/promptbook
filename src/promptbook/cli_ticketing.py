@@ -151,3 +151,38 @@ TICKET_LEAVES: tuple[Leaf, ...] = (
                 _conn(c), a.id, limit=limit, offset=offset
             ),
             ("id", "code", "name", "price_cents", "allocation", "active"),
+        ),
+        id_paging,
+    ),
+    (
+        "sell",
+        "sell tickets",
+        record_handler(
+            lambda a, c: actor_call(
+                ticketing.sell_tickets,
+                c,
+                a.id,
+                a.ticket_type_id,
+                sold_on=a.sold_on,
+                quantity=a.quantity,
+                channel=a.channel,
+                buyer_name=a.buyer_name,
+                buyer_email=a.buyer_email,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            (
+                ("ticket_type_id", "int", None),
+                ("sold_on", "text", None),
+                ("quantity", "int", None),
+                ("channel", "choice", ticketing.CHANNELS),
+                ("buyer_name", "text", None),
+                ("buyer_email", "text", None),
+                NOTES,
+            ),
+            ID,
+            required=("id", "ticket_type_id", "sold_on"),
+        ),
+    ),
+)
