@@ -186,3 +186,37 @@ TICKET_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "sales",
+        "list ticket sales for a performance",
+        page_handler(
+            lambda a, c, limit, offset: ticketing.list_sales(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            (
+                "id",
+                "ticket_type_id",
+                "quantity",
+                "total_cents",
+                "channel",
+                "status",
+                "sold_on",
+            ),
+        ),
+        lambda parser: (
+            id_paging(parser),
+            parser.add_argument("--status", choices=ticketing.SALE_STATUSES),
+        ),
+    ),
+    (
+        "sale-status",
+        "set ticket sale status",
+        record_handler(
+            lambda a, c: actor_call(
+                ticketing.set_sale_status, c, a.id, status=a.status
+            )
+        ),
+        args_with(
+            (("status", "choice", ticketing.SALE_STATUSES),),
