@@ -220,3 +220,36 @@ TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
         ),
         args_with(
             (("status", "choice", ticketing.SALE_STATUSES),),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "box-office",
+        "box office summary for a performance",
+        lambda a, c: list_result(
+            ticketing.box_office_summary(_conn(c), a.id),
+            ("status", "channel", "tickets", "total_cents"),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+    (
+        "by-type",
+        "sales by ticket type",
+        lambda a, c: list_result(
+            ticketing.sales_by_type(_conn(c), a.id),
+            (
+                "ticket_type_id",
+                "code",
+                "name",
+                "price_cents",
+                "allocation",
+                "sold",
+                "total_cents",
+                "capacity",
+                "remaining",
+            ),
+        ),
+        args_with((ID,), required=("id",)),
+    ),
+)
