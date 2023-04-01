@@ -16,6 +16,12 @@ from promptbook.cli_inventory import (
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
+from promptbook.cli_ticketing import (
+    PERFORMANCE_LEAVES,
+    PERFORMANCE_REPORT_LEAVES,
+    TICKET_LEAVES,
+    TICKET_REPORT_LEAVES,
+)
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
@@ -74,6 +80,15 @@ def build_parser() -> argparse.ArgumentParser:
     register_group(
         subparsers, "fittings", "costume fittings", "fittings_command",
         FITTING_LEAVES,
+    )
+    register_group(
+        subparsers, "performances", "performance scheduling",
+        "performances_command",
+        PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
+    )
+    register_group(
+        subparsers, "tickets", "ticketing and box office",
+        "tickets_command", TICKET_LEAVES + TICKET_REPORT_LEAVES,
     )
     return parser
 
