@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from promptbook import performances, ticketing
 from promptbook.cli_core import (
-    NOTES,
     actor_call,
     list_result,
     page_handler,
@@ -14,6 +13,7 @@ from promptbook.cli_core import (
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_specs import (
     ID,
+    NOTES,
     WINDOW_ARGS,
     ArgSpec,
     Leaf,
