@@ -14,17 +14,16 @@ from promptbook.cli_core import (
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_specs import (
-    ACTIVE,
     CODE,
     ID,
     NAME,
     NOTES,
     ArgSpec,
     Leaf,
+    active_choice_args,
     args_with,
     flag_value,
-    id_paging,
-    list_args,
+    id_choice_args,
     spec_values,
 )
 from promptbook.inventory import ASSIGNMENT_STATUSES, CONDITIONS
@@ -63,10 +62,7 @@ PROP_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "code", "name", "category", "quantity", "condition", "location"),
         ),
-        lambda parser: (
-            list_args((ACTIVE,))(parser),
-            parser.add_argument("--condition", choices=CONDITIONS),
-        ),
+        active_choice_args("condition", CONDITIONS),
     ),
     show_leaf("show", "prop", props.get_prop),
     update_leaf("update", "a prop", _PROP, props.update_prop),
@@ -110,10 +106,7 @@ PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "prop_id", "scene", "quantity", "status", "needed_on"),
         ),
-        lambda parser: (
-            id_paging(parser),
-            parser.add_argument("--status", choices=ASSIGNMENT_STATUSES),
-        ),
+        id_choice_args("status", ASSIGNMENT_STATUSES),
     ),
     (
         "assignment-status",
@@ -201,10 +194,7 @@ COSTUME_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "code", "name", "size", "condition", "cleaning_state"),
         ),
-        lambda parser: (
-            list_args((ACTIVE,))(parser),
-            parser.add_argument("--condition", choices=CONDITIONS),
-        ),
+        active_choice_args("condition", CONDITIONS),
     ),
     show_leaf("show", "costume", costumes.get_costume),
     update_leaf("update", "a costume", _COSTUME, costumes.update_costume),
@@ -263,10 +253,7 @@ FITTING_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "costume_id", "person_id", "fitting_on", "status", "due_on"),
         ),
-        lambda parser: (
-            id_paging(parser),
-            parser.add_argument("--status", choices=costumes.FITTING_STATUSES),
-        ),
+        id_choice_args("status", costumes.FITTING_STATUSES),
     ),
     (
         "status",

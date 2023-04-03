@@ -18,6 +18,7 @@ from promptbook.cli_specs import (
     ArgSpec,
     Leaf,
     args_with,
+    id_choice_args,
     id_paging,
 )
 
@@ -76,10 +77,7 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
                 "capacity",
             ),
         ),
-        lambda parser: (
-            id_paging(parser),
-            parser.add_argument("--status", choices=performances.STATUSES),
-        ),
+        id_choice_args("status", performances.STATUSES),
     ),
     show_leaf("show", "performance", performances.get_performance),
     (
@@ -205,10 +203,7 @@ TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
                 "sold_on",
             ),
         ),
-        lambda parser: (
-            id_paging(parser),
-            parser.add_argument("--status", choices=ticketing.SALE_STATUSES),
-        ),
+        id_choice_args("status", ticketing.SALE_STATUSES),
     ),
     (
         "sale-status",

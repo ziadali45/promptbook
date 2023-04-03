@@ -24,6 +24,7 @@ from promptbook.cli_specs import (
     Leaf,
     args_with,
     flag_value,
+    id_choice_args,
     id_paging,
     list_args,
     spec_values,
@@ -139,10 +140,7 @@ BOOKING_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "booking_on", "starts_at", "ends_at", "purpose", "status"),
         ),
-        lambda parser: (
-            id_paging(parser),
-            parser.add_argument("--status", choices=venues.BOOKING_STATUSES),
-        ),
+        id_choice_args("status", venues.BOOKING_STATUSES),
     ),
     show_leaf("show", "venue booking", venue_bookings.get_booking),
     (

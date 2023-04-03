@@ -86,3 +86,27 @@ def spec_values(args: argparse.Namespace, specs: tuple[ArgSpec, ...]) -> dict[st
         values[name] = value
     return values
 
+
+
+def id_choice_args(field: str, choices: tuple[str, ...]) -> Configure:
+    """Id + paging + one choice filter, for child listings."""
+
+    def configure(parser: argparse.ArgumentParser) -> None:
+        id_paging(parser)
+        parser.add_argument(
+            "--" + field.replace("_", "-"), choices=choices
+        )
+
+    return configure
+
+
+def active_choice_args(field: str, choices: tuple[str, ...]) -> Configure:
+    """Active flag + paging + one choice filter, for registers."""
+
+    def configure(parser: argparse.ArgumentParser) -> None:
+        list_args((ACTIVE,))(parser)
+        parser.add_argument(
+            "--" + field.replace("_", "-"), choices=choices
+        )
+
+    return configure
