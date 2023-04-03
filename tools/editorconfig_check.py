@@ -7,6 +7,7 @@ generated files (uv.lock) are skipped.
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -27,8 +28,9 @@ TEXT_SUFFIXES = {
 
 
 def tracked_files() -> list[Path]:
+    git = shutil.which("git") or "git"
     output = subprocess.run(
-        ["git", "ls-files"],
+        [git, "ls-files"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -38,9 +40,11 @@ def tracked_files() -> list[Path]:
 
 
 def problems(path: Path) -> list[str]:
-    if path.name in SKIP or path.suffix not in TEXT_SUFFIXES:
-        if path.name not in {".editorconfig", ".gitignore", "Dockerfile"}:
-            return []
+    special = {".editorconfig", ".gitignore", "Dockerfile"}
+    if (path.name in SKIP or path.suffix not in TEXT_SUFFIXES) and (
+        path.name not in special
+    ):
+        return []
     data = path.read_bytes()
     found: list[str] = []
     if data and not data.endswith(b"\n"):
