@@ -9,8 +9,8 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.inventory import (
     ASSIGNMENT_STATUSES,
-    CONDITIONS,
     ASSIGNMENT_TRANSITIONS,
+    CONDITIONS,
     base_specs,
     check_available,
     committed_quantity,

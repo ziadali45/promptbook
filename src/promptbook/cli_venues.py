@@ -12,6 +12,7 @@ from promptbook.cli_core import (
     show_leaf,
     update_leaf,
 )
+from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_specs import (
     ACTIVE,
     CODE,
@@ -27,7 +28,6 @@ from promptbook.cli_specs import (
     list_args,
     spec_values,
 )
-from promptbook.cli_core import require_conn as _conn
 
 _VENUE: tuple[ArgSpec, ...] = (
     CODE,

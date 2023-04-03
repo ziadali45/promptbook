@@ -12,6 +12,7 @@ from promptbook.cli_core import (
     show_leaf,
     update_leaf,
 )
+from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_specs import (
     ID,
     NAME,
@@ -22,7 +23,6 @@ from promptbook.cli_specs import (
     id_paging,
     spec_values,
 )
-from promptbook.cli_core import require_conn as _conn
 
 _ROLE: tuple[ArgSpec, ...] = (
     ("code", "text", None),

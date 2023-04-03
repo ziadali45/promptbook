@@ -7,14 +7,14 @@ from typing import Any
 
 from promptbook import __version__
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
+from promptbook.cli_core import register_group, run
+from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
     PROP_LEAVES,
     PROP_REPORT_LEAVES,
 )
-from promptbook.cli_core import register_group, run
-from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_ticketing import (
     PERFORMANCE_LEAVES,
@@ -26,6 +26,7 @@ from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_L
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
