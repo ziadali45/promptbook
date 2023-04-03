@@ -29,7 +29,7 @@ TEXT_SUFFIXES = {
 
 def tracked_files() -> list[Path]:
     git = shutil.which("git") or "git"
-    output = subprocess.run(
+    output = subprocess.run(  # noqa: S603 - fixed argv, no shell
         [git, "ls-files"],
         cwd=ROOT,
         capture_output=True,

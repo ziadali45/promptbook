@@ -20,6 +20,7 @@ from promptbook.cli_specs import (
     ArgSpec,
     Leaf,
     args_with,
+    id_choice_args,
     id_paging,
     spec_values,
 )
@@ -103,10 +104,7 @@ CASTING_LEAVES: tuple[Leaf, ...] = (
             ),
             ("id", "role_id", "person_id", "status", "is_cover", "fee_cents"),
         ),
-        lambda parser: (
-            id_paging(parser),
-            parser.add_argument("--status", choices=castings.STATUSES),
-        ),
+        id_choice_args("status", castings.STATUSES),
     ),
     show_leaf("show", "casting", castings.get_casting),
     (
