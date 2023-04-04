@@ -4,13 +4,10 @@ from __future__ import annotations
 
 from promptbook import costumes, props
 from promptbook.cli_core import (
-    active_leaf,
     actor_call,
     list_result,
     page_handler,
     record_handler,
-    show_leaf,
-    update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import register_leaves
@@ -167,36 +164,31 @@ _COSTUME: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-COSTUME_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a costume",
-        record_handler(
-            lambda a, c: actor_call(
-                costumes.create_costume, c, **spec_values(a, _COSTUME)
-            )
-        ),
-        args_with(_COSTUME, required=("code", "name")),
+COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="costume",
+    specs=_COSTUME,
+    add_handler=record_handler(
+        lambda a, c: actor_call(
+            costumes.create_costume, c, **spec_values(a, _COSTUME)
+        )
     ),
-    (
-        "list",
-        "list costumes",
-        page_handler(
-            lambda a, c, limit, offset: costumes.list_costumes(
-                _conn(c),
-                active=flag_value(a.active),
-                condition=a.condition,
-                limit=limit,
-                offset=offset,
-            ),
-            ("id", "code", "name", "size", "condition", "cleaning_state"),
+    add_configure=args_with(_COSTUME, required=("code", "name")),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: costumes.list_costumes(
+            _conn(c),
+            active=flag_value(a.active),
+            condition=a.condition,
+            limit=limit,
+            offset=offset,
         ),
-        active_choice_args("condition", CONDITIONS),
+        ("id", "code", "name", "size", "condition", "cleaning_state"),
     ),
-    show_leaf("show", "costume", costumes.get_costume),
-    update_leaf("update", "a costume", _COSTUME, costumes.update_costume),
-    active_leaf("set-active", "a costume", costumes.set_costume_active),
-    (
+    list_configure=active_choice_args("condition", CONDITIONS),
+    getter=costumes.get_costume,
+    updater=costumes.update_costume,
+    set_active=costumes.set_costume_active,
+    extra=(
+        (
         "cleaning-queue",
         "costumes awaiting cleaning",
         lambda a, c: list_result(
@@ -204,6 +196,7 @@ COSTUME_LEAVES: tuple[Leaf, ...] = (
             ("costume_id", "code", "name", "cleaning_state", "location"),
         ),
         args_with(()),
+        ),
     ),
 )
 
