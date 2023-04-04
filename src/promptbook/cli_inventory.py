@@ -13,6 +13,7 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import register_leaves
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -40,34 +41,29 @@ _PROP: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-PROP_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a prop",
-        record_handler(
-            lambda a, c: actor_call(props.create_prop, c, **spec_values(a, _PROP))
-        ),
-        args_with(_PROP, required=("code", "name")),
+PROP_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="prop",
+    specs=_PROP,
+    add_handler=record_handler(
+        lambda a, c: actor_call(props.create_prop, c, **spec_values(a, _PROP))
     ),
-    (
-        "list",
-        "list props",
-        page_handler(
-            lambda a, c, limit, offset: props.list_props(
-                _conn(c),
-                active=flag_value(a.active),
-                condition=a.condition,
-                limit=limit,
-                offset=offset,
-            ),
-            ("id", "code", "name", "category", "quantity", "condition", "location"),
+    add_configure=args_with(_PROP, required=("code", "name")),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: props.list_props(
+            _conn(c),
+            active=flag_value(a.active),
+            condition=a.condition,
+            limit=limit,
+            offset=offset,
         ),
-        active_choice_args("condition", CONDITIONS),
+        ("id", "code", "name", "category", "quantity", "condition", "location"),
     ),
-    show_leaf("show", "prop", props.get_prop),
-    update_leaf("update", "a prop", _PROP, props.update_prop),
-    active_leaf("set-active", "a prop", props.set_prop_active),
-    (
+    list_configure=active_choice_args("condition", CONDITIONS),
+    getter=props.get_prop,
+    updater=props.update_prop,
+    set_active=props.set_prop_active,
+    extra=(
+        (
         "assign",
         "assign a prop to a production",
         record_handler(
@@ -92,6 +88,7 @@ PROP_LEAVES: tuple[Leaf, ...] = (
             ),
             ID,
             required=("id", "production_id"),
+        ),
         ),
     ),
 )
