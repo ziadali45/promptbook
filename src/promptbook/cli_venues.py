@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from promptbook import venue_bookings, venues
 from promptbook.cli_core import (
-    active_leaf,
     actor_call,
     list_result,
     page_handler,
     record_handler,
     show_leaf,
-    update_leaf,
 )
+from promptbook.cli_register import register_leaves
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_specs import (
     ACTIVE,
@@ -46,32 +45,25 @@ _VENUE: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-VENUE_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a venue",
-        record_handler(
-            lambda a, c: actor_call(
-                venues.create_venue, c, **spec_values(a, _VENUE)
-            )
-        ),
-        args_with(_VENUE, required=("code", "name")),
+VENUE_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="venue",
+    specs=_VENUE,
+    add_handler=record_handler(
+        lambda a, c: actor_call(venues.create_venue, c, **spec_values(a, _VENUE))
     ),
-    (
-        "list",
-        "list venues",
-        page_handler(
-            lambda a, c, limit, offset: venues.list_venues(
-                _conn(c), active=flag_value(a.active), limit=limit, offset=offset
-            ),
-            ("id", "code", "name", "city", "capacity", "active"),
+    add_configure=args_with(_VENUE, required=("code", "name")),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: venues.list_venues(
+            _conn(c), active=flag_value(a.active), limit=limit, offset=offset
         ),
-        list_args((ACTIVE,)),
+        ("id", "code", "name", "city", "capacity", "active"),
     ),
-    show_leaf("show", "venue", venues.get_venue),
-    update_leaf("update", "a venue", _VENUE, venues.update_venue),
-    active_leaf("set-active", "a venue", venues.set_venue_active),
-    (
+    list_configure=list_args((ACTIVE,)),
+    getter=venues.get_venue,
+    updater=venues.update_venue,
+    set_active=venues.set_venue_active,
+    extra=(
+        (
         "capacity",
         "capacity summary by city",
         lambda a, c: list_result(
@@ -93,6 +85,7 @@ VENUE_LEAVES: tuple[Leaf, ...] = (
         args_with(
             (("min_capacity", "int", None), ("min_width_cm", "int", None)),
             required=("min_capacity",),
+        ),
         ),
     ),
 )
