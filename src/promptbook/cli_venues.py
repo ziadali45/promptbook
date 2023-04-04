@@ -10,8 +10,8 @@ from promptbook.cli_core import (
     record_handler,
     show_leaf,
 )
-from promptbook.cli_register import register_leaves
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import register_leaves
 from promptbook.cli_specs import (
     ACTIVE,
     CODE,
