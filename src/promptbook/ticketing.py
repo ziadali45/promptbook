@@ -15,7 +15,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import apply_status, check_transition
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -136,6 +136,30 @@ def sold_quantity(
 
 
 def sell_tickets(
+    conn: Conn,
+    performance_id: int,
+    ticket_type_id: int,
+    *,
+    actor: str,
+    sold_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> TicketSale:
+    # Capacity and allocation checks run inside the write
+    # transaction so concurrent sales cannot both pass.
+    with mutation(conn, actor, now):
+        return _sell_tickets(
+            conn,
+            performance_id,
+            ticket_type_id,
+            actor=actor,
+            sold_on=sold_on,
+            now=now,
+            **values,
+        )
+
+
+def _sell_tickets(
     conn: Conn,
     performance_id: int,
     ticket_type_id: int,

@@ -17,7 +17,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.roles import get_role
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.transitions import apply_status, check_transition
 from promptbook.validation import FieldSpec, clean_fields
 
@@ -132,13 +132,19 @@ def set_casting_status(
     status: str,
     now: Stamp = None,
 ) -> Casting:
-    casting = get_casting(conn, casting_id)
-    check_transition("casting", casting.status, status, STATUSES, _TRANSITIONS)
-    if status == "accepted":
-        _check_acceptable(conn, casting)
-    apply_status(
-        conn, "castings", "casting", casting_id, status, actor=actor, now=now
-    )
+    # Acceptance checks run inside the write transaction so
+    # concurrent acceptances cannot both pass.
+    with mutation(conn, actor, now):
+        casting = get_casting(conn, casting_id)
+        check_transition(
+            "casting", casting.status, status, STATUSES, _TRANSITIONS
+        )
+        if status == "accepted":
+            _check_acceptable(conn, casting)
+        apply_status(
+            conn, "castings", "casting", casting_id, status,
+            actor=actor, now=now,
+        )
     return get_casting(conn, casting_id)
 
 
