@@ -17,7 +17,7 @@ from promptbook.inventory import (
 )
 from promptbook.productions import get_production
 from promptbook.reporting import grouped_count
-from promptbook.store import Conn, Stamp, query_dicts, update_row
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import apply_status, check_transition
 from promptbook.validation import FieldSpec, clean_fields
@@ -143,6 +143,11 @@ def set_assignment_status(
         ASSIGNMENT_STATUSES,
         ASSIGNMENT_TRANSITIONS,
     )
+    extra: dict[str, object] = {}
+    if status in ("returned", "lost", "damaged") and returned_on:
+        extra["returned_on"] = parse_date(
+            "returned_on", returned_on
+        ).isoformat()
     apply_status(
         conn,
         "prop_assignments",
@@ -151,14 +156,8 @@ def set_assignment_status(
         status,
         actor=actor,
         now=now,
+        extra_fields=extra,
     )
-    if status in ("returned", "lost", "damaged") and returned_on:
-        update_row(
-            conn,
-            "prop_assignments",
-            assignment_id,
-            {"returned_on": parse_date("returned_on", returned_on).isoformat()},
-        )
     return get_assignment(conn, assignment_id)
 
 

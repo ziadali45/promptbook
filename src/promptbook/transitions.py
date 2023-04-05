@@ -44,9 +44,12 @@ def apply_status(
     *,
     actor: str,
     now: Stamp = None,
+    extra_fields: dict[str, object] | None = None,
 ) -> None:
     with mutation(conn, actor, now) as (_actor, stamp):
-        update_row(conn, table, record_id, {"status": target, "updated_at": stamp})
+        fields: dict[str, object] = {"status": target, "updated_at": stamp}
+        fields.update(extra_fields or {})
+        update_row(conn, table, record_id, fields)
         audit_event(
             conn, _actor, stamp, f"{entity}.status", entity, record_id, target
         )
