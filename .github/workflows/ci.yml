@@ -37,6 +37,9 @@ jobs:
         run: python tools/editorconfig_check.py
       - name: Dependency audit
         run: pip-audit
+      - name: Secret scan
+        run: |
+          ! git grep -nE '(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{32,})' -- . ':!uv.lock'
 
   test:
     name: tests (${{ matrix.os }}, py${{ matrix.python }})
