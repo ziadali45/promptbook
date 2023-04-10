@@ -42,3 +42,42 @@ def test_timeutil_refusals() -> None:
     with raises_code("window_inverted"):
         parse_window("2027-03-31", "2027-03-01")
     assert now_stamp().endswith("+00:00")
+
+
+def test_observability(monkeypatch: pytest.MonkeyPatch) -> None:
+    observability.configure_logging("INFO")
+    observability.configure_logging("INFO")
+    logger = observability.get_logger("test")
+    assert logger is not None
+    monkeypatch.setenv("SENTRY_DSN", "")
+    assert observability.init_error_tracking() is False
+    assert observability.init_error_tracking("  ") is False
+    observability.record_command("healthcheck", "ok")
+    observability.record_command("", "error")
+    observability.record_mutation("production")
+    text = observability.metrics_text()
+    assert "promptbook_commands_total" in text
+    assert "promptbook_mutations_total" in text
+
+
+def test_observability_bad_level(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(observability, "_configured", False)
+    with pytest.raises(ValueError, match="unknown log level"):
+        observability.configure_logging("LOUD")
+    monkeypatch.setattr(observability, "_configured", True)
+
+
+def test_error_helpers() -> None:
+    assert validation("x_invalid", "bad").code == "x_invalid"
+    assert conflict("x_exists", "dup").code == "x_exists"
+    missing = not_found("venue", 9)
+    assert missing.code == "venue_not_found"
+    assert "9" in missing.message
+
+
+def test_stale_days_validation() -> None:
+    assert require_stale_days(30, 1, 365) == 30
+    with raises_code("stale_days_invalid"):
+        require_stale_days(0, 1, 365)
+    with raises_code("stale_days_invalid"):
+        require_stale_days(True, 1, 365)  # type: ignore[arg-type]
