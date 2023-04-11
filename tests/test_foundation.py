@@ -81,3 +81,42 @@ def test_stale_days_validation() -> None:
         require_stale_days(0, 1, 365)
     with raises_code("stale_days_invalid"):
         require_stale_days(True, 1, 365)  # type: ignore[arg-type]
+
+
+def test_store_migrations_and_health(tmp_path: Path) -> None:
+    path = tmp_path / "nested" / "promptbook.db"
+    conn = init_db(str(path))
+    try:
+        assert schema_version(conn) >= 5
+        assert apply_migrations(conn) == schema_version(conn)
+        assert integrity_ok(conn) is True
+        require_database(conn)
+        report = health_report(conn)
+        assert report["status"] == "ok"
+        assert report["records"]["productions"] == 0
+    finally:
+        conn.close()
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_store_uninitialised_and_too_new() -> None:
+    conn = connect(":memory:")
+    try:
+        assert schema_version(conn) == 0
+        with raises_code("database_not_initialised"):
+            require_database(conn)
+        report = health_report(conn)
+        assert report["status"] == "unhealthy"
+        assert report["records"] == {}
+        conn.execute(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY,"
+            " name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO schema_migrations VALUES (999, 'future', 'now')"
+        )
+        with raises_code("database_too_new"):
+            apply_migrations(conn)
+    finally:
+        conn.close()
