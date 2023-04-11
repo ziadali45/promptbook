@@ -120,3 +120,36 @@ def test_store_uninitialised_and_too_new() -> None:
             apply_migrations(conn)
     finally:
         conn.close()
+
+
+def test_mutation_atomicity(db: sqlite3.Connection) -> None:
+    with raises_code("actor_required"):
+        with mutation(db, "  "):
+            pass
+    with pytest.raises(RuntimeError, match="boom"):
+        with mutation(db, "sam"):
+            db.execute(
+                "INSERT INTO productions (code, title, created_at,"
+                " updated_at) VALUES ('X-1', 'X', 'now', 'now')"
+            )
+            raise RuntimeError("boom")
+    count = db.execute("SELECT COUNT(*) FROM productions").fetchone()[0]
+    assert count == 0
+    with mutation(db, "sam"):
+        with mutation(db, "sam"):
+            db.execute(
+                "INSERT INTO productions (code, title, created_at,"
+                " updated_at) VALUES ('X-2', 'Y', 'now', 'now')"
+            )
+    count = db.execute("SELECT COUNT(*) FROM productions").fetchone()[0]
+    assert count == 1
+    with pytest.raises(RuntimeError, match="inner"):
+        with mutation(db, "sam"):
+            db.execute(
+                "INSERT INTO productions (code, title, created_at,"
+                " updated_at) VALUES ('X-3', 'Z', 'now', 'now')"
+            )
+            with mutation(db, "sam"):
+                raise RuntimeError("inner")
+    count = db.execute("SELECT COUNT(*) FROM productions").fetchone()[0]
+    assert count == 1
