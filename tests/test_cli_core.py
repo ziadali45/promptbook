@@ -72,9 +72,9 @@ def test_record_primitives(db: sqlite3.Connection) -> None:
 def test_family_active_and_update_noop(db: sqlite3.Connection) -> None:
     production = make_production(db)
     family = Family("productions", type(production), "production")
-    same = act(family.active, db, production.id, True)
+    same = family.active(db, production.id, "sam", True)
     assert same.active == 1
-    unchanged = act(family.update, db, production.id, {})
+    unchanged = family.update(db, production.id, {}, "sam")
     assert unchanged.id == production.id
     with raises_code("unknown_column"):
         grouped_count(db, "people", "secret", "people")
