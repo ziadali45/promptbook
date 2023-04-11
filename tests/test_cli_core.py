@@ -44,3 +44,39 @@ def test_require_conn() -> None:
     with pytest.raises(PromptbookError) as caught:
         require_conn(None)
     assert caught.value.code == "database_required"
+
+
+def test_record_primitives(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    found = get_record(db, "people", Person, "person", "PER-ADA", column="code")
+    assert found.id == person.id
+    with raises_code("unknown_column"):
+        get_record(db, "people", Person, "person", 1, column="secret")
+    with raises_code("unknown_column"):
+        filtered_page(db, "people", Person, order_by="secret")
+    with raises_code("paging_invalid"):
+        filtered_page(db, "people", Person, limit=0)
+    with raises_code("paging_invalid"):
+        filtered_page(db, "people", Person, offset=-1)
+    with raises_code("kind_invalid"):
+        filtered_page(
+            db, "people", Person, choices={"kind": ("star", ("actor",))}
+        )
+    page = filtered_page(
+        db, "people", Person,
+        equals={"code": "PER-ADA"}, flags={"active": True},
+    )
+    assert page.total == 1
+
+
+def test_family_active_and_update_noop(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    family = Family("productions", type(production), "production")
+    same = act(family.active, db, production.id, True)
+    assert same.active == 1
+    unchanged = act(family.update, db, production.id, {})
+    assert unchanged.id == production.id
+    with raises_code("unknown_column"):
+        grouped_count(db, "people", "secret", "people")
+    rows = grouped_count(db, "people", "kind", "people", active_only=False)
+    assert rows == []
