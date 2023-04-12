@@ -92,3 +92,36 @@ def test_performance_clash_and_doors(db: sqlite3.Connection) -> None:
             performance_on="2027-03-02", starts_at="19:30",
             doors_at="20:00",
         )
+
+
+def test_inventory_unavailable_guards(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    person = make_person(db)
+    prop = create_prop(
+        db, actor=ACTOR, now=NOW, code="PROP-LOST", name="Lost",
+        condition="lost",
+    )
+    with raises_code("prop_unavailable"):
+        act(assign_prop, db, prop.id, production.id)
+    costume = create_costume(
+        db, actor=ACTOR, now=NOW, code="COS-OLD", name="Old",
+        condition="retired",
+    )
+    with raises_code("costume_unavailable"):
+        act(
+            schedule_fitting, db, costume.id, person.id,
+            production.id, fitting_on="2027-02-10",
+        )
+
+
+def test_store_row_guards(db: sqlite3.Connection) -> None:
+    with raises_code("unknown_table"):
+        insert_row(db, "secrets", {"id": 1})
+    with raises_code("unknown_column"):
+        insert_row(db, "people", {"secret": 1})
+    with raises_code("insert_empty"):
+        insert_row(db, "people", {})
+    with raises_code("update_invalid"):
+        update_row(db, "people", 1, {})
+    with raises_code("update_invalid"):
+        update_row(db, "people", 1, {"id": 2})
