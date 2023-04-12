@@ -52,3 +52,43 @@ def test_inactive_and_closed_guards(db: sqlite3.Connection) -> None:
     act(set_person_active, db, person.id, active=False)
     with raises_code("person_inactive"):
         act(create_casting, db, role.id, person.id)
+
+
+def test_closed_production_guards(db: sqlite3.Connection) -> None:
+    from promptbook.productions import set_production_status
+
+    production = make_production(db)
+    venue = create_venue(
+        db, actor=ACTOR, now=NOW, code="VEN-B", name="B", capacity=5
+    )
+    for status in ("casting", "rehearsing", "tech", "running", "closed"):
+        act(set_production_status, db, production.id, status=status)
+    with raises_code("production_closed"):
+        act(create_role, db, production.id, code="ROLE-X", name="X")
+    with raises_code("production_closed"):
+        act(
+            schedule_performance, db, production.id, venue.id,
+            performance_on="2027-03-01", starts_at="19:30",
+        )
+
+
+def test_performance_clash_and_doors(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    venue = create_venue(
+        db, actor=ACTOR, now=NOW, code="VEN-C", name="C", capacity=5
+    )
+    act(
+        schedule_performance, db, production.id, venue.id,
+        performance_on="2027-03-01", starts_at="19:30",
+    )
+    with raises_code("performance_clash"):
+        act(
+            schedule_performance, db, production.id, venue.id,
+            performance_on="2027-03-01", starts_at="19:30",
+        )
+    with raises_code("doors_after_curtain"):
+        act(
+            schedule_performance, db, production.id, venue.id,
+            performance_on="2027-03-02", starts_at="19:30",
+            doors_at="20:00",
+        )
