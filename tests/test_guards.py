@@ -125,3 +125,38 @@ def test_store_row_guards(db: sqlite3.Connection) -> None:
         update_row(db, "people", 1, {})
     with raises_code("update_invalid"):
         update_row(db, "people", 1, {"id": 2})
+
+
+def test_ticket_type_guards(db: sqlite3.Connection) -> None:
+    from promptbook.performances import set_performance_status
+    from promptbook.ticketing import set_ticket_type_active
+
+    production = make_production(db)
+    venue = create_venue(
+        db, actor=ACTOR, now=NOW, code="VEN-D", name="D", capacity=5
+    )
+    first = act(
+        schedule_performance, db, production.id, venue.id,
+        performance_on="2027-03-01", starts_at="19:30",
+    )
+    second = act(
+        schedule_performance, db, production.id, venue.id,
+        performance_on="2027-03-02", starts_at="19:30",
+    )
+    ticket_type = act(
+        create_ticket_type, db, first.id, code="STD", name="Standard",
+        price_cents="10.00",
+    )
+    act(set_performance_status, db, second.id, status="on_sale")
+    with raises_code("ticket_type_mismatch"):
+        act(
+            sell_tickets, db, second.id, ticket_type.id,
+            sold_on="2027-02-01",
+        )
+    act(set_performance_status, db, first.id, status="on_sale")
+    act(set_ticket_type_active, db, ticket_type.id, active=False)
+    with raises_code("ticket_type_inactive"):
+        act(
+            sell_tickets, db, first.id, ticket_type.id,
+            sold_on="2027-02-01",
+        )
