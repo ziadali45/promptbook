@@ -80,3 +80,51 @@ def test_family_active_and_update_noop(db: sqlite3.Connection) -> None:
         grouped_count(db, "people", "secret", "people")
     rows = grouped_count(db, "people", "kind", "people", active_only=False)
     assert rows == []
+
+
+def test_cli_update_and_set_active(
+    cli: CliRunner, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli.ok("init", capsys=capsys)
+    person = cli.ok(
+        "people", "add", "--code", "PER-ADA", "--name", "Ada",
+        capsys=capsys,
+    )
+    updated = cli.ok(
+        "people", "update", "--id", str(person["id"]),
+        "--email", "ada@example.org", capsys=capsys,
+    )
+    assert updated["email"] == "ada@example.org"
+    inactive = cli.ok(
+        "people", "set-active", "--id", str(person["id"]),
+        "--active", "no", capsys=capsys,
+    )
+    assert inactive["active"] == 0
+
+
+def test_run_without_handler_and_unhealthy(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import argparse
+
+    from promptbook.cli_core import run
+    from promptbook.errors import PromptbookError
+    from promptbook.store import init_db
+
+    parser = argparse.ArgumentParser()
+    assert run([], parser, init_db) == 2
+    capsys.readouterr()
+    parser.add_argument("--database", default=":memory:")
+    sub = parser.add_subparsers(dest="command")
+    sick = sub.add_parser("sick")
+    sick.set_defaults(handler=lambda a, c: {"status": "unhealthy"})
+    assert run(["sick"], parser, init_db) == 1
+    capsys.readouterr()
+    boom = sub.add_parser("boom")
+
+    def explode(args: object, conn: object) -> None:
+        raise PromptbookError("boom", "exploded")
+
+    boom.set_defaults(handler=explode)
+    assert run(["boom"], parser, init_db) == 1
+    assert "boom" in capsys.readouterr().err
