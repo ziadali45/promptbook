@@ -128,3 +128,30 @@ def test_run_without_handler_and_unhealthy(
     boom.set_defaults(handler=explode)
     assert run(["boom"], parser, init_db) == 1
     assert "boom" in capsys.readouterr().err
+
+
+def test_family_branch_refusals(db: sqlite3.Connection) -> None:
+    from promptbook.people import Person
+    from promptbook.roles import create_role, list_roles
+
+    production = make_production(db)
+    role = act(create_role, db, production.id, code="ROLE-X", name="X")
+    assert role.kind == "supporting"
+    assert role.billing_order == 100
+    assert list_roles(db, production.id).total == 1
+    family = Family("people", Person, "person")
+    lister = family.lister("code")
+    with pytest.raises(TypeError, match="unexpected filters"):
+        lister(db, surprise=True)
+    child = family.child_lister(
+        lambda conn, pid: None, "id", "code"
+    )
+    with pytest.raises(TypeError, match="status filter"):
+        child(db, 1, status="accepted")
+    updater = family.updater(
+        {"name": ("text", 120), "notes": ("optional_text", 100)},
+        drop=("notes",),
+    )
+    person = make_person(db)
+    updated = updater(db, person.id, actor="sam", name="Ada Byron")
+    assert updated.name == "Ada Byron"
