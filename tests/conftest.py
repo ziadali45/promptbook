@@ -64,9 +64,7 @@ def make_person(conn: sqlite3.Connection, **overrides: object) -> Person:
     return create_person(conn, actor=ACTOR, now=NOW, **values)
 
 
-def make_role(
-    conn: sqlite3.Connection, production_id: int, **overrides: object
-) -> Role:
+def make_role(conn: sqlite3.Connection, production_id: int, **overrides: object) -> Role:
     values: dict[str, object] = {
         "code": "ROLE-HAMLET",
         "name": "Hamlet",
@@ -83,9 +81,7 @@ class CliRunner:
     def __init__(self, database: Path) -> None:
         self.database = str(database)
 
-    def run(
-        self, *args: str, capsys: pytest.CaptureFixture[str]
-    ) -> tuple[int, Any, str]:
+    def run(self, *args: str, capsys: pytest.CaptureFixture[str]) -> tuple[int, Any, str]:
         code = main(["--database", self.database, *args])
         captured = capsys.readouterr()
         payload = json.loads(captured.out) if captured.out.strip() else None
