@@ -44,9 +44,7 @@ def base_specs(cost_field: str) -> dict[str, FieldSpec]:
     }
 
 
-def committed_quantity(
-    conn: Conn, table: str, item_field: str, item_id: int
-) -> int:
+def committed_quantity(conn: Conn, table: str, item_field: str, item_id: int) -> int:
     placeholders = ", ".join("?" for _ in LIVE_ASSIGNMENT_STATUSES)
     row = conn.execute(
         f"""
@@ -58,9 +56,7 @@ def committed_quantity(
     return int(row[0])
 
 
-def check_available(
-    entity: str, owned: int, committed: int, requested: int
-) -> None:
+def check_available(entity: str, owned: int, committed: int, requested: int) -> None:
     if requested > owned - committed:
         raise conflict(
             f"{entity}_unavailable",

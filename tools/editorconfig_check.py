@@ -41,9 +41,7 @@ def tracked_files() -> list[Path]:
 
 def problems(path: Path) -> list[str]:
     special = {".editorconfig", ".gitignore", "Dockerfile"}
-    if (path.name in SKIP or path.suffix not in TEXT_SUFFIXES) and (
-        path.name not in special
-    ):
+    if (path.name in SKIP or path.suffix not in TEXT_SUFFIXES) and (path.name not in special):
         return []
     data = path.read_bytes()
     found: list[str] = []

@@ -77,9 +77,7 @@ def _clean_money(field: str, value: Any, rule: tuple[int, int, bool]) -> int | N
         try:
             amount = Decimal(value.strip())
         except InvalidOperation:
-            raise validation(
-                f"{field}_invalid", f"{field} must be USD cents"
-            ) from None
+            raise validation(f"{field}_invalid", f"{field} must be USD cents") from None
         scaled = amount * 100
         if scaled != scaled.to_integral_value():
             raise validation(
@@ -148,9 +146,7 @@ def clean_fields(
             kind = spec[0]
             if kind == "optional_text":
                 cleaned[field] = ""
-            elif kind in ("choice", "flag") or (
-                kind in ("int", "money_cents") and not spec[1][2]
-            ):
+            elif kind in ("choice", "flag") or (kind in ("int", "money_cents") and not spec[1][2]):
                 cleaned[field] = None
             continue
         cleaned[field] = clean_value(field, values[field], spec)

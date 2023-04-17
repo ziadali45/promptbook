@@ -27,9 +27,7 @@ def grouped_count(
     allowed = TABLES.get(table, ())
     for identifier in (group_field, scope_field):
         if identifier is not None and identifier not in allowed:
-            raise validation(
-                "unknown_column", f"unknown column {identifier} for {table}"
-            )
+            raise validation("unknown_column", f"unknown column {identifier} for {table}")
     clauses: list[str] = []
     params: list[Any] = []
     if active_only and "active" in allowed:

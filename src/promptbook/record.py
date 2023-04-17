@@ -156,4 +156,3 @@ def update_record(
         update_row(conn, table, record_id, {**cleaned, "updated_at": stamp})
         audit_event(conn, _actor, stamp, f"{entity}.updated", entity, record_id, "")
     return get_record(conn, table, cls, entity, record_id)
-
