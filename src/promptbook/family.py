@@ -25,6 +25,8 @@ from promptbook.validation import FieldSpec, clean_fields, require_present
 T = TypeVar("T", bound=TimestampedRecord)
 
 __all__ = ["Family", "Page", "TimestampedRecord"]
+
+
 class Family(Generic[T]):
     """One record family's table, type, and entity, bound once."""
 

@@ -25,9 +25,7 @@ def check_transition(
     transitions: TransitionMap,
 ) -> None:
     if target not in statuses:
-        raise conflict(
-            f"{entity}_status_invalid", f"unknown {entity} status {target}"
-        )
+        raise conflict(f"{entity}_status_invalid", f"unknown {entity} status {target}")
     if target not in transitions.get(current, ()):
         raise conflict(
             f"{entity}_transition_invalid",
@@ -50,6 +48,4 @@ def apply_status(
         fields: dict[str, object] = {"status": target, "updated_at": stamp}
         fields.update(extra_fields or {})
         update_row(conn, table, record_id, fields)
-        audit_event(
-            conn, _actor, stamp, f"{entity}.status", entity, record_id, target
-        )
+        audit_event(conn, _actor, stamp, f"{entity}.status", entity, record_id, target)
