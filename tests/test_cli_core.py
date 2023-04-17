@@ -14,25 +14,38 @@ from promptbook.record import filtered_page, get_record
 from promptbook.reporting import grouped_count
 
 
-def test_cli_exit_codes(
-    cli: CliRunner, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_exit_codes(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
     cli.ok("init", capsys=capsys)
-    error = cli.fails(
-        1, "productions", "show", "--id", "999", capsys=capsys
-    )
+    error = cli.fails(1, "productions", "show", "--id", "999", capsys=capsys)
     assert error["error"] == "production_not_found"
     cli.ok(
-        "productions", "add", "--code", "PROD-A", "--title", "A",
+        "productions",
+        "add",
+        "--code",
+        "PROD-A",
+        "--title",
+        "A",
         capsys=capsys,
     )
     error = cli.fails(
-        1, "productions", "add", "--code", "PROD-A", "--title", "B",
+        1,
+        "productions",
+        "add",
+        "--code",
+        "PROD-A",
+        "--title",
+        "B",
         capsys=capsys,
     )
     assert error["error"] == "production_exists"
     error = cli.fails(
-        2, "productions", "add", "--code", "bad code", "--title", "B",
+        2,
+        "productions",
+        "add",
+        "--code",
+        "bad code",
+        "--title",
+        "B",
         capsys=capsys,
     )
     assert error["error"] == "code_invalid"
@@ -59,12 +72,13 @@ def test_record_primitives(db: sqlite3.Connection) -> None:
     with raises_code("paging_invalid"):
         filtered_page(db, "people", Person, offset=-1)
     with raises_code("kind_invalid"):
-        filtered_page(
-            db, "people", Person, choices={"kind": ("star", ("actor",))}
-        )
+        filtered_page(db, "people", Person, choices={"kind": ("star", ("actor",))})
     page = filtered_page(
-        db, "people", Person,
-        equals={"code": "PER-ADA"}, flags={"active": True},
+        db,
+        "people",
+        Person,
+        equals={"code": "PER-ADA"},
+        flags={"active": True},
     )
     assert page.total == 1
 
@@ -82,22 +96,35 @@ def test_family_active_and_update_noop(db: sqlite3.Connection) -> None:
     assert rows == []
 
 
-def test_cli_update_and_set_active(
-    cli: CliRunner, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_update_and_set_active(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
     cli.ok("init", capsys=capsys)
     person = cli.ok(
-        "people", "add", "--code", "PER-ADA", "--name", "Ada",
+        "people",
+        "add",
+        "--code",
+        "PER-ADA",
+        "--name",
+        "Ada",
         capsys=capsys,
     )
     updated = cli.ok(
-        "people", "update", "--id", str(person["id"]),
-        "--email", "ada@example.org", capsys=capsys,
+        "people",
+        "update",
+        "--id",
+        str(person["id"]),
+        "--email",
+        "ada@example.org",
+        capsys=capsys,
     )
     assert updated["email"] == "ada@example.org"
     inactive = cli.ok(
-        "people", "set-active", "--id", str(person["id"]),
-        "--active", "no", capsys=capsys,
+        "people",
+        "set-active",
+        "--id",
+        str(person["id"]),
+        "--active",
+        "no",
+        capsys=capsys,
     )
     assert inactive["active"] == 0
 
@@ -143,9 +170,7 @@ def test_family_branch_refusals(db: sqlite3.Connection) -> None:
     lister = family.lister("code")
     with pytest.raises(TypeError, match="unexpected filters"):
         lister(db, surprise=True)
-    child = family.child_lister(
-        lambda conn, pid: None, "id", "code"
-    )
+    child = family.child_lister(lambda conn, pid: None, "id", "code")
     with pytest.raises(TypeError, match="status filter"):
         child(db, 1, status="accepted")
     updater = family.updater(
