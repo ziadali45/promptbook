@@ -104,7 +104,9 @@ _FITTING_SPECS: dict[str, FieldSpec] = {
 
 get_fitting = _FITTINGS.get
 list_fittings = _FITTINGS.child_lister(
-    get_production, "production_id", "fitting_on",
+    get_production,
+    "production_id",
+    "fitting_on",
     status_choices=FITTING_STATUSES,
 )
 
@@ -128,9 +130,7 @@ def schedule_fitting(
     if role_id is not None:
         get_role(conn, role_id)
     if not costume.active or costume.condition in ("lost", "retired"):
-        raise conflict(
-            "costume_unavailable", "costume is not available for fitting"
-        )
+        raise conflict("costume_unavailable", "costume is not available for fitting")
     cleaned = clean_fields(values, _FITTING_SPECS, partial=False)
     row = {
         **cleaned,

@@ -48,9 +48,7 @@ _SPECS: dict[str, FieldSpec] = {
 }
 
 get_casting = _CASTINGS.get
-list_castings = _CASTINGS.child_lister(
-    get_role, "role_id", "id", status_choices=STATUSES
-)
+list_castings = _CASTINGS.child_lister(get_role, "role_id", "id", status_choices=STATUSES)
 
 
 def create_casting(
@@ -78,9 +76,7 @@ def create_casting(
         (role_id, person_id),
     ).fetchone()
     if duplicate is not None:
-        raise conflict(
-            "casting_exists", "person already has a live casting for this role"
-        )
+        raise conflict("casting_exists", "person already has a live casting for this role")
     row = {
         **cleaned,
         "role_id": role_id,
@@ -103,9 +99,7 @@ def _check_acceptable(conn: Conn, casting: Casting) -> None:
             (casting.role_id, casting.id),
         ).fetchone()
         if rival is not None:
-            raise conflict(
-                "role_already_cast", "role already has an accepted casting"
-            )
+            raise conflict("role_already_cast", "role already has an accepted casting")
     if role.kind == "principal" and not casting.is_cover:
         other = conn.execute(
             """
@@ -136,14 +130,17 @@ def set_casting_status(
     # concurrent acceptances cannot both pass.
     with mutation(conn, actor, now):
         casting = get_casting(conn, casting_id)
-        check_transition(
-            "casting", casting.status, status, STATUSES, _TRANSITIONS
-        )
+        check_transition("casting", casting.status, status, STATUSES, _TRANSITIONS)
         if status == "accepted":
             _check_acceptable(conn, casting)
         apply_status(
-            conn, "castings", "casting", casting_id, status,
-            actor=actor, now=now,
+            conn,
+            "castings",
+            "casting",
+            casting_id,
+            status,
+            actor=actor,
+            now=now,
         )
     return get_casting(conn, casting_id)
 

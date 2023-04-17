@@ -49,9 +49,7 @@ _TYPE_SPECS: dict[str, FieldSpec] = {
 }
 
 get_ticket_type = _TYPES.get
-list_ticket_types = _TYPES.child_lister(
-    get_performance, "performance_id", "code"
-)
+list_ticket_types = _TYPES.child_lister(get_performance, "performance_id", "code")
 set_ticket_type_active = _TYPES.active
 
 
@@ -112,9 +110,7 @@ list_sales = _SALES.child_lister(
 )
 
 
-def sold_quantity(
-    conn: Conn, performance_id: int, ticket_type_id: int | None = None
-) -> int:
+def sold_quantity(conn: Conn, performance_id: int, ticket_type_id: int | None = None) -> int:
     if ticket_type_id is None:
         row = conn.execute(
             """
@@ -177,18 +173,14 @@ def _sell_tickets(
             "ticket type belongs to another performance",
         )
     if performance.status != "on_sale":
-        raise conflict(
-            "performance_not_on_sale", "performance is not on sale"
-        )
+        raise conflict("performance_not_on_sale", "performance is not on sale")
     if not ticket_type.active:
         raise conflict("ticket_type_inactive", "ticket type is inactive")
     cleaned = clean_fields(values, _SALE_SPECS, partial=False)
     quantity = cleaned.get("quantity") or 1
     channel = cleaned.get("channel") or "box_office"
     if sold_quantity(conn, performance_id) + quantity > performance.capacity:
-        raise conflict(
-            "performance_sold_out", "sale exceeds performance capacity"
-        )
+        raise conflict("performance_sold_out", "sale exceeds performance capacity")
     if ticket_type.allocation is not None:
         allocated = sold_quantity(conn, performance_id, ticket_type_id)
         if allocated + quantity > ticket_type.allocation:
@@ -220,19 +212,20 @@ def set_sale_status(
     now: Stamp = None,
 ) -> TicketSale:
     sale = get_sale(conn, sale_id)
-    check_transition(
-        "ticket_sale", sale.status, status, SALE_STATUSES, SALE_TRANSITIONS
-    )
+    check_transition("ticket_sale", sale.status, status, SALE_STATUSES, SALE_TRANSITIONS)
     apply_status(
-        conn, "ticket_sales", "ticket_sale", sale_id, status,
-        actor=actor, now=now,
+        conn,
+        "ticket_sales",
+        "ticket_sale",
+        sale_id,
+        status,
+        actor=actor,
+        now=now,
     )
     return get_sale(conn, sale_id)
 
 
-def box_office_summary(
-    conn: Conn, performance_id: int
-) -> list[dict[str, Any]]:
+def box_office_summary(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
     get_performance(conn, performance_id)
     return query_dicts(
         conn,
