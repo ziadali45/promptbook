@@ -39,9 +39,7 @@ ROLE_LEAVES: tuple[Leaf, ...] = (
         "add",
         "add a role to a production",
         record_handler(
-            lambda a, c: actor_call(
-                roles.create_role, c, a.id, **spec_values(a, _ROLE)
-            )
+            lambda a, c: actor_call(roles.create_role, c, a.id, **spec_values(a, _ROLE))
         ),
         args_with(_ROLE, ID, required=("id", "code", "name")),
     ),
@@ -62,9 +60,7 @@ ROLE_LEAVES: tuple[Leaf, ...] = (
     (
         "summary",
         "role summary by kind",
-        lambda a, c: list_result(
-            roles.role_summary(_conn(c), a.id), ("kind", "roles")
-        ),
+        lambda a, c: list_result(roles.role_summary(_conn(c), a.id), ("kind", "roles")),
         args_with((ID,), required=("id",)),
     ),
 )
@@ -111,9 +107,7 @@ CASTING_LEAVES: tuple[Leaf, ...] = (
         "status",
         "set casting status",
         record_handler(
-            lambda a, c: actor_call(
-                castings.set_casting_status, c, a.id, status=a.status
-            )
+            lambda a, c: actor_call(castings.set_casting_status, c, a.id, status=a.status)
         ),
         args_with(
             (("status", "choice", castings.STATUSES),),

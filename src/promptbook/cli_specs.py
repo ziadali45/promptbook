@@ -71,6 +71,8 @@ WINDOW_ARGS: Configure = args_with(WINDOW, required=("since", "until"))
 ON_ARGS: Configure = args_with((ON,), required=("on",))
 ID_ARGS: Configure = args_with((ID,), required=("id",))
 ACTIVE_ARGS: Configure = args_with((ACTIVE, ID), required=("id", "active"))
+
+
 def flag_value(value: str | None) -> bool | None:
     if value is None:
         return None
@@ -87,15 +89,12 @@ def spec_values(args: argparse.Namespace, specs: tuple[ArgSpec, ...]) -> dict[st
     return values
 
 
-
 def id_choice_args(field: str, choices: tuple[str, ...]) -> Configure:
     """Id + paging + one choice filter, for child listings."""
 
     def configure(parser: argparse.ArgumentParser) -> None:
         id_paging(parser)
-        parser.add_argument(
-            "--" + field.replace("_", "-"), choices=choices
-        )
+        parser.add_argument("--" + field.replace("_", "-"), choices=choices)
 
     return configure
 
@@ -105,8 +104,6 @@ def active_choice_args(field: str, choices: tuple[str, ...]) -> Configure:
 
     def configure(parser: argparse.ArgumentParser) -> None:
         list_args((ACTIVE,))(parser)
-        parser.add_argument(
-            "--" + field.replace("_", "-"), choices=choices
-        )
+        parser.add_argument("--" + field.replace("_", "-"), choices=choices)
 
     return configure
