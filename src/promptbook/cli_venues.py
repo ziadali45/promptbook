@@ -64,28 +64,28 @@ VENUE_LEAVES: tuple[Leaf, ...] = register_leaves(
     set_active=venues.set_venue_active,
     extra=(
         (
-        "capacity",
-        "capacity summary by city",
-        lambda a, c: list_result(
-            venues.capacity_summary(_conn(c)), ("city", "venues", "capacity")
-        ),
-        args_with(()),
-    ),
-    (
-        "fitting",
-        "venues fitting capacity and stage width",
-        lambda a, c: list_result(
-            venues.venues_fitting(
-                _conn(c),
-                min_capacity=a.min_capacity,
-                min_width_cm=a.min_width_cm or 0,
+            "capacity",
+            "capacity summary by city",
+            lambda a, c: list_result(
+                venues.capacity_summary(_conn(c)), ("city", "venues", "capacity")
             ),
-            ("venue_id", "code", "name", "city", "capacity", "stage_width_cm"),
+            args_with(()),
         ),
-        args_with(
-            (("min_capacity", "int", None), ("min_width_cm", "int", None)),
-            required=("min_capacity",),
-        ),
+        (
+            "fitting",
+            "venues fitting capacity and stage width",
+            lambda a, c: list_result(
+                venues.venues_fitting(
+                    _conn(c),
+                    min_capacity=a.min_capacity,
+                    min_width_cm=a.min_width_cm or 0,
+                ),
+                ("venue_id", "code", "name", "city", "capacity", "stage_width_cm"),
+            ),
+            args_with(
+                (("min_capacity", "int", None), ("min_width_cm", "int", None)),
+                required=("min_capacity",),
+            ),
         ),
     ),
 )
@@ -140,9 +140,7 @@ BOOKING_LEAVES: tuple[Leaf, ...] = (
         "status",
         "set booking status",
         record_handler(
-            lambda a, c: actor_call(
-                venue_bookings.set_booking_status, c, a.id, status=a.status
-            )
+            lambda a, c: actor_call(venue_bookings.set_booking_status, c, a.id, status=a.status)
         ),
         args_with(
             (("status", "choice", venues.BOOKING_STATUSES),),
@@ -191,9 +189,7 @@ BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
         "between",
         "bookings in a window",
         lambda a, c: list_result(
-            venue_bookings.bookings_between(
-                _conn(c), since=a.since, until=a.until
-            ),
+            venue_bookings.bookings_between(_conn(c), since=a.since, until=a.until),
             (
                 "booking_id",
                 "venue_code",
@@ -211,9 +207,7 @@ BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
         "utilisation",
         "venue utilisation in a window",
         lambda a, c: list_result(
-            venue_bookings.venue_utilisation(
-                _conn(c), since=a.since, until=a.until
-            ),
+            venue_bookings.venue_utilisation(_conn(c), since=a.since, until=a.until),
             ("venue_code", "venue_name", "bookings", "confirmed"),
         ),
         WINDOW_ARGS,

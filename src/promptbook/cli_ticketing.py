@@ -84,9 +84,7 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "status",
         "set performance status",
         record_handler(
-            lambda a, c: actor_call(
-                performances.set_performance_status, c, a.id, status=a.status
-            )
+            lambda a, c: actor_call(performances.set_performance_status, c, a.id, status=a.status)
         ),
         args_with(
             (("status", "choice", performances.STATUSES),),
@@ -98,9 +96,7 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "between",
         "performances in a window",
         lambda a, c: list_result(
-            performances.performances_between(
-                _conn(c), since=a.since, until=a.until
-            ),
+            performances.performances_between(_conn(c), since=a.since, until=a.until),
             (
                 "performance_id",
                 "production_code",
@@ -209,9 +205,7 @@ TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
         "sale-status",
         "set ticket sale status",
         record_handler(
-            lambda a, c: actor_call(
-                ticketing.set_sale_status, c, a.id, status=a.status
-            )
+            lambda a, c: actor_call(ticketing.set_sale_status, c, a.id, status=a.status)
         ),
         args_with(
             (("status", "choice", ticketing.SALE_STATUSES),),

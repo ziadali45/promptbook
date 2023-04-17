@@ -71,25 +71,39 @@ def build_parser() -> argparse.ArgumentParser:
         BOOKING_LEAVES + BOOKING_REPORT_LEAVES,
     )
     register_group(
-        subparsers, "props", "prop register", "props_command",
+        subparsers,
+        "props",
+        "prop register",
+        "props_command",
         PROP_LEAVES + PROP_REPORT_LEAVES,
     )
     register_group(
-        subparsers, "costumes", "costume register", "costumes_command",
+        subparsers,
+        "costumes",
+        "costume register",
+        "costumes_command",
         COSTUME_LEAVES,
     )
     register_group(
-        subparsers, "fittings", "costume fittings", "fittings_command",
+        subparsers,
+        "fittings",
+        "costume fittings",
+        "fittings_command",
         FITTING_LEAVES,
     )
     register_group(
-        subparsers, "performances", "performance scheduling",
+        subparsers,
+        "performances",
+        "performance scheduling",
         "performances_command",
         PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
     )
     register_group(
-        subparsers, "tickets", "ticketing and box office",
-        "tickets_command", TICKET_LEAVES + TICKET_REPORT_LEAVES,
+        subparsers,
+        "tickets",
+        "ticketing and box office",
+        "tickets_command",
+        TICKET_LEAVES + TICKET_REPORT_LEAVES,
     )
     return parser
 

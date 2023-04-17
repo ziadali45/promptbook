@@ -81,9 +81,7 @@ PRODUCTION_LEAVES: tuple[Leaf, ...] = (
         "status",
         "set production status",
         record_handler(
-            lambda a, c: actor_call(
-                productions.set_production_status, c, a.id, status=a.status
-            )
+            lambda a, c: actor_call(productions.set_production_status, c, a.id, status=a.status)
         ),
         args_with(
             (("status", "choice", productions.STATUSES),),
@@ -103,9 +101,7 @@ PRODUCTION_LEAVES: tuple[Leaf, ...] = (
     (
         "summary",
         "production summary by status",
-        lambda a, c: list_result(
-            productions.status_summary(_conn(c)), ("status", "productions")
-        ),
+        lambda a, c: list_result(productions.status_summary(_conn(c)), ("status", "productions")),
         args_with(()),
     ),
 )
@@ -140,11 +136,7 @@ PEOPLE_LEAVES: tuple[Leaf, ...] = (
     (
         "add",
         "add a person",
-        record_handler(
-            lambda a, c: actor_call(
-                people.create_person, c, **spec_values(a, _PERSON)
-            )
-        ),
+        record_handler(lambda a, c: actor_call(people.create_person, c, **spec_values(a, _PERSON))),
         args_with(_PERSON, required=("code", "name")),
     ),
     ("list", "list people", _person_list, _person_list_args),
@@ -154,9 +146,7 @@ PEOPLE_LEAVES: tuple[Leaf, ...] = (
     (
         "summary",
         "people summary by kind",
-        lambda a, c: list_result(
-            people.kind_summary(_conn(c)), ("kind", "people")
-        ),
+        lambda a, c: list_result(people.kind_summary(_conn(c)), ("kind", "people")),
         args_with(()),
     ),
 )
@@ -204,9 +194,7 @@ REHEARSAL_LEAVES: tuple[Leaf, ...] = (
         "between",
         "rehearsals in a window",
         lambda a, c: list_result(
-            rehearsals.rehearsals_between(
-                _conn(c), since=a.since, until=a.until
-            ),
+            rehearsals.rehearsals_between(_conn(c), since=a.since, until=a.until),
             (
                 "rehearsal_id",
                 "production_code",

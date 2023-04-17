@@ -61,31 +61,31 @@ PROP_LEAVES: tuple[Leaf, ...] = register_leaves(
     set_active=props.set_prop_active,
     extra=(
         (
-        "assign",
-        "assign a prop to a production",
-        record_handler(
-            lambda a, c: actor_call(
-                props.assign_prop,
-                c,
-                a.id,
-                a.production_id,
-                scene=a.scene,
-                quantity=a.quantity,
-                needed_on=a.needed_on,
-                notes=a.notes,
-            )
-        ),
-        args_with(
-            (
-                ("production_id", "int", None),
-                ("scene", "text", None),
-                ("quantity", "int", None),
-                ("needed_on", "text", None),
-                NOTES,
+            "assign",
+            "assign a prop to a production",
+            record_handler(
+                lambda a, c: actor_call(
+                    props.assign_prop,
+                    c,
+                    a.id,
+                    a.production_id,
+                    scene=a.scene,
+                    quantity=a.quantity,
+                    needed_on=a.needed_on,
+                    notes=a.notes,
+                )
             ),
-            ID,
-            required=("id", "production_id"),
-        ),
+            args_with(
+                (
+                    ("production_id", "int", None),
+                    ("scene", "text", None),
+                    ("quantity", "int", None),
+                    ("needed_on", "text", None),
+                    NOTES,
+                ),
+                ID,
+                required=("id", "production_id"),
+            ),
         ),
     ),
 )
@@ -144,9 +144,7 @@ PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
     (
         "summary",
         "prop summary by condition",
-        lambda a, c: list_result(
-            props.condition_summary(_conn(c)), ("condition", "props")
-        ),
+        lambda a, c: list_result(props.condition_summary(_conn(c)), ("condition", "props")),
         args_with(()),
     ),
 )
@@ -168,9 +166,7 @@ COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
     entity="costume",
     specs=_COSTUME,
     add_handler=record_handler(
-        lambda a, c: actor_call(
-            costumes.create_costume, c, **spec_values(a, _COSTUME)
-        )
+        lambda a, c: actor_call(costumes.create_costume, c, **spec_values(a, _COSTUME))
     ),
     add_configure=args_with(_COSTUME, required=("code", "name")),
     list_handler=page_handler(
@@ -189,13 +185,13 @@ COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
     set_active=costumes.set_costume_active,
     extra=(
         (
-        "cleaning-queue",
-        "costumes awaiting cleaning",
-        lambda a, c: list_result(
-            costumes.cleaning_queue(_conn(c)),
-            ("costume_id", "code", "name", "cleaning_state", "location"),
-        ),
-        args_with(()),
+            "cleaning-queue",
+            "costumes awaiting cleaning",
+            lambda a, c: list_result(
+                costumes.cleaning_queue(_conn(c)),
+                ("costume_id", "code", "name", "cleaning_state", "location"),
+            ),
+            args_with(()),
         ),
     ),
 )
@@ -249,9 +245,7 @@ FITTING_LEAVES: tuple[Leaf, ...] = (
         "status",
         "set fitting status",
         record_handler(
-            lambda a, c: actor_call(
-                costumes.set_fitting_status, c, a.id, status=a.status
-            )
+            lambda a, c: actor_call(costumes.set_fitting_status, c, a.id, status=a.status)
         ),
         args_with(
             (("status", "choice", costumes.FITTING_STATUSES),),
