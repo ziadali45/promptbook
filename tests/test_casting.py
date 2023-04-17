@@ -47,9 +47,7 @@ def test_casting_offer_and_accept(db: sqlite3.Connection) -> None:
     role = make_role(db, production.id)
     person = make_person(db)
     assert uncast_roles(db, production.id)[0]["code"] == "ROLE-HAMLET"
-    casting = act(
-        create_casting, db, role.id, person.id, fee_cents="2500.00"
-    )
+    casting = act(create_casting, db, role.id, person.id, fee_cents="2500.00")
     assert casting.status == "offered"
     assert casting.fee_cents == 250000
     with raises_code("casting_exists"):
@@ -75,7 +73,10 @@ def test_casting_conflicts_and_covers(db: sqlite3.Connection) -> None:
     production = make_production(db)
     hamlet = make_role(db, production.id)
     claudius = make_role(
-        db, production.id, code="ROLE-CLAUDIUS", name="Claudius",
+        db,
+        production.id,
+        code="ROLE-CLAUDIUS",
+        name="Claudius",
         billing_order=2,
     )
     ada = make_person(db)

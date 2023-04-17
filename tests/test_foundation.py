@@ -113,9 +113,7 @@ def test_store_uninitialised_and_too_new() -> None:
             "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY,"
             " name TEXT NOT NULL, applied_at TEXT NOT NULL)"
         )
-        conn.execute(
-            "INSERT INTO schema_migrations VALUES (999, 'future', 'now')"
-        )
+        conn.execute("INSERT INTO schema_migrations VALUES (999, 'future', 'now')")
         with raises_code("database_too_new"):
             apply_migrations(conn)
     finally:
