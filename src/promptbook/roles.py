@@ -65,9 +65,7 @@ def create_role(
 ) -> Role:
     production = get_production(conn, production_id)
     if not production.active or production.status == "closed":
-        raise conflict(
-            "production_closed", "a closed production takes no new roles"
-        )
+        raise conflict("production_closed", "a closed production takes no new roles")
     cleaned = clean_fields(values, _SPECS, partial=False)
     require_present(cleaned, "role", "code", "name")
     if cleaned.get("kind") is None:

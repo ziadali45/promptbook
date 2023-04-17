@@ -118,9 +118,7 @@ def assign_prop(
         "production_id": production_id,
         "quantity": quantity,
         "status": "reserved",
-        "needed_on": parse_date("needed_on", needed_on).isoformat()
-        if needed_on
-        else None,
+        "needed_on": parse_date("needed_on", needed_on).isoformat() if needed_on else None,
         "returned_on": None,
     }
     return _ASSIGNMENTS.create(conn, row, actor, now)
@@ -145,9 +143,7 @@ def set_assignment_status(
     )
     extra: dict[str, object] = {}
     if status in ("returned", "lost", "damaged") and returned_on:
-        extra["returned_on"] = parse_date(
-            "returned_on", returned_on
-        ).isoformat()
+        extra["returned_on"] = parse_date("returned_on", returned_on).isoformat()
     apply_status(
         conn,
         "prop_assignments",

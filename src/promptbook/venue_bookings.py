@@ -50,9 +50,7 @@ list_bookings = _BOOKINGS.child_lister(
 list_blackouts = _BLACKOUTS.child_lister(get_venue, "venue_id", "starts_on")
 
 
-def _check_window(
-    conn: Conn, venue_id: int, day: str, start: str, end: str
-) -> None:
+def _check_window(conn: Conn, venue_id: int, day: str, start: str, end: str) -> None:
     blackout = conn.execute(
         """
         SELECT id FROM venue_blackouts
@@ -72,9 +70,7 @@ def _check_window(
         (venue_id, day, end, start),
     ).fetchone()
     if overlap is not None:
-        raise conflict(
-            "venue_booking_overlap", "venue already booked for that window"
-        )
+        raise conflict("venue_booking_overlap", "venue already booked for that window")
 
 
 def book_venue(
@@ -99,9 +95,7 @@ def book_venue(
     start = parse_time("starts_at", starts_at)
     end = parse_time("ends_at", ends_at)
     if end <= start:
-        raise conflict(
-            "venue_booking_times_inverted", "ends_at must follow starts_at"
-        )
+        raise conflict("venue_booking_times_inverted", "ends_at must follow starts_at")
     status = cleaned.get("status") or "confirmed"
     if status == "confirmed":
         _check_window(conn, venue_id, day, start, end)
@@ -140,12 +134,20 @@ def set_booking_status(
     )
     if status == "confirmed" and booking.status != "confirmed":
         _check_window(
-            conn, booking.venue_id, booking.booking_on,
-            booking.starts_at, booking.ends_at,
+            conn,
+            booking.venue_id,
+            booking.booking_on,
+            booking.starts_at,
+            booking.ends_at,
         )
     apply_status(
-        conn, "venue_bookings", "venue_booking", booking_id, status,
-        actor=actor, now=now,
+        conn,
+        "venue_bookings",
+        "venue_booking",
+        booking_id,
+        status,
+        actor=actor,
+        now=now,
     )
     return get_booking(conn, booking_id)
 
@@ -171,9 +173,7 @@ def add_blackout(
     return _BLACKOUTS.create(conn, row, actor, now)
 
 
-def bookings_between(
-    conn: Conn, *, since: str, until: str
-) -> list[dict[str, Any]]:
+def bookings_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     parse_window(since, until)
     return query_dicts(
         conn,
@@ -192,9 +192,7 @@ def bookings_between(
     )
 
 
-def venue_utilisation(
-    conn: Conn, *, since: str, until: str
-) -> list[dict[str, Any]]:
+def venue_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     parse_window(since, until)
     return query_dicts(
         conn,
