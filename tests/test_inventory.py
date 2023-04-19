@@ -40,22 +40,36 @@ from promptbook.props import (
 def test_prop_register_and_assignment(db: sqlite3.Connection) -> None:
     production = make_production(db)
     prop = create_prop(
-        db, actor=ACTOR, now=NOW, code="PROP-SKULL", name="Skull",
-        category="hand_prop", quantity=2, location="Props store A",
+        db,
+        actor=ACTOR,
+        now=NOW,
+        code="PROP-SKULL",
+        name="Skull",
+        category="hand_prop",
+        quantity=2,
+        location="Props store A",
         replacement_cost_cents="45.00",
     )
     assert get_prop(db, prop.id).replacement_cost_cents == 4500
     assert list_props(db, condition="good").total == 1
     assignment = act(
-        assign_prop, db, prop.id, production.id, scene="5.1",
-        quantity=2, needed_on="2027-02-15",
+        assign_prop,
+        db,
+        prop.id,
+        production.id,
+        scene="5.1",
+        quantity=2,
+        needed_on="2027-02-15",
     )
     assert assignment.status == "reserved"
     with raises_code("prop_unavailable"):
         act(assign_prop, db, prop.id, production.id, quantity=1)
     act(set_assignment_status, db, assignment.id, status="checked_out")
     act(
-        set_assignment_status, db, assignment.id, status="returned",
+        set_assignment_status,
+        db,
+        assignment.id,
+        status="returned",
         returned_on="2027-03-21",
     )
     assert get_assignment(db, assignment.id).returned_on == "2027-03-21"
@@ -72,8 +86,14 @@ def test_costume_register_and_fitting(db: sqlite3.Connection) -> None:
     person = make_person(db)
     role = make_role(db, production.id)
     costume = create_costume(
-        db, actor=ACTOR, now=NOW, code="COS-CLOAK", name="Black cloak",
-        size="M", period="Elizabethan", cleaning_state="needs_cleaning",
+        db,
+        actor=ACTOR,
+        now=NOW,
+        code="COS-CLOAK",
+        name="Black cloak",
+        size="M",
+        period="Elizabethan",
+        cleaning_state="needs_cleaning",
         cost_cents="320.00",
     )
     assert get_costume(db, costume.id).cost_cents == 32000
@@ -81,8 +101,14 @@ def test_costume_register_and_fitting(db: sqlite3.Connection) -> None:
     assert cleaning_queue(db)[0]["code"] == "COS-CLOAK"
     assert cleaning_summary(db)[0]["costumes"] == 1
     fitting = act(
-        schedule_fitting, db, costume.id, person.id, production.id,
-        fitting_on="2027-02-10", role_id=role.id, due_on="2027-02-20",
+        schedule_fitting,
+        db,
+        costume.id,
+        person.id,
+        production.id,
+        fitting_on="2027-02-10",
+        role_id=role.id,
+        due_on="2027-02-20",
         measurements="chest 96cm",
     )
     assert fitting.status == "scheduled"
