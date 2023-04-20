@@ -60,20 +60,34 @@ def test_venue_bookings_and_blackouts(db: sqlite3.Connection) -> None:
     venue = make_venue(db)
     production = make_production(db)
     booking = act(
-        book_venue, db, venue.id, booking_on="2027-03-01",
-        starts_at="18:00", ends_at="22:00",
-        production_id=production.id, purpose="performance",
+        book_venue,
+        db,
+        venue.id,
+        booking_on="2027-03-01",
+        starts_at="18:00",
+        ends_at="22:00",
+        production_id=production.id,
+        purpose="performance",
     )
     assert get_booking(db, booking.id).status == "confirmed"
     assert list_bookings(db, venue.id, status="confirmed").total == 1
     with raises_code("venue_booking_overlap"):
         act(
-            book_venue, db, venue.id, booking_on="2027-03-01",
-            starts_at="21:00", ends_at="23:00",
+            book_venue,
+            db,
+            venue.id,
+            booking_on="2027-03-01",
+            starts_at="21:00",
+            ends_at="23:00",
         )
     tentative = act(
-        book_venue, db, venue.id, booking_on="2027-03-01",
-        starts_at="21:00", ends_at="23:00", status="tentative",
+        book_venue,
+        db,
+        venue.id,
+        booking_on="2027-03-01",
+        starts_at="21:00",
+        ends_at="23:00",
+        status="tentative",
     )
     with raises_code("venue_booking_overlap"):
         act(set_booking_status, db, tentative.id, status="confirmed")
@@ -83,18 +97,30 @@ def test_venue_bookings_and_blackouts(db: sqlite3.Connection) -> None:
         act(set_booking_status, db, booking.id, status="confirmed")
     with raises_code("venue_booking_times_inverted"):
         act(
-            book_venue, db, venue.id, booking_on="2027-03-02",
-            starts_at="22:00", ends_at="18:00",
+            book_venue,
+            db,
+            venue.id,
+            booking_on="2027-03-02",
+            starts_at="22:00",
+            ends_at="18:00",
         )
     act(
-        add_blackout, db, venue.id, starts_on="2027-04-01",
-        ends_on="2027-04-10", reason="refurbishment",
+        add_blackout,
+        db,
+        venue.id,
+        starts_on="2027-04-01",
+        ends_on="2027-04-10",
+        reason="refurbishment",
     )
     assert list_blackouts(db, venue.id).total == 1
     with raises_code("venue_blackout"):
         act(
-            book_venue, db, venue.id, booking_on="2027-04-05",
-            starts_at="18:00", ends_at="22:00",
+            book_venue,
+            db,
+            venue.id,
+            booking_on="2027-04-05",
+            starts_at="18:00",
+            ends_at="22:00",
         )
     between = bookings_between(db, since="2027-03-01", until="2027-03-31")
     assert between[0]["venue_code"] == "VEN-GRAND"
