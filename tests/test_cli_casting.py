@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
 from conftest import CliRunner
 
 
-def test_cli_casting_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.ok("init", capsys=capsys)
+def test_cli_casting_round_trip(cli: CliRunner) -> None:
+    cli.ok("init")
     production = cli.ok(
         "productions",
         "add",
@@ -16,7 +14,6 @@ def test_cli_casting_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[st
         "PROD-HAMLET",
         "--title",
         "Hamlet",
-        capsys=capsys,
     )
     role = cli.ok(
         "roles",
@@ -31,9 +28,8 @@ def test_cli_casting_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[st
         "principal",
         "--billing-order",
         "1",
-        capsys=capsys,
     )
-    assert cli.ok("roles", "list", "--id", str(production["id"]), capsys=capsys)["total"] == 1
+    assert cli.ok("roles", "list", "--id", str(production["id"]))["total"] == 1
     person = cli.ok(
         "people",
         "add",
@@ -41,7 +37,6 @@ def test_cli_casting_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[st
         "PER-ADA",
         "--name",
         "Ada",
-        capsys=capsys,
     )
     casting = cli.ok(
         "castings",
@@ -52,7 +47,6 @@ def test_cli_casting_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[st
         str(person["id"]),
         "--fee-cents",
         "2500.00",
-        capsys=capsys,
     )
     assert casting["fee_cents"] == 250000
     cli.ok(
@@ -62,12 +56,11 @@ def test_cli_casting_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[st
         str(casting["id"]),
         "--status",
         "accepted",
-        capsys=capsys,
     )
-    board = cli.ok("castings", "board", "--id", str(production["id"]), capsys=capsys)
+    board = cli.ok("castings", "board", "--id", str(production["id"]))
     assert board["items"][0]["person_name"] == "Ada"
-    assert cli.ok("castings", "uncast", "--id", str(production["id"]), capsys=capsys)["total"] == 0
-    health = cli.ok("healthcheck", capsys=capsys)
+    assert cli.ok("castings", "uncast", "--id", str(production["id"]))["total"] == 0
+    health = cli.ok("healthcheck")
     assert health["status"] == "ok"
-    assert cli.ok("health", capsys=capsys)["status"] == "ok"
-    assert cli.ok("version", capsys=capsys)["version"]
+    assert cli.ok("health")["status"] == "ok"
+    assert cli.ok("version")["version"]

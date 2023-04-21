@@ -78,28 +78,27 @@ def make_role(conn: sqlite3.Connection, production_id: int, **overrides: object)
 class CliRunner:
     """Drive the real parser against a temporary database."""
 
-    def __init__(self, database: Path) -> None:
+    def __init__(self, database: Path, capsys: pytest.CaptureFixture[str]) -> None:
         self.database = str(database)
+        self.capsys = capsys
 
-    def run(self, *args: str, capsys: pytest.CaptureFixture[str]) -> tuple[int, Any, str]:
+    def run(self, *args: str) -> tuple[int, Any, str]:
         code = main(["--database", self.database, *args])
-        captured = capsys.readouterr()
+        captured = self.capsys.readouterr()
         payload = json.loads(captured.out) if captured.out.strip() else None
         return code, payload, captured.err
 
-    def ok(self, *args: str, capsys: pytest.CaptureFixture[str]) -> Any:
-        code, payload, err = self.run(*args, capsys=capsys)
+    def ok(self, *args: str) -> Any:
+        code, payload, err = self.run(*args)
         assert code == 0, err
         return payload
 
-    def fails(
-        self, expected: int, *args: str, capsys: pytest.CaptureFixture[str]
-    ) -> dict[str, Any]:
-        code, _payload, err = self.run(*args, capsys=capsys)
+    def fails(self, expected: int, *args: str) -> dict[str, Any]:
+        code, _payload, err = self.run(*args)
         assert code == expected, err
         return json.loads(err)
 
 
 @pytest.fixture()
-def cli(tmp_path: Path) -> CliRunner:
-    return CliRunner(tmp_path / "promptbook.db")
+def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> CliRunner:
+    return CliRunner(tmp_path / "promptbook.db", capsys)

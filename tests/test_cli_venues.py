@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
 from conftest import CliRunner
 
 
-def test_cli_venue_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.ok("init", capsys=capsys)
+def test_cli_venue_round_trip(cli: CliRunner) -> None:
+    cli.ok("init")
     venue = cli.ok(
         "venues",
         "add",
@@ -24,11 +22,10 @@ def test_cli_venue_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]
         "1200",
         "--hire-cost-cents",
         "1800.00",
-        capsys=capsys,
     )
     assert venue["hire_cost_cents"] == 180000
-    assert cli.ok("venues", "list", capsys=capsys)["total"] == 1
-    fitting = cli.ok("venues", "fitting", "--min-capacity", "400", capsys=capsys)
+    assert cli.ok("venues", "list")["total"] == 1
+    fitting = cli.ok("venues", "fitting", "--min-capacity", "400")
     assert fitting["items"][0]["code"] == "VEN-GRAND"
     booking = cli.ok(
         "bookings",
@@ -41,7 +38,6 @@ def test_cli_venue_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]
         "18:00",
         "--ends-at",
         "22:00",
-        capsys=capsys,
     )
     assert booking["status"] == "confirmed"
     error = cli.fails(
@@ -56,7 +52,6 @@ def test_cli_venue_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]
         "21:00",
         "--ends-at",
         "23:00",
-        capsys=capsys,
     )
     assert error["error"] == "venue_booking_overlap"
     cli.ok(
@@ -70,9 +65,8 @@ def test_cli_venue_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]
         "2027-04-10",
         "--reason",
         "refurbishment",
-        capsys=capsys,
     )
-    assert cli.ok("bookings", "blackouts", "--id", str(venue["id"]), capsys=capsys)["total"] == 1
+    assert cli.ok("bookings", "blackouts", "--id", str(venue["id"]))["total"] == 1
     between = cli.ok(
         "bookings",
         "between",
@@ -80,6 +74,5 @@ def test_cli_venue_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]
         "2027-03-01",
         "--until",
         "2027-03-31",
-        capsys=capsys,
     )
     assert between["total"] == 1

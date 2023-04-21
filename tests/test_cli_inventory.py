@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
 from conftest import CliRunner
 
 
-def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.ok("init", capsys=capsys)
+def test_cli_inventory_round_trip(cli: CliRunner) -> None:
+    cli.ok("init")
     production = cli.ok(
         "productions",
         "add",
@@ -16,7 +14,6 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "PROD-HAMLET",
         "--title",
         "Hamlet",
-        capsys=capsys,
     )
     person = cli.ok(
         "people",
@@ -25,7 +22,6 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "PER-ADA",
         "--name",
         "Ada",
-        capsys=capsys,
     )
     prop = cli.ok(
         "props",
@@ -38,7 +34,6 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "2",
         "--replacement-cost-cents",
         "45.00",
-        capsys=capsys,
     )
     assignment = cli.ok(
         "props",
@@ -51,7 +46,6 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "2",
         "--scene",
         "5.1",
-        capsys=capsys,
     )
     cli.ok(
         "props",
@@ -60,9 +54,8 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         str(assignment["id"]),
         "--status",
         "checked_out",
-        capsys=capsys,
     )
-    readiness = cli.ok("props", "readiness", "--id", str(production["id"]), capsys=capsys)
+    readiness = cli.ok("props", "readiness", "--id", str(production["id"]))
     assert readiness["items"][0]["status"] == "checked_out"
     costume = cli.ok(
         "costumes",
@@ -73,9 +66,8 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "Cloak",
         "--cleaning-state",
         "needs_cleaning",
-        capsys=capsys,
     )
-    queue = cli.ok("costumes", "cleaning-queue", capsys=capsys)
+    queue = cli.ok("costumes", "cleaning-queue")
     assert queue["items"][0]["code"] == "COS-CLOAK"
     fitting = cli.ok(
         "fittings",
@@ -88,7 +80,6 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         str(production["id"]),
         "--fitting-on",
         "2027-02-10",
-        capsys=capsys,
     )
     cli.ok(
         "fittings",
@@ -97,7 +88,6 @@ def test_cli_inventory_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         str(fitting["id"]),
         "--status",
         "fitted",
-        capsys=capsys,
     )
-    plot = cli.ok("fittings", "plot", "--id", str(production["id"]), capsys=capsys)
+    plot = cli.ok("fittings", "plot", "--id", str(production["id"]))
     assert plot["items"][0]["status"] == "fitted"
