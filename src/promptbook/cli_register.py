@@ -10,8 +10,22 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.cli_core import active_leaf, show_leaf, update_leaf
-from promptbook.cli_specs import ArgSpec, Configure, Handler, Leaf
+from promptbook.cli_core import (
+    active_leaf,
+    list_result,
+    require_conn,
+    show_leaf,
+    update_leaf,
+)
+from promptbook.cli_specs import (
+    ID,
+    WINDOW_ARGS,
+    ArgSpec,
+    Configure,
+    Handler,
+    Leaf,
+    args_with,
+)
 
 
 def register_leaves(
@@ -36,4 +50,37 @@ def register_leaves(
         update_leaf("update", f"{article} {entity}", specs, updater),
         active_leaf("set-active", f"{article} {entity}", set_active),
         *extra,
+    )
+
+
+def id_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf taking ``--id`` and printing rows as a list."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c), a.id), fields),
+        args_with((ID,), required=("id",)),
+    )
+
+
+def window_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf taking ``--since``/``--until``."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c), since=a.since, until=a.until), fields),
+        WINDOW_ARGS,
+    )
+
+
+def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf with no arguments."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c)), fields),
+        args_with(()),
     )
