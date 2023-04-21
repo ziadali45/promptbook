@@ -8,6 +8,7 @@ import stat
 from pathlib import Path
 
 import pytest
+
 from conftest import raises_code
 from promptbook import observability
 from promptbook.errors import conflict, not_found, validation
@@ -121,33 +122,29 @@ def test_store_uninitialised_and_too_new() -> None:
 
 
 def test_mutation_atomicity(db: sqlite3.Connection) -> None:
-    with raises_code("actor_required"):
-        with mutation(db, "  "):
-            pass
-    with pytest.raises(RuntimeError, match="boom"):
-        with mutation(db, "sam"):
-            db.execute(
-                "INSERT INTO productions (code, title, created_at,"
-                " updated_at) VALUES ('X-1', 'X', 'now', 'now')"
-            )
-            raise RuntimeError("boom")
+    with raises_code("actor_required"), mutation(db, "  "):
+        pass
+    with pytest.raises(RuntimeError, match="boom"), mutation(db, "sam"):
+        db.execute(
+            "INSERT INTO productions (code, title, created_at,"
+            " updated_at) VALUES ('X-1', 'X', 'now', 'now')"
+        )
+        raise RuntimeError("boom")
     count = db.execute("SELECT COUNT(*) FROM productions").fetchone()[0]
     assert count == 0
-    with mutation(db, "sam"):
-        with mutation(db, "sam"):
-            db.execute(
-                "INSERT INTO productions (code, title, created_at,"
-                " updated_at) VALUES ('X-2', 'Y', 'now', 'now')"
-            )
+    with mutation(db, "sam"), mutation(db, "sam"):
+        db.execute(
+            "INSERT INTO productions (code, title, created_at,"
+            " updated_at) VALUES ('X-2', 'Y', 'now', 'now')"
+        )
     count = db.execute("SELECT COUNT(*) FROM productions").fetchone()[0]
     assert count == 1
-    with pytest.raises(RuntimeError, match="inner"):
+    with pytest.raises(RuntimeError, match="inner"), mutation(db, "sam"):
+        db.execute(
+            "INSERT INTO productions (code, title, created_at,"
+            " updated_at) VALUES ('X-3', 'Z', 'now', 'now')"
+        )
         with mutation(db, "sam"):
-            db.execute(
-                "INSERT INTO productions (code, title, created_at,"
-                " updated_at) VALUES ('X-3', 'Z', 'now', 'now')"
-            )
-            with mutation(db, "sam"):
-                raise RuntimeError("inner")
+            raise RuntimeError("inner")
     count = db.execute("SELECT COUNT(*) FROM productions").fetchone()[0]
     assert count == 1
