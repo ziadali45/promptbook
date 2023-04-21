@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
 from conftest import CliRunner
 
 
-def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.ok("init", capsys=capsys)
+def test_cli_ticketing_round_trip(cli: CliRunner) -> None:
+    cli.ok("init")
     production = cli.ok(
         "productions",
         "add",
@@ -16,7 +14,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "PROD-HAMLET",
         "--title",
         "Hamlet",
-        capsys=capsys,
     )
     venue = cli.ok(
         "venues",
@@ -27,7 +24,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "Grand",
         "--capacity",
         "10",
-        capsys=capsys,
     )
     performance = cli.ok(
         "performances",
@@ -40,7 +36,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "2027-03-01",
         "--starts-at",
         "19:30",
-        capsys=capsys,
     )
     assert performance["capacity"] == 10
     cli.ok(
@@ -50,7 +45,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         str(performance["id"]),
         "--status",
         "on_sale",
-        capsys=capsys,
     )
     ticket_type = cli.ok(
         "tickets",
@@ -63,7 +57,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "Standard",
         "--price-cents",
         "25.00",
-        capsys=capsys,
     )
     sale = cli.ok(
         "tickets",
@@ -76,7 +69,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "2027-02-01",
         "--quantity",
         "4",
-        capsys=capsys,
     )
     assert sale["total_cents"] == 10000
     by_type = cli.ok(
@@ -84,7 +76,6 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "by-type",
         "--id",
         str(performance["id"]),
-        capsys=capsys,
     )
     assert by_type["items"][0]["remaining"] == 6
     box_office = cli.ok(
@@ -92,6 +83,5 @@ def test_cli_ticketing_round_trip(cli: CliRunner, capsys: pytest.CaptureFixture[
         "box-office",
         "--id",
         str(performance["id"]),
-        capsys=capsys,
     )
     assert box_office["items"][0]["total_cents"] == 10000

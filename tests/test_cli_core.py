@@ -15,9 +15,9 @@ from promptbook.record import filtered_page, get_record
 from promptbook.reporting import grouped_count
 
 
-def test_cli_exit_codes(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.ok("init", capsys=capsys)
-    error = cli.fails(1, "productions", "show", "--id", "999", capsys=capsys)
+def test_cli_exit_codes(cli: CliRunner) -> None:
+    cli.ok("init")
+    error = cli.fails(1, "productions", "show", "--id", "999")
     assert error["error"] == "production_not_found"
     cli.ok(
         "productions",
@@ -26,7 +26,6 @@ def test_cli_exit_codes(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> N
         "PROD-A",
         "--title",
         "A",
-        capsys=capsys,
     )
     error = cli.fails(
         1,
@@ -36,7 +35,6 @@ def test_cli_exit_codes(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> N
         "PROD-A",
         "--title",
         "B",
-        capsys=capsys,
     )
     assert error["error"] == "production_exists"
     error = cli.fails(
@@ -47,10 +45,9 @@ def test_cli_exit_codes(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> N
         "bad code",
         "--title",
         "B",
-        capsys=capsys,
     )
     assert error["error"] == "code_invalid"
-    metrics = cli.ok("metrics", capsys=capsys)
+    metrics = cli.ok("metrics")
     assert "promptbook_commands_total" in metrics["metrics"]
 
 
@@ -97,8 +94,8 @@ def test_family_active_and_update_noop(db: sqlite3.Connection) -> None:
     assert rows == []
 
 
-def test_cli_update_and_set_active(cli: CliRunner, capsys: pytest.CaptureFixture[str]) -> None:
-    cli.ok("init", capsys=capsys)
+def test_cli_update_and_set_active(cli: CliRunner) -> None:
+    cli.ok("init")
     person = cli.ok(
         "people",
         "add",
@@ -106,7 +103,6 @@ def test_cli_update_and_set_active(cli: CliRunner, capsys: pytest.CaptureFixture
         "PER-ADA",
         "--name",
         "Ada",
-        capsys=capsys,
     )
     updated = cli.ok(
         "people",
@@ -115,7 +111,6 @@ def test_cli_update_and_set_active(cli: CliRunner, capsys: pytest.CaptureFixture
         str(person["id"]),
         "--email",
         "ada@example.org",
-        capsys=capsys,
     )
     assert updated["email"] == "ada@example.org"
     inactive = cli.ok(
@@ -125,7 +120,6 @@ def test_cli_update_and_set_active(cli: CliRunner, capsys: pytest.CaptureFixture
         str(person["id"]),
         "--active",
         "no",
-        capsys=capsys,
     )
     assert inactive["active"] == 0
 
