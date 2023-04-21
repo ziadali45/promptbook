@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 import pytest
+
 from conftest import CliRunner, act, make_person, make_production, raises_code
 from promptbook.cli_core import require_conn
 from promptbook.errors import PromptbookError
