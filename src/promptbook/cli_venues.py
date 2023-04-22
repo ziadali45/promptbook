@@ -11,14 +11,17 @@ from promptbook.cli_core import (
     show_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import register_leaves
+from promptbook.cli_register import (
+    plain_report_leaf,
+    register_leaves,
+    window_report_leaf,
+)
 from promptbook.cli_specs import (
     ACTIVE,
     CODE,
     ID,
     NAME,
     NOTES,
-    WINDOW_ARGS,
     ArgSpec,
     Leaf,
     args_with,
@@ -63,13 +66,11 @@ VENUE_LEAVES: tuple[Leaf, ...] = register_leaves(
     updater=venues.update_venue,
     set_active=venues.set_venue_active,
     extra=(
-        (
+        plain_report_leaf(
             "capacity",
             "capacity summary by city",
-            lambda a, c: list_result(
-                venues.capacity_summary(_conn(c)), ("city", "venues", "capacity")
-            ),
-            args_with(()),
+            venues.capacity_summary,
+            ("city", "venues", "capacity"),
         ),
         (
             "fitting",
@@ -185,31 +186,25 @@ BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
         ),
         id_paging,
     ),
-    (
+    window_report_leaf(
         "between",
         "bookings in a window",
-        lambda a, c: list_result(
-            venue_bookings.bookings_between(_conn(c), since=a.since, until=a.until),
-            (
-                "booking_id",
-                "venue_code",
-                "production_code",
-                "booking_on",
-                "starts_at",
-                "ends_at",
-                "purpose",
-                "status",
-            ),
+        venue_bookings.bookings_between,
+        (
+            "booking_id",
+            "venue_code",
+            "production_code",
+            "booking_on",
+            "starts_at",
+            "ends_at",
+            "purpose",
+            "status",
         ),
-        WINDOW_ARGS,
     ),
-    (
+    window_report_leaf(
         "utilisation",
         "venue utilisation in a window",
-        lambda a, c: list_result(
-            venue_bookings.venue_utilisation(_conn(c), since=a.since, until=a.until),
-            ("venue_code", "venue_name", "bookings", "confirmed"),
-        ),
-        WINDOW_ARGS,
+        venue_bookings.venue_utilisation,
+        ("venue_code", "venue_name", "bookings", "confirmed"),
     ),
 )

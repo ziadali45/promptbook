@@ -6,7 +6,6 @@ from promptbook import castings, roles
 from promptbook.cli_core import (
     active_leaf,
     actor_call,
-    list_result,
     page_handler,
     record_handler,
     show_leaf,
@@ -58,12 +57,7 @@ ROLE_LEAVES: tuple[Leaf, ...] = (
     show_leaf("show", "role", roles.get_role),
     update_leaf("update", "a role", _ROLE, roles.update_role),
     active_leaf("set-active", "a role", roles.set_role_active),
-    (
-        "summary",
-        "role summary by kind",
-        lambda a, c: list_result(roles.role_summary(_conn(c), a.id), ("kind", "roles")),
-        args_with((ID,), required=("id",)),
-    ),
+    id_report_leaf("summary", "role summary by kind", roles.role_summary, ("kind", "roles")),
 )
 
 _CASTING: tuple[ArgSpec, ...] = (
