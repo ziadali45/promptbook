@@ -5,12 +5,15 @@ from __future__ import annotations
 from promptbook import costumes, props
 from promptbook.cli_core import (
     actor_call,
-    list_result,
     page_handler,
     record_handler,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import register_leaves
+from promptbook.cli_register import (
+    id_report_leaf,
+    plain_report_leaf,
+    register_leaves,
+)
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -123,29 +126,26 @@ PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
             required=("id", "status"),
         ),
     ),
-    (
+    id_report_leaf(
         "readiness",
         "prop readiness for a production",
-        lambda a, c: list_result(
-            props.prop_readiness(_conn(c), a.id),
-            (
-                "assignment_id",
-                "prop_code",
-                "prop_name",
-                "scene",
-                "quantity",
-                "status",
-                "needed_on",
-                "condition",
-            ),
+        props.prop_readiness,
+        (
+            "assignment_id",
+            "prop_code",
+            "prop_name",
+            "scene",
+            "quantity",
+            "status",
+            "needed_on",
+            "condition",
         ),
-        args_with((ID,), required=("id",)),
     ),
-    (
+    plain_report_leaf(
         "summary",
         "prop summary by condition",
-        lambda a, c: list_result(props.condition_summary(_conn(c)), ("condition", "props")),
-        args_with(()),
+        props.condition_summary,
+        ("condition", "props"),
     ),
 )
 
@@ -184,14 +184,11 @@ COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
     updater=costumes.update_costume,
     set_active=costumes.set_costume_active,
     extra=(
-        (
+        plain_report_leaf(
             "cleaning-queue",
             "costumes awaiting cleaning",
-            lambda a, c: list_result(
-                costumes.cleaning_queue(_conn(c)),
-                ("costume_id", "code", "name", "cleaning_state", "location"),
-            ),
-            args_with(()),
+            costumes.cleaning_queue,
+            ("costume_id", "code", "name", "cleaning_state", "location"),
         ),
     ),
 )
@@ -253,21 +250,18 @@ FITTING_LEAVES: tuple[Leaf, ...] = (
             required=("id", "status"),
         ),
     ),
-    (
+    id_report_leaf(
         "plot",
         "costume plot for a production",
-        lambda a, c: list_result(
-            costumes.costume_plot(_conn(c), a.id),
-            (
-                "fitting_id",
-                "costume_code",
-                "costume_name",
-                "person_name",
-                "role_name",
-                "fitting_on",
-                "status",
-            ),
+        costumes.costume_plot,
+        (
+            "fitting_id",
+            "costume_code",
+            "costume_name",
+            "person_name",
+            "role_name",
+            "fitting_on",
+            "status",
         ),
-        args_with((ID,), required=("id",)),
     ),
 )
