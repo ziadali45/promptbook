@@ -5,16 +5,15 @@ from __future__ import annotations
 from promptbook import performances, ticketing
 from promptbook.cli_core import (
     actor_call,
-    list_result,
     page_handler,
     record_handler,
     show_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import id_report_leaf, window_report_leaf
 from promptbook.cli_specs import (
     ID,
     NOTES,
-    WINDOW_ARGS,
     ArgSpec,
     Leaf,
     args_with,
@@ -92,22 +91,19 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
             required=("id", "status"),
         ),
     ),
-    (
+    window_report_leaf(
         "between",
         "performances in a window",
-        lambda a, c: list_result(
-            performances.performances_between(_conn(c), since=a.since, until=a.until),
-            (
-                "performance_id",
-                "production_code",
-                "venue_code",
-                "performance_on",
-                "starts_at",
-                "status",
-                "capacity",
-            ),
+        performances.performances_between,
+        (
+            "performance_id",
+            "production_code",
+            "venue_code",
+            "performance_on",
+            "starts_at",
+            "status",
+            "capacity",
         ),
-        WINDOW_ARGS,
     ),
 )
 
@@ -213,32 +209,26 @@ TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
             required=("id", "status"),
         ),
     ),
-    (
+    id_report_leaf(
         "box-office",
         "box office summary for a performance",
-        lambda a, c: list_result(
-            ticketing.box_office_summary(_conn(c), a.id),
-            ("status", "channel", "tickets", "total_cents"),
-        ),
-        args_with((ID,), required=("id",)),
+        ticketing.box_office_summary,
+        ("status", "channel", "tickets", "total_cents"),
     ),
-    (
+    id_report_leaf(
         "by-type",
         "sales by ticket type",
-        lambda a, c: list_result(
-            ticketing.sales_by_type(_conn(c), a.id),
-            (
-                "ticket_type_id",
-                "code",
-                "name",
-                "price_cents",
-                "allocation",
-                "sold",
-                "total_cents",
-                "capacity",
-                "remaining",
-            ),
+        ticketing.sales_by_type,
+        (
+            "ticket_type_id",
+            "code",
+            "name",
+            "price_cents",
+            "allocation",
+            "sold",
+            "total_cents",
+            "capacity",
+            "remaining",
         ),
-        args_with((ID,), required=("id",)),
     ),
 )
