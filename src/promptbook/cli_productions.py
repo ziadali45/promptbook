@@ -8,20 +8,19 @@ from promptbook import people, productions, rehearsals
 from promptbook.cli_core import (
     active_leaf,
     actor_call,
-    list_result,
     page_handler,
     record_handler,
     show_leaf,
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import plain_report_leaf, window_report_leaf
 from promptbook.cli_specs import (
     ACTIVE,
     CODE,
     ID,
     NAME,
     NOTES,
-    WINDOW_ARGS,
     ArgSpec,
     Leaf,
     args_with,
@@ -89,20 +88,17 @@ PRODUCTION_LEAVES: tuple[Leaf, ...] = (
             required=("id", "status"),
         ),
     ),
-    (
+    window_report_leaf(
         "opening",
         "productions opening in a window",
-        lambda a, c: list_result(
-            productions.opening_between(_conn(c), since=a.since, until=a.until),
-            ("production_id", "code", "title", "status", "opens_on", "closes_on"),
-        ),
-        WINDOW_ARGS,
+        productions.opening_between,
+        ("production_id", "code", "title", "status", "opens_on", "closes_on"),
     ),
-    (
+    plain_report_leaf(
         "summary",
         "production summary by status",
-        lambda a, c: list_result(productions.status_summary(_conn(c)), ("status", "productions")),
-        args_with(()),
+        productions.status_summary,
+        ("status", "productions"),
     ),
 )
 
@@ -143,12 +139,7 @@ PEOPLE_LEAVES: tuple[Leaf, ...] = (
     show_leaf("show", "person", people.get_person),
     update_leaf("update", "a person", _PERSON, people.update_person),
     active_leaf("set-active", "a person", people.set_person_active),
-    (
-        "summary",
-        "people summary by kind",
-        lambda a, c: list_result(people.kind_summary(_conn(c)), ("kind", "people")),
-        args_with(()),
-    ),
+    plain_report_leaf("summary", "people summary by kind", people.kind_summary, ("kind", "people")),
 )
 
 _REHEARSAL: tuple[ArgSpec, ...] = (
@@ -190,21 +181,18 @@ REHEARSAL_LEAVES: tuple[Leaf, ...] = (
         ),
         id_paging,
     ),
-    (
+    window_report_leaf(
         "between",
         "rehearsals in a window",
-        lambda a, c: list_result(
-            rehearsals.rehearsals_between(_conn(c), since=a.since, until=a.until),
-            (
-                "rehearsal_id",
-                "production_code",
-                "rehearsal_on",
-                "starts_at",
-                "ends_at",
-                "venue",
-                "focus",
-            ),
+        rehearsals.rehearsals_between,
+        (
+            "rehearsal_id",
+            "production_code",
+            "rehearsal_on",
+            "starts_at",
+            "ends_at",
+            "venue",
+            "focus",
         ),
-        WINDOW_ARGS,
     ),
 )
