@@ -12,7 +12,9 @@ from typing import Any
 
 from promptbook.cli_core import (
     active_leaf,
+    actor_call,
     list_result,
+    record_handler,
     require_conn,
     show_leaf,
     update_leaf,
@@ -83,4 +85,18 @@ def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...
         help_text,
         lambda a, c: list_result(fn(require_conn(c)), fields),
         args_with(()),
+    )
+
+
+def status_leaf(entity: str, setter: Any, statuses: tuple[str, ...]) -> Leaf:
+    """Status leaf taking ``--id`` and ``--status``."""
+    return (
+        "status",
+        f"set {entity} status",
+        record_handler(lambda a, c: actor_call(setter, c, a.id, status=a.status)),
+        args_with(
+            (("status", "choice", statuses),),
+            ID,
+            required=("id", "status"),
+        ),
     )
