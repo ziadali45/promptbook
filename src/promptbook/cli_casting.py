@@ -12,7 +12,7 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import id_report_leaf
+from promptbook.cli_register import id_report_leaf, status_leaf
 from promptbook.cli_specs import (
     ID,
     NAME,
@@ -98,18 +98,7 @@ CASTING_LEAVES: tuple[Leaf, ...] = (
         id_choice_args("status", castings.STATUSES),
     ),
     show_leaf("show", "casting", castings.get_casting),
-    (
-        "status",
-        "set casting status",
-        record_handler(
-            lambda a, c: actor_call(castings.set_casting_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", castings.STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("casting", castings.set_casting_status, castings.STATUSES),
 )
 
 CASTING_REPORT_LEAVES: tuple[Leaf, ...] = (
