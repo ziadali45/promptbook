@@ -13,6 +13,7 @@ from promptbook.cli_register import (
     id_report_leaf,
     plain_report_leaf,
     register_leaves,
+    status_leaf,
 )
 from promptbook.cli_specs import (
     CODE,
@@ -238,18 +239,7 @@ FITTING_LEAVES: tuple[Leaf, ...] = (
         ),
         id_choice_args("status", costumes.FITTING_STATUSES),
     ),
-    (
-        "status",
-        "set fitting status",
-        record_handler(
-            lambda a, c: actor_call(costumes.set_fitting_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", costumes.FITTING_STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("fitting", costumes.set_fitting_status, costumes.FITTING_STATUSES),
     id_report_leaf(
         "plot",
         "costume plot for a production",
