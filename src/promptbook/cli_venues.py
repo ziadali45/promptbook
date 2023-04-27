@@ -14,6 +14,7 @@ from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     plain_report_leaf,
     register_leaves,
+    status_leaf,
     window_report_leaf,
 )
 from promptbook.cli_specs import (
@@ -137,18 +138,7 @@ BOOKING_LEAVES: tuple[Leaf, ...] = (
         id_choice_args("status", venues.BOOKING_STATUSES),
     ),
     show_leaf("show", "venue booking", venue_bookings.get_booking),
-    (
-        "status",
-        "set booking status",
-        record_handler(
-            lambda a, c: actor_call(venue_bookings.set_booking_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", venues.BOOKING_STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("booking", venue_bookings.set_booking_status, venues.BOOKING_STATUSES),
 )
 
 BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
