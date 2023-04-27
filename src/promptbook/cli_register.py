@@ -88,10 +88,10 @@ def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...
     )
 
 
-def status_leaf(entity: str, setter: Any, statuses: tuple[str, ...]) -> Leaf:
+def status_leaf(entity: str, setter: Any, statuses: tuple[str, ...], name: str = "status") -> Leaf:
     """Status leaf taking ``--id`` and ``--status``."""
     return (
-        "status",
+        name,
         f"set {entity} status",
         record_handler(lambda a, c: actor_call(setter, c, a.id, status=a.status)),
         args_with(
