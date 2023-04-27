@@ -10,7 +10,11 @@ from promptbook.cli_core import (
     show_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import id_report_leaf, window_report_leaf
+from promptbook.cli_register import (
+    id_report_leaf,
+    status_leaf,
+    window_report_leaf,
+)
 from promptbook.cli_specs import (
     ID,
     NOTES,
@@ -79,18 +83,7 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
         id_choice_args("status", performances.STATUSES),
     ),
     show_leaf("show", "performance", performances.get_performance),
-    (
-        "status",
-        "set performance status",
-        record_handler(
-            lambda a, c: actor_call(performances.set_performance_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", performances.STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("performance", performances.set_performance_status, performances.STATUSES),
     window_report_leaf(
         "between",
         "performances in a window",
@@ -197,17 +190,11 @@ TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
         ),
         id_choice_args("status", ticketing.SALE_STATUSES),
     ),
-    (
-        "sale-status",
-        "set ticket sale status",
-        record_handler(
-            lambda a, c: actor_call(ticketing.set_sale_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", ticketing.SALE_STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
+    status_leaf(
+        "ticket sale",
+        ticketing.set_sale_status,
+        ticketing.SALE_STATUSES,
+        name="sale-status",
     ),
     id_report_leaf(
         "box-office",
