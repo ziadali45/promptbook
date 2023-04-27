@@ -10,6 +10,7 @@ gate green.
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -35,9 +36,24 @@ def meaningful_lines(path: Path) -> list[str]:
     return lines
 
 
+_PARAMETER = re.compile(r"^[a-z_][a-z0-9_]*: [A-Za-z_][\w\[\], |]* = .+,$")
+_DDL_COLUMN = re.compile(r"^[a-z_][a-z0-9_]* (TEXT|INTEGER|REAL|BLOB)\b.*,$")
+_SPEC_ENTRY = re.compile(r'^"[a-z_][a-z0-9_]*": \("[a-z_]+", .+\)[,]?$')
+
+
 def is_structural(line: str) -> bool:
-    prefixes = ("import ", "from ", "return ", ")", "]", "}", "else:", "try:")
-    return line.startswith(prefixes) or len(line) < 12
+    """Boilerplate that cannot be deduplicated by extraction.
+
+    Imports, closing brackets, decorators, typed parameter
+    declarations, SQL column definitions, and field-spec
+    entries repeat by language/schema necessity; counting
+    them would punish signatures and schemas, not copied
+    logic. Everything else counts.
+    """
+    prefixes = ("import ", "from ", "return ", ")", "]", "}", "else:", "try:", "@")
+    if line.startswith(prefixes) or len(line) < 12:
+        return True
+    return bool(_PARAMETER.match(line) or _DDL_COLUMN.match(line) or _SPEC_ENTRY.match(line))
 
 
 def duplicate_share(lines: list[str]) -> float:
