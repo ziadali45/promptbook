@@ -14,7 +14,11 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import plain_report_leaf, window_report_leaf
+from promptbook.cli_register import (
+    plain_report_leaf,
+    status_leaf,
+    window_report_leaf,
+)
 from promptbook.cli_specs import (
     ACTIVE,
     CODE,
@@ -76,18 +80,7 @@ PRODUCTION_LEAVES: tuple[Leaf, ...] = (
     show_leaf("show", "production", productions.get_production),
     update_leaf("update", "a production", _PRODUCTION, productions.update_production),
     active_leaf("set-active", "a production", productions.set_production_active),
-    (
-        "status",
-        "set production status",
-        record_handler(
-            lambda a, c: actor_call(productions.set_production_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", productions.STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("production", productions.set_production_status, productions.STATUSES),
     window_report_leaf(
         "opening",
         "productions opening in a window",
