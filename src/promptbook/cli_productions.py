@@ -6,16 +6,14 @@ from typing import Any
 
 from promptbook import people, productions, rehearsals
 from promptbook.cli_core import (
-    active_leaf,
     actor_call,
     page_handler,
     record_handler,
-    show_leaf,
-    update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     plain_report_leaf,
+    register_leaves,
     status_leaf,
     window_report_leaf,
 )
@@ -58,40 +56,41 @@ _production_list = page_handler(
     ("id", "code", "title", "status", "opens_on", "closes_on", "active"),
 )
 
-PRODUCTION_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a production",
-        record_handler(
-            lambda a, c: actor_call(
-                productions.create_production,
-                c,
-                opens_on=a.opens_on,
-                closes_on=a.closes_on,
-                **spec_values(a, _PRODUCTION),
-            )
-        ),
-        args_with(
-            (*_PRODUCTION, ("opens_on", "text", None), ("closes_on", "text", None)),
-            required=("code", "title"),
-        ),
+PRODUCTION_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="production",
+    specs=_PRODUCTION,
+    add_handler=record_handler(
+        lambda a, c: actor_call(
+            productions.create_production,
+            c,
+            opens_on=a.opens_on,
+            closes_on=a.closes_on,
+            **spec_values(a, _PRODUCTION),
+        )
     ),
-    ("list", "list productions", _production_list, _production_list_args),
-    show_leaf("show", "production", productions.get_production),
-    update_leaf("update", "a production", _PRODUCTION, productions.update_production),
-    active_leaf("set-active", "a production", productions.set_production_active),
-    status_leaf("production", productions.set_production_status, productions.STATUSES),
-    window_report_leaf(
-        "opening",
-        "productions opening in a window",
-        productions.opening_between,
-        ("production_id", "code", "title", "status", "opens_on", "closes_on"),
+    add_configure=args_with(
+        (*_PRODUCTION, ("opens_on", "text", None), ("closes_on", "text", None)),
+        required=("code", "title"),
     ),
-    plain_report_leaf(
-        "summary",
-        "production summary by status",
-        productions.status_summary,
-        ("status", "productions"),
+    list_handler=_production_list,
+    list_configure=_production_list_args,
+    getter=productions.get_production,
+    updater=productions.update_production,
+    set_active=productions.set_production_active,
+    extra=(
+        status_leaf("production", productions.set_production_status, productions.STATUSES),
+        window_report_leaf(
+            "opening",
+            "productions opening in a window",
+            productions.opening_between,
+            ("production_id", "code", "title", "status", "opens_on", "closes_on"),
+        ),
+        plain_report_leaf(
+            "summary",
+            "production summary by status",
+            productions.status_summary,
+            ("status", "productions"),
+        ),
     ),
 )
 
@@ -121,18 +120,24 @@ _person_list = page_handler(
     ("id", "code", "name", "kind", "email", "active"),
 )
 
-PEOPLE_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a person",
-        record_handler(lambda a, c: actor_call(people.create_person, c, **spec_values(a, _PERSON))),
-        args_with(_PERSON, required=("code", "name")),
+PEOPLE_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="person",
+    specs=_PERSON,
+    add_handler=record_handler(
+        lambda a, c: actor_call(people.create_person, c, **spec_values(a, _PERSON))
     ),
-    ("list", "list people", _person_list, _person_list_args),
-    show_leaf("show", "person", people.get_person),
-    update_leaf("update", "a person", _PERSON, people.update_person),
-    active_leaf("set-active", "a person", people.set_person_active),
-    plain_report_leaf("summary", "people summary by kind", people.kind_summary, ("kind", "people")),
+    add_configure=args_with(_PERSON, required=("code", "name")),
+    list_handler=_person_list,
+    list_configure=_person_list_args,
+    list_label="list people",
+    getter=people.get_person,
+    updater=people.update_person,
+    set_active=people.set_person_active,
+    extra=(
+        plain_report_leaf(
+            "summary", "people summary by kind", people.kind_summary, ("kind", "people")
+        ),
+    ),
 )
 
 _REHEARSAL: tuple[ArgSpec, ...] = (
