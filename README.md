@@ -52,6 +52,11 @@ are refused.
 - [Venues](docs/venues.md)
 - [Props and costumes](docs/inventory.md)
 - [Performances and ticketing](docs/ticketing.md)
+- [Error codes](docs/errors.md)
+- [Architecture](docs/architecture.md)
+- [Security](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
 
 ## Development
 
