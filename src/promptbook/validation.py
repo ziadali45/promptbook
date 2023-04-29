@@ -10,6 +10,7 @@ nothing is clamped or defaulted silently.
 from __future__ import annotations
 
 import re
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from promptbook.errors import validation
@@ -57,6 +58,43 @@ def _clean_int(field: str, value: Any, rule: tuple[int, int, bool]) -> int | Non
     return value
 
 
+def _clean_money(field: str, value: Any, rule: tuple[int, int, bool]) -> int | None:
+    """USD cents as an exact integer; fractional cents refused.
+
+    Strings are parsed through Decimal so ``"12.50"`` becomes
+    1250 while ``"12.505"`` is refused rather than rounded.
+    """
+    minimum, maximum, required = rule
+    if value is None:
+        if required:
+            raise validation(f"{field}_required", f"{field} is required")
+        return None
+    if isinstance(value, bool):
+        raise validation(f"{field}_invalid", f"{field} must be USD cents")
+    if isinstance(value, int):
+        cents = value
+    elif isinstance(value, str):
+        try:
+            amount = Decimal(value.strip())
+        except InvalidOperation:
+            raise validation(f"{field}_invalid", f"{field} must be USD cents") from None
+        scaled = amount * 100
+        if scaled != scaled.to_integral_value():
+            raise validation(
+                f"{field}_fractional_cents",
+                f"{field} must not carry fractional cents",
+            )
+        cents = int(scaled)
+    else:
+        raise validation(f"{field}_invalid", f"{field} must be USD cents")
+    if cents < minimum or cents > maximum:
+        raise validation(
+            f"{field}_out_of_range",
+            f"{field} must be between {minimum} and {maximum} cents",
+        )
+    return cents
+
+
 def clean_value(field: str, value: Any, spec: FieldSpec) -> Any:
     kind, rule = spec
     if kind == "code":
@@ -73,6 +111,8 @@ def clean_value(field: str, value: Any, spec: FieldSpec) -> Any:
         return value
     if kind == "int":
         return _clean_int(field, value, rule)
+    if kind == "money_cents":
+        return _clean_money(field, value, rule)
     if kind == "flag":
         if value is None:
             return None
@@ -106,7 +146,7 @@ def clean_fields(
             kind = spec[0]
             if kind == "optional_text":
                 cleaned[field] = ""
-            elif kind in ("choice", "flag") or (kind == "int" and not spec[1][2]):
+            elif kind in ("choice", "flag") or (kind in ("int", "money_cents") and not spec[1][2]):
                 cleaned[field] = None
             continue
         cleaned[field] = clean_value(field, values[field], spec)

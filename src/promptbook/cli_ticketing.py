@@ -1,0 +1,221 @@
+"""CLI leaves for performances and ticketing."""
+
+from __future__ import annotations
+
+from promptbook import performances, ticketing
+from promptbook.cli_core import (
+    actor_call,
+    page_handler,
+    record_handler,
+    show_leaf,
+)
+from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import (
+    id_report_leaf,
+    status_leaf,
+    window_report_leaf,
+)
+from promptbook.cli_specs import (
+    ID,
+    NOTES,
+    ArgSpec,
+    Leaf,
+    args_with,
+    id_choice_args,
+    id_paging,
+)
+
+_PERFORMANCE: tuple[ArgSpec, ...] = (
+    ("venue_id", "int", None),
+    ("performance_on", "text", None),
+    ("starts_at", "text", None),
+    ("doors_at", "text", None),
+    ("running_minutes", "int", None),
+    ("interval_minutes", "int", None),
+    ("capacity", "int", None),
+    NOTES,
+)
+
+PERFORMANCE_LEAVES: tuple[Leaf, ...] = (
+    (
+        "schedule",
+        "schedule a performance",
+        record_handler(
+            lambda a, c: actor_call(
+                performances.schedule_performance,
+                c,
+                a.id,
+                a.venue_id,
+                performance_on=a.performance_on,
+                starts_at=a.starts_at,
+                doors_at=a.doors_at,
+                running_minutes=a.running_minutes,
+                interval_minutes=a.interval_minutes,
+                capacity=a.capacity,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            _PERFORMANCE,
+            ID,
+            required=("id", "venue_id", "performance_on", "starts_at"),
+        ),
+    ),
+)
+
+PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "list",
+        "list production performances",
+        page_handler(
+            lambda a, c, limit, offset: performances.list_performances(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            (
+                "id",
+                "venue_id",
+                "performance_on",
+                "starts_at",
+                "status",
+                "capacity",
+            ),
+        ),
+        id_choice_args("status", performances.STATUSES),
+    ),
+    show_leaf("show", "performance", performances.get_performance),
+    status_leaf("performance", performances.set_performance_status, performances.STATUSES),
+    window_report_leaf(
+        "between",
+        "performances in a window",
+        performances.performances_between,
+        (
+            "performance_id",
+            "production_code",
+            "venue_code",
+            "performance_on",
+            "starts_at",
+            "status",
+            "capacity",
+        ),
+    ),
+)
+
+TICKET_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add-type",
+        "add a ticket type to a performance",
+        record_handler(
+            lambda a, c: actor_call(
+                ticketing.create_ticket_type,
+                c,
+                a.id,
+                code=a.code,
+                name=a.name,
+                price_cents=a.price_cents,
+                allocation=a.allocation,
+            )
+        ),
+        args_with(
+            (
+                ("code", "text", None),
+                ("name", "text", None),
+                ("price_cents", "text", None),
+                ("allocation", "int", None),
+            ),
+            ID,
+            required=("id", "code", "name"),
+        ),
+    ),
+    (
+        "types",
+        "list ticket types for a performance",
+        page_handler(
+            lambda a, c, limit, offset: ticketing.list_ticket_types(
+                _conn(c), a.id, limit=limit, offset=offset
+            ),
+            ("id", "code", "name", "price_cents", "allocation", "active"),
+        ),
+        id_paging,
+    ),
+    (
+        "sell",
+        "sell tickets",
+        record_handler(
+            lambda a, c: actor_call(
+                ticketing.sell_tickets,
+                c,
+                a.id,
+                a.ticket_type_id,
+                sold_on=a.sold_on,
+                quantity=a.quantity,
+                channel=a.channel,
+                buyer_name=a.buyer_name,
+                buyer_email=a.buyer_email,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            (
+                ("ticket_type_id", "int", None),
+                ("sold_on", "text", None),
+                ("quantity", "int", None),
+                ("channel", "choice", ticketing.CHANNELS),
+                ("buyer_name", "text", None),
+                ("buyer_email", "text", None),
+                NOTES,
+            ),
+            ID,
+            required=("id", "ticket_type_id", "sold_on"),
+        ),
+    ),
+)
+
+TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "sales",
+        "list ticket sales for a performance",
+        page_handler(
+            lambda a, c, limit, offset: ticketing.list_sales(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            (
+                "id",
+                "ticket_type_id",
+                "quantity",
+                "total_cents",
+                "channel",
+                "status",
+                "sold_on",
+            ),
+        ),
+        id_choice_args("status", ticketing.SALE_STATUSES),
+    ),
+    status_leaf(
+        "ticket sale",
+        ticketing.set_sale_status,
+        ticketing.SALE_STATUSES,
+        name="sale-status",
+    ),
+    id_report_leaf(
+        "box-office",
+        "box office summary for a performance",
+        ticketing.box_office_summary,
+        ("status", "channel", "tickets", "total_cents"),
+    ),
+    id_report_leaf(
+        "by-type",
+        "sales by ticket type",
+        ticketing.sales_by_type,
+        (
+            "ticket_type_id",
+            "code",
+            "name",
+            "price_cents",
+            "allocation",
+            "sold",
+            "total_cents",
+            "capacity",
+            "remaining",
+        ),
+    ),
+)

@@ -12,9 +12,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.errors import conflict
-from promptbook.record import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
+from promptbook.family import Family, TimestampedRecord
+from promptbook.reporting import grouped_count
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_window
+from promptbook.transitions import apply_status, check_transition
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
@@ -82,19 +84,13 @@ def set_production_status(conn: Conn, production_id: int, *,
                           actor: str, status: str,
                           now: Stamp = None) -> Production:
     production = get_production(conn, production_id)
-    if status not in STATUSES:
-        raise conflict("production_status_invalid",
-                       f"unknown production status {status}")
-    if status not in _TRANSITIONS[production.status]:
-        raise conflict(
-            "production_transition_invalid",
-            f"production cannot move {production.status}"
-            f" to {status}")
-    with mutation(conn, actor, now) as (_actor, stamp):
-        update_row(conn, "productions", production_id,
-                   {"status": status, "updated_at": stamp})
-        audit_event(conn, _actor, stamp, "production.status",
-                    "production", production_id, status)
+    check_transition(
+        "production", production.status, status, STATUSES, _TRANSITIONS
+    )
+    apply_status(
+        conn, "productions", "production", production_id, status,
+        actor=actor, now=now,
+    )
     return get_production(conn, production_id)
 
 
@@ -110,8 +106,5 @@ def opening_between(conn: Conn, *, since: str,
 
 
 def status_summary(conn: Conn) -> list[dict[str, Any]]:
-    return query_dicts(conn, """
-        SELECT status, COUNT(*) AS productions
-        FROM productions WHERE active = 1
-        GROUP BY status ORDER BY productions DESC, status""")
+    return grouped_count(conn, "productions", "status", "productions")
 # fmt: on

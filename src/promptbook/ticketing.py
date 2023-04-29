@@ -1,0 +1,270 @@
+"""Ticketing: ticket types and box-office sales.
+
+Sales are exact USD cents. A sale cannot exceed the
+performance capacity or its ticket type allocation, and
+only performances on sale (or sold out, for returns) take
+sales. Refunds and exchanges are status moves, never
+deletions, so the box office can reconcile.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from promptbook.errors import conflict
+from promptbook.family import Family, TimestampedRecord
+from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.timeutil import parse_date
+from promptbook.transitions import apply_status, check_transition
+from promptbook.validation import FieldSpec, clean_fields, require_present
+
+CHANNELS = ("box_office", "online", "phone", "group", "comp")
+SALE_STATUSES = ("confirmed", "refunded", "exchanged", "cancelled")
+SALE_TRANSITIONS = {
+    "confirmed": ("refunded", "exchanged", "cancelled"),
+    "refunded": (),
+    "exchanged": (),
+    "cancelled": (),
+}
+
+
+@dataclass(frozen=True)
+class TicketType(TimestampedRecord):
+    performance_id: int
+    code: str
+    name: str
+    price_cents: int
+    allocation: int | None
+    active: int
+
+
+_TYPES = Family("ticket_types", TicketType, "ticket_type")
+_TYPE_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 120),
+    "price_cents": ("money_cents", (0, 10_000_000, False)),
+    "allocation": ("int", (0, 100000, False)),
+}
+
+get_ticket_type = _TYPES.get
+list_ticket_types = _TYPES.child_lister(get_performance, "performance_id", "code")
+set_ticket_type_active = _TYPES.active
+
+
+def create_ticket_type(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> TicketType:
+    get_performance(conn, performance_id)
+    cleaned = clean_fields(values, _TYPE_SPECS, partial=False)
+    require_present(cleaned, "ticket_type", "code", "name")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "price_cents": cleaned.get("price_cents") or 0,
+        "active": 1,
+    }
+    return _TYPES.create(
+        conn,
+        row,
+        actor,
+        now,
+        unique_field="code",
+        unique_scope={"performance_id": performance_id},
+    )
+
+
+@dataclass(frozen=True)
+class TicketSale(TimestampedRecord):
+    performance_id: int
+    ticket_type_id: int
+    quantity: int
+    unit_price_cents: int
+    total_cents: int
+    channel: str
+    buyer_name: str
+    buyer_email: str
+    status: str
+    sold_on: str
+    notes: str
+
+
+_SALES = Family("ticket_sales", TicketSale, "ticket_sale")
+_SALE_SPECS: dict[str, FieldSpec] = {
+    "quantity": ("int", (1, 10000, False)),
+    "channel": ("choice", CHANNELS),
+    "buyer_name": ("optional_text", 160),
+    "buyer_email": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+
+get_sale = _SALES.get
+list_sales = _SALES.child_lister(
+    get_performance, "performance_id", "id", status_choices=SALE_STATUSES
+)
+
+
+def sold_quantity(conn: Conn, performance_id: int, ticket_type_id: int | None = None) -> int:
+    if ticket_type_id is None:
+        row = conn.execute(
+            """
+            SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+            WHERE performance_id = ? AND status = 'confirmed'
+            """,
+            (performance_id,),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            """
+            SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+            WHERE performance_id = ? AND ticket_type_id = ?
+              AND status = 'confirmed'
+            """,
+            (performance_id, ticket_type_id),
+        ).fetchone()
+    return int(row[0])
+
+
+def sell_tickets(
+    conn: Conn,
+    performance_id: int,
+    ticket_type_id: int,
+    *,
+    actor: str,
+    sold_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> TicketSale:
+    # Capacity and allocation checks run inside the write
+    # transaction so concurrent sales cannot both pass.
+    with mutation(conn, actor, now):
+        return _sell_tickets(
+            conn,
+            performance_id,
+            ticket_type_id,
+            actor=actor,
+            sold_on=sold_on,
+            now=now,
+            **values,
+        )
+
+
+def _sell_tickets(
+    conn: Conn,
+    performance_id: int,
+    ticket_type_id: int,
+    *,
+    actor: str,
+    sold_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> TicketSale:
+    performance = get_performance(conn, performance_id)
+    ticket_type = get_ticket_type(conn, ticket_type_id)
+    if ticket_type.performance_id != performance_id:
+        raise conflict(
+            "ticket_type_mismatch",
+            "ticket type belongs to another performance",
+        )
+    if performance.status != "on_sale":
+        raise conflict("performance_not_on_sale", "performance is not on sale")
+    if not ticket_type.active:
+        raise conflict("ticket_type_inactive", "ticket type is inactive")
+    cleaned = clean_fields(values, _SALE_SPECS, partial=False)
+    quantity = cleaned.get("quantity") or 1
+    channel = cleaned.get("channel") or "box_office"
+    if sold_quantity(conn, performance_id) + quantity > performance.capacity:
+        raise conflict("performance_sold_out", "sale exceeds performance capacity")
+    if ticket_type.allocation is not None:
+        allocated = sold_quantity(conn, performance_id, ticket_type_id)
+        if allocated + quantity > ticket_type.allocation:
+            raise conflict(
+                "ticket_allocation_exceeded",
+                "sale exceeds ticket type allocation",
+            )
+    unit_price = 0 if channel == "comp" else ticket_type.price_cents
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "ticket_type_id": ticket_type_id,
+        "quantity": quantity,
+        "unit_price_cents": unit_price,
+        "total_cents": unit_price * quantity,
+        "channel": channel,
+        "status": "confirmed",
+        "sold_on": parse_date("sold_on", sold_on).isoformat(),
+    }
+    return _SALES.create(conn, row, actor, now)
+
+
+def set_sale_status(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    status: str,
+    now: Stamp = None,
+) -> TicketSale:
+    sale = get_sale(conn, sale_id)
+    check_transition("ticket_sale", sale.status, status, SALE_STATUSES, SALE_TRANSITIONS)
+    apply_status(
+        conn,
+        "ticket_sales",
+        "ticket_sale",
+        sale_id,
+        status,
+        actor=actor,
+        now=now,
+    )
+    return get_sale(conn, sale_id)
+
+
+def box_office_summary(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.status, s.channel,
+               COALESCE(SUM(s.quantity), 0) AS tickets,
+               COALESCE(SUM(s.total_cents), 0) AS total_cents
+        FROM ticket_sales s
+        WHERE s.performance_id = ?
+        GROUP BY s.status, s.channel
+        ORDER BY s.status, s.channel
+        """,
+        (performance_id,),
+    )
+
+
+def sales_by_type(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    performance = get_performance(conn, performance_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT t.id AS ticket_type_id, t.code, t.name,
+               t.price_cents, t.allocation,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity ELSE 0 END), 0)
+                   AS sold,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS total_cents
+        FROM ticket_types t
+        LEFT JOIN ticket_sales s ON s.ticket_type_id = t.id
+        WHERE t.performance_id = ?
+        GROUP BY t.id, t.code, t.name, t.price_cents, t.allocation
+        ORDER BY t.code
+        """,
+        (performance_id,),
+    )
+    remaining = performance.capacity - sold_quantity(conn, performance_id)
+    for row in rows:
+        row["capacity"] = performance.capacity
+        row["remaining"] = remaining
+    return rows

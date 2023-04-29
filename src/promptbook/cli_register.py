@@ -1,0 +1,102 @@
+"""Generic register leaves for CLI families.
+
+Every register family exposes the same five leaves —
+add, list, show, update, set-active — with family-specific
+add/list handlers. Building them here once keeps the
+per-family CLI modules to their specs and extra leaves.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from promptbook.cli_core import (
+    active_leaf,
+    actor_call,
+    list_result,
+    record_handler,
+    require_conn,
+    show_leaf,
+    update_leaf,
+)
+from promptbook.cli_specs import (
+    ID,
+    WINDOW_ARGS,
+    ArgSpec,
+    Configure,
+    Handler,
+    Leaf,
+    args_with,
+)
+
+
+def register_leaves(
+    *,
+    entity: str,
+    specs: tuple[ArgSpec, ...],
+    add_handler: Handler,
+    add_configure: Configure,
+    list_handler: Handler,
+    list_configure: Configure,
+    getter: Any,
+    updater: Any,
+    set_active: Any,
+    list_label: str | None = None,
+    extra: tuple[Leaf, ...] = (),
+) -> tuple[Leaf, ...]:
+    article = "an" if entity[0] in "aeiou" else "a"
+    return (
+        ("add", f"add {article} {entity}", add_handler, add_configure),
+        ("list", list_label or f"list {entity}s", list_handler, list_configure),
+        show_leaf("show", entity, getter),
+        update_leaf("update", f"{article} {entity}", specs, updater),
+        active_leaf("set-active", f"{article} {entity}", set_active),
+        *extra,
+    )
+
+
+def id_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf taking ``--id`` and printing rows as a list."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c), a.id), fields),
+        args_with((ID,), required=("id",)),
+    )
+
+
+def window_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf taking ``--since``/``--until``."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c), since=a.since, until=a.until), fields),
+        WINDOW_ARGS,
+    )
+
+
+def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf with no arguments."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c)), fields),
+        args_with(()),
+    )
+
+
+def status_leaf(entity: str, setter: Any, statuses: tuple[str, ...], name: str = "status") -> Leaf:
+    """Status leaf taking ``--id`` and ``--status``."""
+    return (
+        name,
+        f"set {entity} status",
+        record_handler(lambda a, c: actor_call(setter, c, a.id, status=a.status)),
+        args_with(
+            (("status", "choice", statuses),),
+            ID,
+            required=("id", "status"),
+        ),
+    )
