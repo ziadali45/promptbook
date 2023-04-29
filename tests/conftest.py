@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from promptbook.cli import main
 from promptbook.errors import PromptbookError
 from promptbook.people import Person, create_person
 from promptbook.productions import Production, create_production
+from promptbook.roles import Role, create_role
 from promptbook.store import init_db
 
 ACTOR = "sam"
@@ -58,3 +62,43 @@ def make_person(conn: sqlite3.Connection, **overrides: object) -> Person:
     }
     values.update(overrides)
     return create_person(conn, actor=ACTOR, now=NOW, **values)
+
+
+def make_role(conn: sqlite3.Connection, production_id: int, **overrides: object) -> Role:
+    values: dict[str, object] = {
+        "code": "ROLE-HAMLET",
+        "name": "Hamlet",
+        "kind": "principal",
+        "billing_order": 1,
+    }
+    values.update(overrides)
+    return create_role(conn, production_id, actor=ACTOR, now=NOW, **values)
+
+
+class CliRunner:
+    """Drive the real parser against a temporary database."""
+
+    def __init__(self, database: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        self.database = str(database)
+        self.capsys = capsys
+
+    def run(self, *args: str) -> tuple[int, Any, str]:
+        code = main(["--database", self.database, *args])
+        captured = self.capsys.readouterr()
+        payload = json.loads(captured.out) if captured.out.strip() else None
+        return code, payload, captured.err
+
+    def ok(self, *args: str) -> Any:
+        code, payload, err = self.run(*args)
+        assert code == 0, err
+        return payload
+
+    def fails(self, expected: int, *args: str) -> dict[str, Any]:
+        code, _payload, err = self.run(*args)
+        assert code == expected, err
+        return json.loads(err)
+
+
+@pytest.fixture()
+def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> CliRunner:
+    return CliRunner(tmp_path / "promptbook.db", capsys)

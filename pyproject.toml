@@ -4,12 +4,27 @@ build-backend = "hatchling.build"
 
 [project]
 name = "promptbook"
-version = "0.1.0"
+version = "0.2.0"
 description = "Operations management for theatre companies"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = []
+authors = [{ name = "Ziad Yasser", email = "Yziad845@gmail.com" }]
+keywords = ["theatre", "operations", "cli", "sqlite"]
+dependencies = [
+    "prometheus-client>=0.20",
+    "sentry-sdk>=2.0",
+    "structlog>=24.0",
+]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.6",
+    "mypy>=1.11",
+    "pip-audit>=2.7",
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
 
 [project.scripts]
 promptbook = "promptbook.cli:main"
@@ -47,3 +62,4 @@ ignore = ["S608"]
 strict = true
 python_version = "3.10"
 mypy_path = "src"
+files = "src/promptbook"

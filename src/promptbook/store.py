@@ -79,6 +79,10 @@ def init_db(path: str) -> Conn:
         parent.mkdir(parents=True, exist_ok=True)
     conn = connect(path)
     apply_migrations(conn)
+    if path != ":memory:":
+        # The database holds contact details and buyer emails;
+        # keep it readable only by its owner.
+        Path(path).expanduser().chmod(0o600)
     return conn
 
 
@@ -111,12 +115,34 @@ def audit_event(
 
 @contextmanager
 def mutation(conn: Conn, actor: str, now: Stamp = None) -> Iterator[tuple[str, str]]:
-    """One transaction per multi-row write, with an actor stamp."""
+    """One transaction per multi-row write, with an actor stamp.
+
+    The outer mutation takes the write lock up front with
+    ``BEGIN IMMEDIATE`` so check-then-write guards inside it
+    are atomic against other writers. Nested mutations join
+    the outer transaction through a savepoint instead of
+    committing early.
+    """
     if not actor or not actor.strip():
         raise PromptbookError("actor_required", "actor is required")
     stamp = now or now_stamp()
-    with conn:
+    if conn.in_transaction:
+        conn.execute("SAVEPOINT promptbook_mutation")
+        try:
+            yield actor.strip(), stamp
+        except BaseException:
+            conn.execute("ROLLBACK TO promptbook_mutation")
+            conn.execute("RELEASE promptbook_mutation")
+            raise
+        conn.execute("RELEASE promptbook_mutation")
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
         yield actor.strip(), stamp
+    except BaseException:
+        conn.rollback()
+        raise
+    conn.commit()
 
 
 def insert_row(conn: Conn, table: str, values: Mapping[str, Any]) -> int:

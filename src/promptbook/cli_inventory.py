@@ -1,0 +1,257 @@
+"""CLI leaves for props, costumes, and fittings."""
+
+from __future__ import annotations
+
+from promptbook import costumes, props
+from promptbook.cli_core import (
+    actor_call,
+    page_handler,
+    record_handler,
+)
+from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import (
+    id_report_leaf,
+    plain_report_leaf,
+    register_leaves,
+    status_leaf,
+)
+from promptbook.cli_specs import (
+    CODE,
+    ID,
+    NAME,
+    NOTES,
+    ArgSpec,
+    Leaf,
+    active_choice_args,
+    args_with,
+    flag_value,
+    id_choice_args,
+    spec_values,
+)
+from promptbook.inventory import ASSIGNMENT_STATUSES, CONDITIONS
+
+_PROP: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("category", "choice", props.CATEGORIES),
+    ("quantity", "int", None),
+    ("condition", "choice", CONDITIONS),
+    ("location", "text", None),
+    ("owner", "text", None),
+    ("replacement_cost_cents", "text", None),
+    NOTES,
+)
+
+PROP_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="prop",
+    specs=_PROP,
+    add_handler=record_handler(
+        lambda a, c: actor_call(props.create_prop, c, **spec_values(a, _PROP))
+    ),
+    add_configure=args_with(_PROP, required=("code", "name")),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: props.list_props(
+            _conn(c),
+            active=flag_value(a.active),
+            condition=a.condition,
+            limit=limit,
+            offset=offset,
+        ),
+        ("id", "code", "name", "category", "quantity", "condition", "location"),
+    ),
+    list_configure=active_choice_args("condition", CONDITIONS),
+    getter=props.get_prop,
+    updater=props.update_prop,
+    set_active=props.set_prop_active,
+    extra=(
+        (
+            "assign",
+            "assign a prop to a production",
+            record_handler(
+                lambda a, c: actor_call(
+                    props.assign_prop,
+                    c,
+                    a.id,
+                    a.production_id,
+                    scene=a.scene,
+                    quantity=a.quantity,
+                    needed_on=a.needed_on,
+                    notes=a.notes,
+                )
+            ),
+            args_with(
+                (
+                    ("production_id", "int", None),
+                    ("scene", "text", None),
+                    ("quantity", "int", None),
+                    ("needed_on", "text", None),
+                    NOTES,
+                ),
+                ID,
+                required=("id", "production_id"),
+            ),
+        ),
+    ),
+)
+
+PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "assignments",
+        "prop assignments for a production",
+        page_handler(
+            lambda a, c, limit, offset: props.list_assignments(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "prop_id", "scene", "quantity", "status", "needed_on"),
+        ),
+        id_choice_args("status", ASSIGNMENT_STATUSES),
+    ),
+    (
+        "assignment-status",
+        "set prop assignment status",
+        record_handler(
+            lambda a, c: actor_call(
+                props.set_assignment_status,
+                c,
+                a.id,
+                status=a.status,
+                returned_on=a.returned_on,
+            )
+        ),
+        args_with(
+            (
+                ("status", "choice", ASSIGNMENT_STATUSES),
+                ("returned_on", "text", None),
+            ),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    id_report_leaf(
+        "readiness",
+        "prop readiness for a production",
+        props.prop_readiness,
+        (
+            "assignment_id",
+            "prop_code",
+            "prop_name",
+            "scene",
+            "quantity",
+            "status",
+            "needed_on",
+            "condition",
+        ),
+    ),
+    plain_report_leaf(
+        "summary",
+        "prop summary by condition",
+        props.condition_summary,
+        ("condition", "props"),
+    ),
+)
+
+_COSTUME: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("size", "text", None),
+    ("period", "text", None),
+    ("condition", "choice", CONDITIONS),
+    ("cleaning_state", "choice", costumes.CLEANING_STATES),
+    ("maker", "text", None),
+    ("location", "text", None),
+    ("cost_cents", "text", None),
+    NOTES,
+)
+
+COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="costume",
+    specs=_COSTUME,
+    add_handler=record_handler(
+        lambda a, c: actor_call(costumes.create_costume, c, **spec_values(a, _COSTUME))
+    ),
+    add_configure=args_with(_COSTUME, required=("code", "name")),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: costumes.list_costumes(
+            _conn(c),
+            active=flag_value(a.active),
+            condition=a.condition,
+            limit=limit,
+            offset=offset,
+        ),
+        ("id", "code", "name", "size", "condition", "cleaning_state"),
+    ),
+    list_configure=active_choice_args("condition", CONDITIONS),
+    getter=costumes.get_costume,
+    updater=costumes.update_costume,
+    set_active=costumes.set_costume_active,
+    extra=(
+        plain_report_leaf(
+            "cleaning-queue",
+            "costumes awaiting cleaning",
+            costumes.cleaning_queue,
+            ("costume_id", "code", "name", "cleaning_state", "location"),
+        ),
+    ),
+)
+
+FITTING_LEAVES: tuple[Leaf, ...] = (
+    (
+        "schedule",
+        "schedule a costume fitting",
+        record_handler(
+            lambda a, c: actor_call(
+                costumes.schedule_fitting,
+                c,
+                a.id,
+                a.person_id,
+                a.production_id,
+                fitting_on=a.fitting_on,
+                role_id=a.role_id,
+                due_on=a.due_on,
+                measurements=a.measurements,
+                alteration_notes=a.alteration_notes,
+                notes=a.notes,
+            )
+        ),
+        args_with(
+            (
+                ("person_id", "int", None),
+                ("production_id", "int", None),
+                ("role_id", "int", None),
+                ("fitting_on", "text", None),
+                ("due_on", "text", None),
+                ("measurements", "text", None),
+                ("alteration_notes", "text", None),
+                NOTES,
+            ),
+            ID,
+            required=("id", "person_id", "production_id", "fitting_on"),
+        ),
+    ),
+    (
+        "list",
+        "list fittings for a production",
+        page_handler(
+            lambda a, c, limit, offset: costumes.list_fittings(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "costume_id", "person_id", "fitting_on", "status", "due_on"),
+        ),
+        id_choice_args("status", costumes.FITTING_STATUSES),
+    ),
+    status_leaf("fitting", costumes.set_fitting_status, costumes.FITTING_STATUSES),
+    id_report_leaf(
+        "plot",
+        "costume plot for a production",
+        costumes.costume_plot,
+        (
+            "fitting_id",
+            "costume_code",
+            "costume_name",
+            "person_name",
+            "role_name",
+            "fitting_on",
+            "status",
+        ),
+    ),
+)
