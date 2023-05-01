@@ -19,7 +19,7 @@ from promptbook.productions import get_production
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
-from promptbook.transitions import apply_status, check_transition
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 CATEGORIES = (
@@ -124,37 +124,22 @@ def assign_prop(
     return _ASSIGNMENTS.create(conn, row, actor, now)
 
 
-def set_assignment_status(
-    conn: Conn,
-    assignment_id: int,
-    *,
-    actor: str,
-    status: str,
-    returned_on: str | None = None,
-    now: Stamp = None,
-) -> PropAssignment:
-    assignment = get_assignment(conn, assignment_id)
-    check_transition(
-        "prop_assignment",
-        assignment.status,
-        status,
-        ASSIGNMENT_STATUSES,
-        ASSIGNMENT_TRANSITIONS,
-    )
-    extra: dict[str, object] = {}
+def _return_guard(
+    _conn: Conn, _assignment: PropAssignment, status: str, extra: dict[str, Any]
+) -> None:
+    returned_on = extra.pop("returned_on", None)
     if status in ("returned", "lost", "damaged") and returned_on:
         extra["returned_on"] = parse_date("returned_on", returned_on).isoformat()
-    apply_status(
-        conn,
-        "prop_assignments",
-        "prop_assignment",
-        assignment_id,
-        status,
-        actor=actor,
-        now=now,
-        extra_fields=extra,
-    )
-    return get_assignment(conn, assignment_id)
+
+
+set_assignment_status = status_setter(
+    "prop_assignments",
+    "prop_assignment",
+    get_assignment,
+    ASSIGNMENT_STATUSES,
+    ASSIGNMENT_TRANSITIONS,
+    guard=_return_guard,
+)
 
 
 def prop_readiness(conn: Conn, production_id: int) -> list[dict[str, Any]]:
