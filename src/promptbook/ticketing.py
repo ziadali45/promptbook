@@ -17,7 +17,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
-from promptbook.transitions import apply_status, check_transition
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 CHANNELS = ("box_office", "online", "phone", "group", "comp")
@@ -203,26 +203,9 @@ def _sell_tickets(
     return _SALES.create(conn, row, actor, now)
 
 
-def set_sale_status(
-    conn: Conn,
-    sale_id: int,
-    *,
-    actor: str,
-    status: str,
-    now: Stamp = None,
-) -> TicketSale:
-    sale = get_sale(conn, sale_id)
-    check_transition("ticket_sale", sale.status, status, SALE_STATUSES, SALE_TRANSITIONS)
-    apply_status(
-        conn,
-        "ticket_sales",
-        "ticket_sale",
-        sale_id,
-        status,
-        actor=actor,
-        now=now,
-    )
-    return get_sale(conn, sale_id)
+set_sale_status = status_setter(
+    "ticket_sales", "ticket_sale", get_sale, SALE_STATUSES, SALE_TRANSITIONS
+)
 
 
 def box_office_summary(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
