@@ -243,10 +243,32 @@ MIGRATION_5 = (
     "CREATE INDEX ticket_sale_idx ON ticket_sales (performance_id, status)",
 )
 
+MIGRATION_6 = (
+    """
+    CREATE TABLE rehearsal_calls (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        role_id INTEGER REFERENCES roles (id),
+        call_time TEXT,
+        status TEXT NOT NULL DEFAULT 'called',
+        arrived_at TEXT,
+        absence_reason TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        UNIQUE (rehearsal_id, person_id)
+    )
+    """,
+    "CREATE INDEX call_rehearsal_idx ON rehearsal_calls (rehearsal_id, status)",
+    "CREATE INDEX call_person_idx ON rehearsal_calls (person_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
     (3, "venues bookings blackouts", MIGRATION_3),
     (4, "props costumes fittings", MIGRATION_4),
     (5, "performances ticketing sales", MIGRATION_5),
+    (6, "rehearsal calls", MIGRATION_6),
 )
