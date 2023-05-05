@@ -19,6 +19,7 @@ from promptbook.rehearsals import get_rehearsal
 from promptbook.roles import get_role
 from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_time
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 STATUSES = ("called", "confirmed", "attended", "late", "absent", "excused")
@@ -106,3 +107,24 @@ def create_call(
         "arrived_at": None,
     }
     return _CALLS.create(conn, row, actor, now)
+
+
+def _attendance_guard(
+    _conn: Conn, _call: RehearsalCall, status: str, extra: dict[str, Any]
+) -> None:
+    arrived = extra.pop("arrived_at", None)
+    reason = extra.pop("absence_reason", None)
+    if status in ("attended", "late"):
+        if arrived:
+            extra["arrived_at"] = parse_time("arrived_at", arrived)
+    elif arrived:
+        raise conflict("arrival_without_attendance", "only attended calls carry an arrival")
+    if status in ("absent", "excused") and reason:
+        extra["absence_reason"] = str(reason).strip()[:300]
+
+
+set_call_status = status_setter(
+    "rehearsal_calls", "rehearsal_call", get_call, STATUSES, TRANSITIONS,
+    guard=_attendance_guard,
+)
+update_call = _CALLS.updater(_SPECS)
