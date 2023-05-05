@@ -15,6 +15,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
+from promptbook.productions import get_production
 from promptbook.rehearsals import get_rehearsal
 from promptbook.roles import get_role
 from promptbook.store import Conn, Stamp, query_dicts
@@ -165,4 +166,44 @@ def person_calls(conn: Conn, person_id: int) -> list[dict[str, Any]]:
         ORDER BY rh.rehearsal_on, rh.starts_at
         """,
         (person_id,),
+    )
+
+
+def attendance_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Call counts by attendance status for one production."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT c.status, COUNT(*) AS calls,
+               COUNT(DISTINCT c.person_id) AS people
+        FROM rehearsal_calls c
+        JOIN rehearsals rh ON rh.id = c.rehearsal_id
+        WHERE rh.production_id = ?
+        GROUP BY c.status
+        ORDER BY c.status
+        """,
+        (production_id,),
+    )
+
+
+def rehearsal_hours(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Attended minutes per person; late calls count in full."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT p.code AS person_code, p.name AS person_name,
+               COUNT(*) AS attended_calls,
+               SUM(CAST((strftime('%s', rh.rehearsal_on || ' ' || rh.ends_at)
+                   - strftime('%s', rh.rehearsal_on || ' ' || rh.starts_at))
+                   / 60 AS INTEGER)) AS minutes
+        FROM rehearsal_calls c
+        JOIN rehearsals rh ON rh.id = c.rehearsal_id
+        JOIN people p ON p.id = c.person_id
+        WHERE rh.production_id = ? AND c.status IN ('attended', 'late')
+        GROUP BY p.id, p.code, p.name
+        ORDER BY minutes DESC, p.name
+        """,
+        (production_id,),
     )
