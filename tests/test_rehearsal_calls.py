@@ -5,7 +5,15 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import act, make_person, make_production, make_role, raises_code
-from promptbook.rehearsal_calls import call_sheet, create_call, list_calls
+from promptbook.rehearsal_calls import (
+    attendance_summary,
+    call_sheet,
+    create_call,
+    list_calls,
+    person_calls,
+    rehearsal_hours,
+    set_call_status,
+)
 from promptbook.rehearsals import schedule_rehearsal
 
 
@@ -55,3 +63,37 @@ def test_role_from_other_production_refused(db: sqlite3.Connection) -> None:
     rehearsal_id = _rehearsal(db, production.id)
     with raises_code("role_wrong_production"):
         act(create_call, db, rehearsal_id, person.id, role_id=role.id)
+
+
+def test_attendance_and_hours(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    ada = make_person(db)
+    ben = make_person(db, code="PER-BEN", name="Ben Okri")
+    rehearsal_id = _rehearsal(db, production.id)
+    ada_call = act(create_call, db, rehearsal_id, ada.id)
+    ben_call = act(create_call, db, rehearsal_id, ben.id)
+    act(set_call_status, db, ada_call.id, status="attended", arrived_at="09:55")
+    late = act(set_call_status, db, ben_call.id, status="late", arrived_at="10:20")
+    assert late.arrived_at == "10:20"
+    summary = {row["status"]: row["calls"] for row in attendance_summary(db, production.id)}
+    assert summary == {"attended": 1, "late": 1}
+    hours = rehearsal_hours(db, production.id)
+    assert [row["minutes"] for row in hours] == [180, 180]
+    assert person_calls(db, ada.id)[0]["production_code"] == "PROD-HAMLET"
+
+
+def test_absence_reason_and_terminal_states(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    person = make_person(db)
+    rehearsal_id = _rehearsal(db, production.id)
+    call = act(create_call, db, rehearsal_id, person.id)
+    with raises_code("arrival_without_attendance"):
+        act(set_call_status, db, call.id, status="absent", arrived_at="10:05")
+    absent = act(
+        set_call_status, db, call.id, status="absent", absence_reason="illness"
+    )
+    assert absent.absence_reason == "illness"
+    excused = act(set_call_status, db, call.id, status="excused")
+    assert excused.status == "excused"
+    with raises_code("rehearsal_call_transition_invalid"):
+        act(set_call_status, db, call.id, status="attended")
