@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from promptbook import __version__
+from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
@@ -55,6 +56,9 @@ def build_parser() -> argparse.ArgumentParser:
         subparsers, "rehearsals", "rehearsal scheduling", "rehearsals_command", REHEARSAL_LEAVES
     )
     register_group(subparsers, "roles", "role register", "roles_command", ROLE_LEAVES)
+    register_group(
+        subparsers, "calls", "rehearsal calls", "calls_command", CALL_LEAVES + CALL_REPORT_LEAVES
+    )
     register_group(
         subparsers,
         "castings",
