@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from promptbook import rehearsal_calls
-from promptbook.cli_core import actor_call, page_handler, record_handler, show_leaf
+from promptbook.cli_core import actor_call, page_handler, record_handler, show_leaf, update_leaf
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import id_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf, args_with, id_choice_args, spec_values
 
 _CALL: tuple[ArgSpec, ...] = (("absence_reason", "text", None), NOTES)
@@ -67,5 +68,33 @@ CALL_LEAVES: tuple[Leaf, ...] = (
             ("id", "int", None),
             required=("id", "status"),
         ),
+    ),
+)
+
+CALL_REPORT_LEAVES: tuple[Leaf, ...] = (
+    update_leaf("update", "a rehearsal call", _CALL, rehearsal_calls.update_call),
+    id_report_leaf(
+        "sheet",
+        "call sheet for a rehearsal",
+        rehearsal_calls.call_sheet,
+        ("call_id", "person_code", "person_name", "role_name", "call_time", "status"),
+    ),
+    id_report_leaf(
+        "person",
+        "calls held by a person",
+        rehearsal_calls.person_calls,
+        ("call_id", "production_code", "rehearsal_on", "starts_at", "status"),
+    ),
+    id_report_leaf(
+        "attendance",
+        "attendance summary",
+        rehearsal_calls.attendance_summary,
+        ("status", "calls", "people"),
+    ),
+    id_report_leaf(
+        "hours",
+        "attended minutes per person",
+        rehearsal_calls.rehearsal_hours,
+        ("person_code", "person_name", "attended_calls", "minutes"),
     ),
 )
