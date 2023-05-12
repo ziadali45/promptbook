@@ -70,5 +70,10 @@ TABLES: dict[str, tuple[str, ...]] = {
                "scene_number", "title", "location",
                "estimated_minutes", "status", "notes",
                "created_at", "updated_at"),
+    "action_items": ("id", "production_id", "rehearsal_id",
+                     "owner_id", "title", "category",
+                     "priority", "status", "due_on",
+                     "completed_on", "notes", "created_at",
+                     "updated_at"),
 }
 # fmt: on
