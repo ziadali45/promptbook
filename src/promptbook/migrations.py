@@ -284,6 +284,27 @@ MIGRATION_7 = (
     "CREATE INDEX scene_idx ON scenes (production_id, act_number, scene_number)",
 )
 
+MIGRATION_8 = (
+    """
+    CREATE TABLE action_items (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        rehearsal_id INTEGER REFERENCES rehearsals (id),
+        owner_id INTEGER REFERENCES people (id),
+        title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        priority TEXT NOT NULL DEFAULT 'normal',
+        status TEXT NOT NULL DEFAULT 'open',
+        due_on TEXT, completed_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX action_idx ON action_items (production_id, status, due_on)",
+    "CREATE INDEX action_owner_idx ON action_items (owner_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -292,4 +313,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (5, "performances ticketing sales", MIGRATION_5),
     (6, "rehearsal calls", MIGRATION_6),
     (7, "scenes", MIGRATION_7),
+    (8, "action items", MIGRATION_8),
 )
