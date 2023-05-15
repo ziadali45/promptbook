@@ -18,6 +18,7 @@ from promptbook.cli_inventory import (
 )
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
+from promptbook.cli_specs import Leaf
 from promptbook.cli_ticketing import (
     PERFORMANCE_LEAVES,
     PERFORMANCE_REPORT_LEAVES,
@@ -28,6 +29,30 @@ from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_L
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
+
+# One row per command group: name, help, leaves. The
+# subcommand dest is always ``<name>_command``.
+_GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
+    ("productions", "production management", PRODUCTION_LEAVES),
+    ("people", "people register", PEOPLE_LEAVES),
+    ("rehearsals", "rehearsal scheduling", REHEARSAL_LEAVES),
+    ("roles", "role register", ROLE_LEAVES),
+    ("calls", "rehearsal calls", CALL_LEAVES + CALL_REPORT_LEAVES),
+    ("scenes", "scene breakdown", SCENE_LEAVES),
+    ("actions", "action items", ITEM_LEAVES + ITEM_REPORT_LEAVES),
+    ("castings", "casting assignments", CASTING_LEAVES + CASTING_REPORT_LEAVES),
+    ("venues", "venue register", VENUE_LEAVES),
+    ("bookings", "venue bookings", BOOKING_LEAVES + BOOKING_REPORT_LEAVES),
+    ("props", "prop register", PROP_LEAVES + PROP_REPORT_LEAVES),
+    ("costumes", "costume register", COSTUME_LEAVES),
+    ("fittings", "costume fittings", FITTING_LEAVES),
+    (
+        "performances",
+        "performance scheduling",
+        PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
+    ),
+    ("tickets", "ticketing and box office", TICKET_LEAVES + TICKET_REPORT_LEAVES),
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,79 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
     version_parser.set_defaults(handler=lambda a, c: {"version": __version__})
     metrics_parser = subparsers.add_parser("metrics", help="print Prometheus metrics")
     metrics_parser.set_defaults(handler=lambda a, c: {"metrics": metrics_text()})
-    register_group(
-        subparsers,
-        "productions",
-        "production management",
-        "productions_command",
-        PRODUCTION_LEAVES,
-    )
-    register_group(subparsers, "people", "people register", "people_command", PEOPLE_LEAVES)
-    register_group(
-        subparsers, "rehearsals", "rehearsal scheduling", "rehearsals_command", REHEARSAL_LEAVES
-    )
-    register_group(subparsers, "roles", "role register", "roles_command", ROLE_LEAVES)
-    register_group(
-        subparsers, "calls", "rehearsal calls", "calls_command", CALL_LEAVES + CALL_REPORT_LEAVES
-    )
-    register_group(subparsers, "scenes", "scene breakdown", "scenes_command", SCENE_LEAVES)
-    register_group(
-        subparsers,
-        "actions",
-        "action items",
-        "actions_command",
-        ITEM_LEAVES + ITEM_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "castings",
-        "casting assignments",
-        "castings_command",
-        CASTING_LEAVES + CASTING_REPORT_LEAVES,
-    )
-    register_group(subparsers, "venues", "venue register", "venues_command", VENUE_LEAVES)
-    register_group(
-        subparsers,
-        "bookings",
-        "venue bookings",
-        "bookings_command",
-        BOOKING_LEAVES + BOOKING_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "props",
-        "prop register",
-        "props_command",
-        PROP_LEAVES + PROP_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "costumes",
-        "costume register",
-        "costumes_command",
-        COSTUME_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "fittings",
-        "costume fittings",
-        "fittings_command",
-        FITTING_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "performances",
-        "performance scheduling",
-        "performances_command",
-        PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "tickets",
-        "ticketing and box office",
-        "tickets_command",
-        TICKET_LEAVES + TICKET_REPORT_LEAVES,
-    )
+    for name, help_text, leaves in _GROUPS:
+        register_group(subparsers, name, help_text, f"{name}_command", leaves)
     return parser
 
 
