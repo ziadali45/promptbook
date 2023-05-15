@@ -10,8 +10,9 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.rehearsals import get_rehearsal
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 CATEGORIES = ("general", "staging", "props", "costume", "technical", "music", "safety")
@@ -89,3 +90,41 @@ def create_item(
         "completed_on": None,
     }
     return _ITEMS.create(conn, row, actor, now)
+
+
+def _completion_guard(
+    _conn: Conn, _item: ActionItem, status: str, extra: dict[str, Any]
+) -> None:
+    completed = extra.pop("completed_on", None)
+    if status == "done":
+        if not completed:
+            raise conflict("completed_on_required", "done items need a completion date")
+        extra["completed_on"] = parse_date("completed_on", completed).isoformat()
+    elif status == "open":
+        extra["completed_on"] = None
+
+
+set_item_status = status_setter(
+    "action_items", "action_item", get_item, STATUSES, TRANSITIONS,
+    guard=_completion_guard,
+)
+
+
+def overdue_items(conn: Conn, production_id: int, *, as_of: str) -> list[dict[str, Any]]:
+    """Open items past their due date, most urgent first."""
+    get_production(conn, production_id)
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT i.id AS item_id, i.title, i.category, i.priority,
+               i.status, i.due_on, p.name AS owner_name
+        FROM action_items i
+        LEFT JOIN people p ON p.id = i.owner_id
+        WHERE i.production_id = ? AND i.due_on IS NOT NULL
+          AND i.due_on < ? AND i.status NOT IN ('done', 'dropped')
+        ORDER BY CASE i.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1
+                 WHEN 'normal' THEN 2 ELSE 3 END, i.due_on
+        """,
+        (production_id, day),
+    )
