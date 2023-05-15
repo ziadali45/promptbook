@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import scenes
+from promptbook import action_items, scenes
 from promptbook.cli_core import actor_call, page_handler, record_handler, show_leaf, update_leaf
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import id_report_leaf, status_leaf
@@ -46,4 +46,50 @@ SCENE_LEAVES: tuple[Leaf, ...] = (
         scenes.scene_breakdown,
         ("scene_id", "act_number", "scene_number", "title", "cumulative_minutes"),
     ),
+)
+
+_ITEM: tuple[ArgSpec, ...] = (
+    ("title", "text", None),
+    ("category", "choice", action_items.CATEGORIES),
+    ("priority", "choice", action_items.PRIORITIES),
+    NOTES,
+)
+
+ITEM_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add an action item",
+        record_handler(
+            lambda a, c: actor_call(
+                action_items.create_item,
+                c,
+                a.id,
+                rehearsal_id=a.rehearsal_id,
+                owner_id=a.owner_id,
+                due_on=a.due_on,
+                **spec_values(a, _ITEM),
+            )
+        ),
+        args_with(
+            _ITEM,
+            ID,
+            ("rehearsal_id", "int", None),
+            ("owner_id", "int", None),
+            ("due_on", "text", None),
+            required=("id", "title"),
+        ),
+    ),
+    (
+        "list",
+        "list production action items",
+        page_handler(
+            lambda a, c, limit, offset: action_items.list_items(
+                _conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "title", "category", "priority", "status", "due_on"),
+        ),
+        id_choice_args("status", action_items.STATUSES),
+    ),
+    show_leaf("show", "action item", action_items.get_item),
+    update_leaf("update", "an action item", _ITEM, action_items.update_item),
 )
