@@ -17,6 +17,7 @@ from promptbook.cli_inventory import (
     PROP_REPORT_LEAVES,
 )
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
+from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_ticketing import (
     PERFORMANCE_LEAVES,
     PERFORMANCE_REPORT_LEAVES,
@@ -58,6 +59,14 @@ def build_parser() -> argparse.ArgumentParser:
     register_group(subparsers, "roles", "role register", "roles_command", ROLE_LEAVES)
     register_group(
         subparsers, "calls", "rehearsal calls", "calls_command", CALL_LEAVES + CALL_REPORT_LEAVES
+    )
+    register_group(subparsers, "scenes", "scene breakdown", "scenes_command", SCENE_LEAVES)
+    register_group(
+        subparsers,
+        "actions",
+        "action items",
+        "actions_command",
+        ITEM_LEAVES + ITEM_REPORT_LEAVES,
     )
     register_group(
         subparsers,

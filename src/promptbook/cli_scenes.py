@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from promptbook import action_items, scenes
-from promptbook.cli_core import actor_call, page_handler, record_handler, show_leaf, update_leaf
+from promptbook.cli_core import (
+    actor_call,
+    list_result,
+    page_handler,
+    record_handler,
+    show_leaf,
+    update_leaf,
+)
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import id_report_leaf, status_leaf
 from promptbook.cli_specs import ID, NOTES, ArgSpec, Leaf, args_with, id_choice_args, spec_values
@@ -92,4 +99,34 @@ ITEM_LEAVES: tuple[Leaf, ...] = (
     ),
     show_leaf("show", "action item", action_items.get_item),
     update_leaf("update", "an action item", _ITEM, action_items.update_item),
+)
+
+ITEM_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "status",
+        "set action item status",
+        record_handler(
+            lambda a, c: actor_call(
+                action_items.set_item_status,
+                c,
+                a.id,
+                status=a.status,
+                completed_on=a.completed_on,
+            )
+        ),
+        args_with(
+            (("status", "choice", action_items.STATUSES), ("completed_on", "text", None)),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "overdue",
+        "overdue action items as of a date",
+        lambda a, c: list_result(
+            action_items.overdue_items(_conn(c), a.id, as_of=a.as_of),
+            ("item_id", "title", "priority", "status", "due_on", "owner_name"),
+        ),
+        args_with((("as_of", "text", None),), ID, required=("id", "as_of")),
+    ),
 )
