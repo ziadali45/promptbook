@@ -75,5 +75,10 @@ TABLES: dict[str, tuple[str, ...]] = {
                      "priority", "status", "due_on",
                      "completed_on", "notes", "created_at",
                      "updated_at"),
+    "budget_lines": ("id", "production_id", "category",
+                     "description", "planned_cents",
+                     "committed_cents", "actual_cents",
+                     "status", "approved_by", "notes",
+                     "created_at", "updated_at"),
 }
 # fmt: on
