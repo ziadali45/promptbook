@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.validation import FieldSpec
+from promptbook.store import Conn, Stamp
+from promptbook.transitions import status_setter
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 CATEGORIES = (
     "venue", "cast", "crew", "set", "costume", "props",
@@ -48,4 +52,48 @@ _SPECS: dict[str, FieldSpec] = {
 get_line = _LINES.get
 list_lines = _LINES.child_lister(
     get_production, "production_id", "category", status_choices=STATUSES
+)
+
+
+def create_line(
+    conn: Conn, production_id: int, *, actor: str, now: Stamp = None, **values: Any
+) -> BudgetLine:
+    get_production(conn, production_id)
+    cleaned = clean_fields(values, _SPECS, partial=False)
+    require_present(cleaned, "budget_line", "category")
+    for field in ("planned_cents", "committed_cents", "actual_cents"):
+        if cleaned.get(field) is None:
+            cleaned[field] = 0
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "status": "draft",
+        "approved_by": "",
+    }
+    return _LINES.create(conn, row, actor, now)
+
+
+def update_line(
+    conn: Conn, line_id: int, *, actor: str, now: Stamp = None, **values: Any
+) -> BudgetLine:
+    line = get_line(conn, line_id)
+    if line.status in ("frozen", "closed"):
+        raise conflict("budget_line_frozen", "a frozen budget line cannot change")
+    cleaned = clean_fields(values, _SPECS, partial=True)
+    return _LINES.update(conn, line_id, cleaned, actor, now)
+
+
+def _approval_guard(
+    _conn: Conn, _line: BudgetLine, status: str, extra: dict[str, Any]
+) -> None:
+    approver = extra.pop("approved_by", None)
+    if status == "approved":
+        if not approver or not str(approver).strip():
+            raise conflict("approved_by_required", "approval needs an approver")
+        extra["approved_by"] = str(approver).strip()[:120]
+
+
+set_line_status = status_setter(
+    "budget_lines", "budget_line", get_line, STATUSES, TRANSITIONS,
+    guard=_approval_guard,
 )
