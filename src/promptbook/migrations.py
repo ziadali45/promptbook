@@ -325,6 +325,39 @@ MIGRATION_9 = (
     "CREATE INDEX budget_idx ON budget_lines (production_id, category)",
 )
 
+MIGRATION_10 = (
+    """
+    CREATE TABLE milestones (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        name TEXT NOT NULL,
+        due_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        completed_on TEXT,
+        owner_id INTEGER REFERENCES people (id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE readiness_items (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        area TEXT NOT NULL,
+        item TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        checked_by TEXT NOT NULL DEFAULT '',
+        checked_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX milestone_idx ON milestones (production_id, due_on)",
+    "CREATE INDEX readiness_idx ON readiness_items (production_id, area)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -335,4 +368,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (7, "scenes", MIGRATION_7),
     (8, "action items", MIGRATION_8),
     (9, "budget lines", MIGRATION_9),
+    (10, "milestones readiness", MIGRATION_10),
 )
