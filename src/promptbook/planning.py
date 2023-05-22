@@ -99,3 +99,44 @@ set_milestone_status = status_setter(
     "milestones", "milestone", get_milestone,
     MILESTONE_STATUSES, MILESTONE_TRANSITIONS, guard=_reached_guard,
 )
+
+
+@dataclass(frozen=True)
+class ReadinessItem(TimestampedRecord):
+    production_id: int
+    area: str
+    item: str
+    status: str
+    checked_by: str
+    checked_on: str | None
+    notes: str
+
+
+_READINESS = Family("readiness_items", ReadinessItem, "readiness_item")
+_READINESS_SPECS: dict[str, FieldSpec] = {
+    "area": ("choice", READINESS_AREAS),
+    "item": ("text", 200),
+    "notes": ("optional_text", 500),
+}
+
+get_readiness = _READINESS.get
+list_readiness = _READINESS.child_lister(
+    get_production, "production_id", "area", status_choices=READINESS_STATUSES
+)
+update_readiness = _READINESS.updater(_READINESS_SPECS)
+
+
+def create_readiness(
+    conn: Conn, production_id: int, *, actor: str, now: Stamp = None, **values: Any
+) -> ReadinessItem:
+    get_production(conn, production_id)
+    cleaned = clean_fields(values, _READINESS_SPECS, partial=False)
+    require_present(cleaned, "readiness_item", "area", "item")
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "status": "pending",
+        "checked_by": "",
+        "checked_on": None,
+    }
+    return _READINESS.create(conn, row, actor, now)
