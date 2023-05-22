@@ -9,7 +9,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -140,3 +140,49 @@ def create_readiness(
         "checked_on": None,
     }
     return _READINESS.create(conn, row, actor, now)
+
+
+def _checked_guard(
+    _conn: Conn, _item: ReadinessItem, status: str, extra: dict[str, Any]
+) -> None:
+    checked_by = extra.pop("checked_by", None)
+    checked_on = extra.pop("checked_on", None)
+    if status in ("ready", "waived"):
+        if not checked_by or not str(checked_by).strip():
+            raise conflict("checked_by_required", "sign-off needs a checker")
+        if not checked_on:
+            raise conflict("checked_on_required", "sign-off needs a date")
+        extra["checked_by"] = str(checked_by).strip()[:120]
+        extra["checked_on"] = parse_date("checked_on", checked_on).isoformat()
+    elif status == "pending":
+        extra["checked_by"] = ""
+        extra["checked_on"] = None
+
+
+set_readiness_status = status_setter(
+    "readiness_items", "readiness_item", get_readiness,
+    READINESS_STATUSES, READINESS_TRANSITIONS, guard=_checked_guard,
+)
+
+
+def readiness_report(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Ready share per area; waived counts as settled."""
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT area, COUNT(*) AS items,
+               SUM(CASE WHEN status IN ('ready', 'waived')
+                        THEN 1 ELSE 0 END) AS settled,
+               SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END)
+                   AS blocked
+        FROM readiness_items
+        WHERE production_id = ?
+        GROUP BY area
+        ORDER BY area
+        """,
+        (production_id,),
+    )
+    for row in rows:
+        row["ready_percent"] = round(100 * int(row["settled"]) / int(row["items"]), 1)
+    return rows
