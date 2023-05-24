@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
 from promptbook.productions import get_production
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 STATUSES = ("open", "mitigating", "closed", "realised")
 TRANSITIONS = {
@@ -49,3 +52,46 @@ list_risks = _RISKS.child_lister(
 )
 update_risk = _RISKS.updater(_SPECS)
 set_risk_status = status_setter("risks", "risk", get_risk, STATUSES, TRANSITIONS)
+
+
+def create_risk(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    owner_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Risk:
+    get_production(conn, production_id)
+    if owner_id is not None:
+        get_person(conn, owner_id)
+    cleaned = clean_fields(values, _SPECS, partial=False)
+    require_present(cleaned, "risk", "title")
+    cleaned["likelihood"] = cleaned.get("likelihood") or 3
+    cleaned["impact"] = cleaned.get("impact") or 3
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "status": "open",
+        "owner_id": owner_id,
+    }
+    return _RISKS.create(conn, row, actor, now)
+
+
+def top_risks(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Open risks by score (likelihood x impact), worst first."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT r.id AS risk_id, r.title, r.likelihood, r.impact,
+               r.likelihood * r.impact AS score, r.status,
+               r.mitigation, p.name AS owner_name
+        FROM risks r
+        LEFT JOIN people p ON p.id = r.owner_id
+        WHERE r.production_id = ? AND r.status IN ('open', 'mitigating')
+        ORDER BY score DESC, r.impact DESC, r.title
+        """,
+        (production_id,),
+    )
