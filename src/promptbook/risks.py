@@ -9,6 +9,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -95,3 +96,46 @@ def top_risks(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+@dataclass(frozen=True)
+class Decision(TimestampedRecord):
+    production_id: int
+    decided_on: str
+    decision: str
+    decided_by: str
+    rationale: str
+    notes: str
+
+
+_DECISIONS = Family("decisions", Decision, "decision")
+_DECISION_SPECS: dict[str, FieldSpec] = {
+    "decision": ("text", 300),
+    "decided_by": ("text", 120),
+    "rationale": ("optional_text", 500),
+    "notes": ("optional_text", 500),
+}
+
+get_decision = _DECISIONS.get
+list_decisions = _DECISIONS.child_lister(get_production, "production_id", "decided_on")
+update_decision = _DECISIONS.updater(_DECISION_SPECS)
+
+
+def create_decision(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    decided_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> Decision:
+    get_production(conn, production_id)
+    cleaned = clean_fields(values, _DECISION_SPECS, partial=False)
+    require_present(cleaned, "decision", "decision", "decided_by")
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "decided_on": parse_date("decided_on", decided_on).isoformat(),
+    }
+    return _DECISIONS.create(conn, row, actor, now)
