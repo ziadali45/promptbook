@@ -10,7 +10,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 CATEGORIES = (
     "venue", "cast", "crew", "set", "costume", "props",
@@ -55,22 +55,14 @@ list_lines = _LINES.child_lister(
 )
 
 
-def create_line(
-    conn: Conn, production_id: int, *, actor: str, now: Stamp = None, **values: Any
-) -> BudgetLine:
-    get_production(conn, production_id)
-    cleaned = clean_fields(values, _SPECS, partial=False)
-    require_present(cleaned, "budget_line", "category")
-    for field in ("planned_cents", "committed_cents", "actual_cents"):
-        if cleaned.get(field) is None:
-            cleaned[field] = 0
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "status": "draft",
-        "approved_by": "",
-    }
-    return _LINES.create(conn, row, actor, now)
+create_line = _LINES.child_creator(
+    get_production,
+    "production_id",
+    _SPECS,
+    "category",
+    defaults={"planned_cents": 0, "committed_cents": 0, "actual_cents": 0},
+    extra={"status": "draft", "approved_by": ""},
+)
 
 
 def update_line(
