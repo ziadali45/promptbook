@@ -126,20 +126,14 @@ list_readiness = _READINESS.child_lister(
 update_readiness = _READINESS.updater(_READINESS_SPECS)
 
 
-def create_readiness(
-    conn: Conn, production_id: int, *, actor: str, now: Stamp = None, **values: Any
-) -> ReadinessItem:
-    get_production(conn, production_id)
-    cleaned = clean_fields(values, _READINESS_SPECS, partial=False)
-    require_present(cleaned, "readiness_item", "area", "item")
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "status": "pending",
-        "checked_by": "",
-        "checked_on": None,
-    }
-    return _READINESS.create(conn, row, actor, now)
+create_readiness = _READINESS.child_creator(
+    get_production,
+    "production_id",
+    _READINESS_SPECS,
+    "area",
+    "item",
+    extra={"status": "pending", "checked_by": "", "checked_on": None},
+)
 
 
 def _checked_guard(
