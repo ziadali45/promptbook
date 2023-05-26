@@ -93,5 +93,15 @@ TABLES: dict[str, tuple[str, ...]] = {
     "decisions": ("id", "production_id", "decided_on",
                   "decision", "decided_by", "rationale",
                   "notes", "created_at", "updated_at"),
+    "production_assignments": ("id", "production_id",
+                               "person_id", "responsibility",
+                               "fee_cents", "status",
+                               "starts_on", "ends_on", "notes",
+                               "created_at", "updated_at"),
+    "rights_licences": ("id", "production_id",
+                        "rights_holder", "territory",
+                        "starts_on", "ends_on", "royalty_bp",
+                        "advance_cents", "status", "notes",
+                        "created_at", "updated_at"),
 }
 # fmt: on
