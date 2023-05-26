@@ -118,6 +118,7 @@ class Family(Generic[T]):
         extra: dict[str, Any] | None = None,
         dates: tuple[str, ...] = (),
         required_dates: tuple[str, ...] = (),
+        refs: tuple[tuple[str, Any], ...] = (),
         **options: Any,
     ) -> Any:
         """The create-child-of-a-parent function families repeat.
@@ -131,6 +132,12 @@ class Family(Generic[T]):
             conn: Conn, parent_id: int, *, actor: str, now: Stamp = None, **values: Any
         ) -> T:
             parent_get(conn, parent_id)
+            references: dict[str, Any] = {}
+            for field, getter in refs:
+                value = values.pop(field, None)
+                if value is not None:
+                    getter(conn, value)
+                references[field] = value
             parsed = {
                 field: (
                     parse_date(field, values.pop(field)).isoformat()
@@ -145,7 +152,13 @@ class Family(Generic[T]):
             for field, value in (defaults or {}).items():
                 if cleaned.get(field) is None:
                     cleaned[field] = value
-            row = {**cleaned, foreign_key: parent_id, **parsed, **(extra or {})}
+            row = {
+                **cleaned,
+                foreign_key: parent_id,
+                **references,
+                **parsed,
+                **(extra or {}),
+            }
             return self.create(conn, row, actor, now, **options)
 
         return create
