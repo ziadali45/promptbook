@@ -391,6 +391,40 @@ MIGRATION_11 = (
     "CREATE INDEX decision_idx ON decisions (production_id, decided_on)",
 )
 
+MIGRATION_12 = (
+    """
+    CREATE TABLE production_assignments (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        responsibility TEXT NOT NULL,
+        fee_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'engaged',
+        starts_on TEXT, ends_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE rights_licences (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        rights_holder TEXT NOT NULL,
+        territory TEXT NOT NULL DEFAULT '',
+        starts_on TEXT, ends_on TEXT,
+        royalty_bp INTEGER NOT NULL DEFAULT 0,
+        advance_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'negotiating',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX assignment_idx ON production_assignments (production_id, status)",
+    "CREATE INDEX rights_idx ON rights_licences (production_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -403,4 +437,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (9, "budget lines", MIGRATION_9),
     (10, "milestones readiness", MIGRATION_10),
     (11, "risks decisions", MIGRATION_11),
+    (12, "assignments rights", MIGRATION_12),
 )
