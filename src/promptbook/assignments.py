@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
 from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
@@ -59,3 +62,33 @@ update_assignment = _ASSIGNMENTS.updater(_SPECS)
 set_assignment_status = status_setter(
     "production_assignments", "assignment", get_assignment, STATUSES, TRANSITIONS
 )
+
+create_assignment = _ASSIGNMENTS.child_creator(
+    get_production,
+    "production_id",
+    _SPECS,
+    "responsibility",
+    extra={"status": "engaged"},
+    dates=("starts_on", "ends_on"),
+    refs=(("person_id", get_person),),
+    required_refs=("person_id",),
+)
+
+
+def creative_team(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Engaged and confirmed team members with their fees."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT a.id AS assignment_id, a.responsibility,
+               p.code AS person_code, p.name AS person_name,
+               a.fee_cents, a.status, a.starts_on, a.ends_on
+        FROM production_assignments a
+        JOIN people p ON p.id = a.person_id
+        WHERE a.production_id = ?
+          AND a.status IN ('engaged', 'confirmed')
+        ORDER BY a.responsibility, p.name
+        """,
+        (production_id,),
+    )
