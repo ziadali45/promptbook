@@ -119,6 +119,7 @@ class Family(Generic[T]):
         dates: tuple[str, ...] = (),
         required_dates: tuple[str, ...] = (),
         refs: tuple[tuple[str, Any], ...] = (),
+        required_refs: tuple[str, ...] = (),
         **options: Any,
     ) -> Any:
         """The create-child-of-a-parent function families repeat.
@@ -149,6 +150,7 @@ class Family(Generic[T]):
             cleaned = clean_fields(values, specs, partial=False)
             require_present(cleaned, self.entity, *required)
             require_present(parsed, self.entity, *required_dates)
+            require_present(references, self.entity, *required_refs)
             for field, value in (defaults or {}).items():
                 if cleaned.get(field) is None:
                     cleaned[field] = value
