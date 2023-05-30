@@ -145,3 +145,32 @@ create_rights = _RIGHTS.child_creator(
     extra={"status": "negotiating"},
     dates=("starts_on", "ends_on"),
 )
+
+
+def royalty_due(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Royalty owed per active licence on confirmed box office.
+
+    The royalty is basis points of confirmed ticket sales
+    for the production, rounded down to whole cents; any
+    advance already paid is reported beside it, not netted,
+    so the settlement conversation sees both numbers.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT r.id AS licence_id, r.rights_holder, r.royalty_bp,
+               r.advance_cents,
+               COALESCE(SUM(s.total_cents), 0) AS box_office_cents,
+               COALESCE(SUM(s.total_cents), 0) * r.royalty_bp / 10000
+                   AS royalty_cents
+        FROM rights_licences r
+        LEFT JOIN performances pf ON pf.production_id = r.production_id
+        LEFT JOIN ticket_sales s
+          ON s.performance_id = pf.id AND s.status = 'confirmed'
+        WHERE r.production_id = ? AND r.status IN ('signed', 'active')
+        GROUP BY r.id, r.rights_holder, r.royalty_bp, r.advance_cents
+        ORDER BY r.rights_holder
+        """,
+        (production_id,),
+    )
