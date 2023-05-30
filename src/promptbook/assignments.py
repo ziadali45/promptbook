@@ -92,3 +92,56 @@ def creative_team(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+RIGHTS_STATUSES = ("negotiating", "signed", "active", "expired", "revoked")
+RIGHTS_TRANSITIONS = {
+    "negotiating": ("signed", "revoked"),
+    "signed": ("active", "revoked"),
+    "active": ("expired", "revoked"),
+    "expired": (),
+    "revoked": (),
+}
+
+
+@dataclass(frozen=True)
+class RightsLicence(TimestampedRecord):
+    production_id: int
+    rights_holder: str
+    territory: str
+    starts_on: str | None
+    ends_on: str | None
+    royalty_bp: int
+    advance_cents: int | None
+    status: str
+    notes: str
+
+
+_RIGHTS = Family("rights_licences", RightsLicence, "rights_licence")
+_RIGHTS_SPECS: dict[str, FieldSpec] = {
+    "rights_holder": ("text", 160),
+    "territory": ("optional_text", 120),
+    "royalty_bp": ("int", (0, 10000, False)),
+    "advance_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_rights = _RIGHTS.get
+list_rights = _RIGHTS.child_lister(
+    get_production, "production_id", "rights_holder",
+    status_choices=RIGHTS_STATUSES,
+)
+update_rights = _RIGHTS.updater(_RIGHTS_SPECS)
+set_rights_status = status_setter(
+    "rights_licences", "rights_licence", get_rights,
+    RIGHTS_STATUSES, RIGHTS_TRANSITIONS,
+)
+create_rights = _RIGHTS.child_creator(
+    get_production,
+    "production_id",
+    _RIGHTS_SPECS,
+    "rights_holder",
+    defaults={"royalty_bp": 0},
+    extra={"status": "negotiating"},
+    dates=("starts_on", "ends_on"),
+)
