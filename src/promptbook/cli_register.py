@@ -14,6 +14,7 @@ from promptbook.cli_core import (
     active_leaf,
     actor_call,
     list_result,
+    page_handler,
     record_handler,
     require_conn,
     show_leaf,
@@ -27,6 +28,8 @@ from promptbook.cli_specs import (
     Handler,
     Leaf,
     args_with,
+    id_choice_args,
+    spec_values,
 )
 
 
@@ -99,4 +102,54 @@ def status_leaf(entity: str, setter: Any, statuses: tuple[str, ...], name: str =
             ID,
             required=("id", "status"),
         ),
+    )
+
+
+def child_leaves(
+    *,
+    entity: str,
+    specs: tuple[ArgSpec, ...],
+    creator: Any,
+    lister: Any,
+    getter: Any,
+    updater: Any,
+    statuses: tuple[str, ...],
+    setter: Any,
+    list_fields: tuple[str, ...],
+    add_specs: tuple[ArgSpec, ...] = (),
+    add_required: tuple[str, ...] = (),
+    status_specs: tuple[ArgSpec, ...] = (),
+    extra: tuple[Leaf, ...] = (),
+) -> tuple[Leaf, ...]:
+    """Add/list/show/update/status leaves for a child family.
+
+    ``add_specs`` carry create-only values (dates, refs);
+    ``status_specs`` ride along with a status change.
+    """
+    all_specs = (*specs, *add_specs)
+    add = (
+        "add",
+        f"add a {entity}",
+        record_handler(
+            lambda a, c: actor_call(creator, c, a.id, **spec_values(a, all_specs))
+        ),
+        args_with(all_specs, ID, required=("id", *add_required)),
+    )
+    listing = (
+        "list",
+        f"list {entity} records",
+        page_handler(
+            lambda a, c, limit, offset: lister(
+                require_conn(c), a.id, status=a.status, limit=limit, offset=offset
+            ),
+            list_fields,
+        ),
+        id_choice_args("status", statuses),
+    )
+    return (
+        add,
+        listing,
+        show_leaf("show", entity, getter),
+        update_leaf("update", f"a {entity}", specs, updater),
+        *extra,
     )
