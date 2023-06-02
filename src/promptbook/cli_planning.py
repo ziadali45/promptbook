@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import budgets, planning
+from promptbook import budgets, planning, risks
 from promptbook.cli_register import child_leaves, id_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf
 
@@ -87,4 +87,55 @@ READINESS_LEAVES: tuple[Leaf, ...] = child_leaves(
             ("area", "items", "settled", "blocked", "ready_percent"),
         ),
     ),
+)
+
+_RISK: tuple[ArgSpec, ...] = (
+    ("title", "text", None),
+    ("likelihood", "int", None),
+    ("impact", "int", None),
+    ("mitigation", "text", None),
+    NOTES,
+)
+
+RISK_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="risk",
+    specs=_RISK,
+    creator=risks.create_risk,
+    lister=risks.list_risks,
+    getter=risks.get_risk,
+    updater=risks.update_risk,
+    statuses=risks.STATUSES,
+    setter=risks.set_risk_status,
+    list_fields=("id", "title", "likelihood", "impact", "status"),
+    add_specs=(("owner_id", "int", None),),
+    add_required=("title",),
+    extra=(
+        id_report_leaf(
+            "top",
+            "open risks by score",
+            risks.top_risks,
+            ("risk_id", "title", "score", "status", "owner_name"),
+        ),
+    ),
+)
+
+_DECISION: tuple[ArgSpec, ...] = (
+    ("decision", "text", None),
+    ("decided_by", "text", None),
+    ("rationale", "text", None),
+    NOTES,
+)
+
+DECISION_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="decision",
+    specs=_DECISION,
+    creator=risks.create_decision,
+    lister=risks.list_decisions,
+    getter=risks.get_decision,
+    updater=risks.update_decision,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "decided_on", "decision", "decided_by"),
+    add_specs=(("decided_on", "text", None),),
+    add_required=("decision", "decided_by", "decided_on"),
 )
