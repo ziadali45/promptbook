@@ -146,25 +146,27 @@ def child_leaves(
         ),
         id_choice_args("status", statuses),
     )
-    status = (
-        "status",
-        f"set {entity} status",
-        record_handler(
-            lambda a, c: actor_call(
-                setter, c, a.id, status=a.status, **spec_values(a, status_specs)
-            )
-        ),
-        args_with(
-            (("status", "choice", statuses), *status_specs),
-            ID,
-            required=("id", "status"),
-        ),
-    )
-    return (
+    leaves: tuple[Leaf, ...] = (
         add,
         listing,
         show_leaf("show", entity, getter),
         update_leaf("update", f"a {entity}", specs, updater),
-        status,
-        *extra,
     )
+    if setter is not None:
+        leaves += (
+            (
+                "status",
+                f"set {entity} status",
+                record_handler(
+                    lambda a, c: actor_call(
+                        setter, c, a.id, status=a.status, **spec_values(a, status_specs)
+                    )
+                ),
+                args_with(
+                    (("status", "choice", statuses), *status_specs),
+                    ID,
+                    required=("id", "status"),
+                ),
+            ),
+        )
+    return (*leaves, *extra)
