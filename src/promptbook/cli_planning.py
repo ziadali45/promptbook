@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import budgets, planning, risks
+from promptbook import assignments, budgets, planning, risks
 from promptbook.cli_register import child_leaves, id_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf
 
@@ -138,4 +138,36 @@ DECISION_LEAVES: tuple[Leaf, ...] = child_leaves(
     list_fields=("id", "decided_on", "decision", "decided_by"),
     add_specs=(("decided_on", "text", None),),
     add_required=("decision", "decided_by", "decided_on"),
+)
+
+_ASSIGNMENT: tuple[ArgSpec, ...] = (
+    ("responsibility", "choice", assignments.RESPONSIBILITIES),
+    ("fee_cents", "text", None),
+    NOTES,
+)
+
+ASSIGNMENT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="assignment",
+    specs=_ASSIGNMENT,
+    creator=assignments.create_assignment,
+    lister=assignments.list_assignments,
+    getter=assignments.get_assignment,
+    updater=assignments.update_assignment,
+    statuses=assignments.STATUSES,
+    setter=assignments.set_assignment_status,
+    list_fields=("id", "person_id", "responsibility", "fee_cents", "status"),
+    add_specs=(
+        ("person_id", "int", None),
+        ("starts_on", "text", None),
+        ("ends_on", "text", None),
+    ),
+    add_required=("responsibility", "person_id"),
+    extra=(
+        id_report_leaf(
+            "team",
+            "creative team",
+            assignments.creative_team,
+            ("assignment_id", "responsibility", "person_name", "fee_cents"),
+        ),
+    ),
 )
