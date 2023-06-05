@@ -171,3 +171,33 @@ ASSIGNMENT_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+_RIGHTS: tuple[ArgSpec, ...] = (
+    ("rights_holder", "text", None),
+    ("territory", "text", None),
+    ("royalty_bp", "int", None),
+    ("advance_cents", "text", None),
+    NOTES,
+)
+
+RIGHTS_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="rights licence",
+    specs=_RIGHTS,
+    creator=assignments.create_rights,
+    lister=assignments.list_rights,
+    getter=assignments.get_rights,
+    updater=assignments.update_rights,
+    statuses=assignments.RIGHTS_STATUSES,
+    setter=assignments.set_rights_status,
+    list_fields=("id", "rights_holder", "royalty_bp", "status"),
+    add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
+    add_required=("rights_holder",),
+    extra=(
+        id_report_leaf(
+            "royalty",
+            "royalty due",
+            assignments.royalty_due,
+            ("licence_id", "rights_holder", "box_office_cents", "royalty_cents"),
+        ),
+    ),
+)
