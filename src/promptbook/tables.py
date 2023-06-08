@@ -103,5 +103,10 @@ TABLES: dict[str, tuple[str, ...]] = {
                         "starts_on", "ends_on", "royalty_bp",
                         "advance_cents", "status", "notes",
                         "created_at", "updated_at"),
+    "availability": ("id", "person_id", "kind", "starts_on",
+                     "ends_on", "notes", "created_at",
+                     "updated_at"),
+    "person_skills": ("id", "person_id", "skill", "level",
+                      "notes", "created_at", "updated_at"),
 }
 # fmt: on

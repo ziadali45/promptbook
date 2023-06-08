@@ -425,6 +425,32 @@ MIGRATION_12 = (
     "CREATE INDEX rights_idx ON rights_licences (production_id, status)",
 )
 
+MIGRATION_13 = (
+    """
+    CREATE TABLE availability (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        kind TEXT NOT NULL DEFAULT 'unavailable',
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE person_skills (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        skill TEXT NOT NULL,
+        level TEXT NOT NULL DEFAULT 'competent',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        UNIQUE (person_id, skill)
+    )
+    """,
+    "CREATE INDEX availability_idx ON availability (person_id, starts_on)",
+    "CREATE INDEX skill_idx ON person_skills (skill, level)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -438,4 +464,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (10, "milestones readiness", MIGRATION_10),
     (11, "risks decisions", MIGRATION_11),
     (12, "assignments rights", MIGRATION_12),
+    (13, "availability skills", MIGRATION_13),
 )
