@@ -48,3 +48,19 @@ promptbook risks top --id 1
 promptbook decisions add --id 1 --decided-on 2027-01-15 \
   --decision "Open a week later" --decided-by Sam
 ```
+
+## Assignments and rights
+
+Creative-team assignments bind a person to a production
+with a responsibility and fee. Rights licences carry the
+rights holder, territory, royalty in basis points, and
+any advance; the royalty report applies the rate to
+confirmed box-office sales.
+
+```bash
+promptbook assignments add --id 1 --person-id 2 \
+  --responsibility director --fee-cents 5000.00
+promptbook assignments team --id 1
+promptbook rights add --id 1 --rights-holder "Estate" --royalty-bp 800
+promptbook rights royalty --id 1
+```
