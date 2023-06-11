@@ -108,3 +108,53 @@ def availability_conflicts(conn: Conn, person_id: int) -> list[dict[str, Any]]:
         """,
         (person_id,),
     )
+
+
+SKILL_LEVELS = ("learning", "competent", "experienced", "expert", "trainer")
+
+
+@dataclass(frozen=True)
+class PersonSkill(TimestampedRecord):
+    person_id: int
+    skill: str
+    level: str
+    notes: str
+
+
+_SKILLS = Family("person_skills", PersonSkill, "person_skill")
+_SKILL_SPECS: dict[str, FieldSpec] = {
+    "skill": ("text", 80),
+    "level": ("choice", SKILL_LEVELS),
+    "notes": ("optional_text", 500),
+}
+
+get_skill = _SKILLS.get
+list_skills = _SKILLS.child_lister(get_person, "person_id", "skill")
+update_skill = _SKILLS.updater(_SKILL_SPECS)
+create_skill = _SKILLS.child_creator(
+    get_person,
+    "person_id",
+    _SKILL_SPECS,
+    "skill",
+    defaults={"level": "competent"},
+)
+
+
+def people_with_skill(conn: Conn, *, skill: str) -> list[dict[str, Any]]:
+    """Active people holding a skill, strongest level first."""
+    if not skill or not skill.strip():
+        raise conflict("skill_required", "skill is required")
+    return query_dicts(
+        conn,
+        """
+        SELECT p.code AS person_code, p.name AS person_name,
+               s.level, s.notes
+        FROM person_skills s
+        JOIN people p ON p.id = s.person_id
+        WHERE s.skill = ? AND p.active = 1
+        ORDER BY CASE s.level WHEN 'trainer' THEN 0 WHEN 'expert' THEN 1
+                 WHEN 'experienced' THEN 2 WHEN 'competent' THEN 3
+                 ELSE 4 END, p.name
+        """,
+        (skill.strip(),),
+    )
