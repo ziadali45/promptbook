@@ -205,3 +205,56 @@ def create_contact(
         return _CONTACTS.create(
             conn, {**cleaned, "person_id": person_id}, actor, now
         )
+
+
+@dataclass(frozen=True)
+class TrainingRecord(TimestampedRecord):
+    person_id: int
+    course: str
+    provider: str
+    completed_on: str
+    expires_on: str | None
+    notes: str
+
+
+_TRAINING = Family("training_records", TrainingRecord, "training_record")
+_TRAINING_SPECS: dict[str, FieldSpec] = {
+    "course": ("text", 160),
+    "provider": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+
+get_training = _TRAINING.get
+list_training = _TRAINING.child_lister(get_person, "person_id", "completed_on")
+update_training = _TRAINING.updater(_TRAINING_SPECS)
+create_training = _TRAINING.child_creator(
+    get_person,
+    "person_id",
+    _TRAINING_SPECS,
+    "course",
+    dates=("completed_on", "expires_on"),
+    required_dates=("completed_on",),
+)
+
+
+def training_expiring(
+    conn: Conn, *, as_of: str, within_days: int = 60
+) -> list[dict[str, Any]]:
+    """Training expiring soon or already expired, by expiry."""
+    if isinstance(within_days, bool) or not 0 <= within_days <= 730:
+        raise conflict("within_days_invalid", "within_days must be 0..730")
+    day = parse_date("as_of", as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT p.code AS person_code, p.name AS person_name,
+               t.course, t.provider, t.completed_on, t.expires_on
+        FROM training_records t
+        JOIN people p ON p.id = t.person_id
+        WHERE t.expires_on IS NOT NULL
+          AND t.expires_on <= date(?, '+' || ? || ' days')
+          AND p.active = 1
+        ORDER BY t.expires_on, p.name
+        """,
+        (day.isoformat(), within_days),
+    )
