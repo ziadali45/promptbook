@@ -108,5 +108,13 @@ TABLES: dict[str, tuple[str, ...]] = {
                      "updated_at"),
     "person_skills": ("id", "person_id", "skill", "level",
                       "notes", "created_at", "updated_at"),
+    "emergency_contacts": ("id", "person_id", "name",
+                           "relationship", "phone",
+                           "is_primary", "notes",
+                           "created_at", "updated_at"),
+    "training_records": ("id", "person_id", "course",
+                         "provider", "completed_on",
+                         "expires_on", "notes",
+                         "created_at", "updated_at"),
 }
 # fmt: on
