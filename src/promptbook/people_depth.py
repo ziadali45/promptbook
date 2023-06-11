@@ -8,7 +8,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date, parse_window
 from promptbook.validation import FieldSpec, clean_fields
 
@@ -158,3 +158,50 @@ def people_with_skill(conn: Conn, *, skill: str) -> list[dict[str, Any]]:
         """,
         (skill.strip(),),
     )
+
+
+@dataclass(frozen=True)
+class EmergencyContact(TimestampedRecord):
+    person_id: int
+    name: str
+    relationship: str
+    phone: str
+    is_primary: int
+    notes: str
+
+
+_CONTACTS = Family("emergency_contacts", EmergencyContact, "emergency_contact")
+_CONTACT_SPECS: dict[str, FieldSpec] = {
+    "name": ("text", 120),
+    "relationship": ("optional_text", 80),
+    "phone": ("text", 40),
+    "is_primary": ("flag", None),
+    "notes": ("optional_text", 500),
+}
+
+get_contact = _CONTACTS.get
+list_contacts = _CONTACTS.child_lister(get_person, "person_id", "is_primary")
+update_contact = _CONTACTS.updater(_CONTACT_SPECS)
+
+
+def create_contact(
+    conn: Conn, person_id: int, *, actor: str, now: Stamp = None, **values: Any
+) -> EmergencyContact:
+    """Add a contact; a new primary demotes the old one."""
+    get_person(conn, person_id)
+    cleaned = clean_fields(values, _CONTACT_SPECS, partial=False)
+    if not cleaned.get("name") or not cleaned.get("phone"):
+        raise conflict("emergency_contact_incomplete", "name and phone are required")
+    cleaned["is_primary"] = int(cleaned.get("is_primary") or 0)
+    with mutation(conn, actor, now):
+        if cleaned["is_primary"]:
+            rows = conn.execute(
+                "SELECT id FROM emergency_contacts"
+                " WHERE person_id = ? AND is_primary = 1",
+                (person_id,),
+            ).fetchall()
+            for row in rows:
+                update_row(conn, "emergency_contacts", int(row[0]), {"is_primary": 0})
+        return _CONTACTS.create(
+            conn, {**cleaned, "person_id": person_id}, actor, now
+        )
