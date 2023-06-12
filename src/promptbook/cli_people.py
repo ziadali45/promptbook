@@ -43,3 +43,33 @@ AVAILABILITY_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+_SKILL: tuple[ArgSpec, ...] = (
+    ("skill", "text", None),
+    ("level", "choice", people_depth.SKILL_LEVELS),
+    NOTES,
+)
+
+SKILL_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="skill",
+    specs=_SKILL,
+    creator=people_depth.create_skill,
+    lister=people_depth.list_skills,
+    getter=people_depth.get_skill,
+    updater=people_depth.update_skill,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "skill", "level"),
+    add_required=("skill",),
+    extra=(
+        (
+            "holders",
+            "people holding a skill",
+            lambda a, c: list_result(
+                people_depth.people_with_skill(_conn(c), skill=a.skill),
+                ("person_code", "person_name", "level"),
+            ),
+            args_with((("skill", "text", None),), required=("skill",)),
+        ),
+    ),
+)
