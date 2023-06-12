@@ -116,5 +116,9 @@ TABLES: dict[str, tuple[str, ...]] = {
                          "provider", "completed_on",
                          "expires_on", "notes",
                          "created_at", "updated_at"),
+    "contracts": ("id", "person_id", "production_id",
+                  "kind", "starts_on", "ends_on",
+                  "fee_cents", "payment_terms", "status",
+                  "notes", "created_at", "updated_at"),
 }
 # fmt: on
