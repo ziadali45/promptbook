@@ -73,3 +73,62 @@ SKILL_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+_CONTACT: tuple[ArgSpec, ...] = (
+    ("name", "text", None),
+    ("relationship", "text", None),
+    ("phone", "text", None),
+    ("is_primary", "flag", None),
+    NOTES,
+)
+
+CONTACT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="emergency contact",
+    specs=_CONTACT,
+    creator=people_depth.create_contact,
+    lister=people_depth.list_contacts,
+    getter=people_depth.get_contact,
+    updater=people_depth.update_contact,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "name", "relationship", "phone", "is_primary"),
+    add_required=("name", "phone"),
+)
+
+_TRAINING: tuple[ArgSpec, ...] = (
+    ("course", "text", None),
+    ("provider", "text", None),
+    NOTES,
+)
+
+TRAINING_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="training record",
+    specs=_TRAINING,
+    creator=people_depth.create_training,
+    lister=people_depth.list_training,
+    getter=people_depth.get_training,
+    updater=people_depth.update_training,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "course", "provider", "completed_on", "expires_on"),
+    add_specs=(("completed_on", "text", None), ("expires_on", "text", None)),
+    add_required=("course", "completed_on"),
+    extra=(
+        (
+            "expiring",
+            "training expiring soon",
+            lambda a, c: list_result(
+                people_depth.training_expiring(
+                    _conn(c),
+                    as_of=a.as_of,
+                    within_days=a.within_days if a.within_days is not None else 60,
+                ),
+                ("person_code", "person_name", "course", "expires_on"),
+            ),
+            args_with(
+                (("as_of", "text", None), ("within_days", "int", None)),
+                required=("as_of",),
+            ),
+        ),
+    ),
+)
