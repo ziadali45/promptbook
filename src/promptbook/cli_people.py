@@ -1,0 +1,45 @@
+"""CLI leaves for people depth families."""
+
+from __future__ import annotations
+
+from promptbook import people_depth
+from promptbook.cli_core import list_result
+from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_specs import NOTES, ArgSpec, Leaf, args_with
+
+_AVAILABILITY: tuple[ArgSpec, ...] = (
+    ("kind", "choice", people_depth.AVAILABILITY_KINDS),
+    NOTES,
+)
+
+AVAILABILITY_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="availability",
+    specs=_AVAILABILITY,
+    creator=people_depth.create_availability,
+    lister=people_depth.list_availability,
+    getter=people_depth.get_availability,
+    updater=people_depth.update_availability,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "kind", "starts_on", "ends_on"),
+    add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
+    add_required=("starts_on", "ends_on"),
+    extra=(
+        (
+            "unavailable",
+            "people unavailable on a date",
+            lambda a, c: list_result(
+                people_depth.unavailable_on(_conn(c), on=a.on),
+                ("person_code", "person_name", "starts_on", "ends_on"),
+            ),
+            args_with((("on", "text", None),), required=("on",)),
+        ),
+        id_report_leaf(
+            "conflicts",
+            "calls inside unavailable windows",
+            people_depth.availability_conflicts,
+            ("call_id", "rehearsal_on", "production_code"),
+        ),
+    ),
+)
