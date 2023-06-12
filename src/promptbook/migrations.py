@@ -480,6 +480,25 @@ MIGRATION_14 = (
     "CREATE INDEX training_idx ON training_records (person_id, expires_on)",
 )
 
+MIGRATION_15 = (
+    """
+    CREATE TABLE contracts (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER REFERENCES productions (id),
+        kind TEXT NOT NULL DEFAULT 'session',
+        starts_on TEXT, ends_on TEXT,
+        fee_cents INTEGER,
+        payment_terms TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX contract_idx ON contracts (person_id, status)",
+    "CREATE INDEX contract_prod_idx ON contracts (production_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -495,4 +514,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (12, "assignments rights", MIGRATION_12),
     (13, "availability skills", MIGRATION_13),
     (14, "emergency training", MIGRATION_14),
+    (15, "contracts", MIGRATION_15),
 )
