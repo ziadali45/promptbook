@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import people_depth
+from promptbook import contracts, people_depth
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, id_report_leaf
@@ -129,6 +129,38 @@ TRAINING_LEAVES: tuple[Leaf, ...] = child_leaves(
                 (("as_of", "text", None), ("within_days", "int", None)),
                 required=("as_of",),
             ),
+        ),
+    ),
+)
+
+_CONTRACT: tuple[ArgSpec, ...] = (
+    ("kind", "choice", contracts.KINDS),
+    ("fee_cents", "text", None),
+    ("payment_terms", "text", None),
+    NOTES,
+)
+
+CONTRACT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="contract",
+    specs=_CONTRACT,
+    creator=contracts.create_contract,
+    lister=contracts.list_contracts,
+    getter=contracts.get_contract,
+    updater=contracts.update_contract,
+    statuses=contracts.STATUSES,
+    setter=contracts.set_contract_status,
+    list_fields=("id", "kind", "fee_cents", "status", "starts_on", "ends_on"),
+    add_specs=(
+        ("production_id", "int", None),
+        ("starts_on", "text", None),
+        ("ends_on", "text", None),
+    ),
+    extra=(
+        id_report_leaf(
+            "production",
+            "contracts for a production",
+            contracts.production_contracts,
+            ("contract_id", "person_name", "kind", "fee_cents", "status"),
         ),
     ),
 )
