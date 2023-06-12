@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
@@ -57,3 +60,41 @@ create_contract = _CONTRACTS.child_creator(
     dates=("starts_on", "ends_on"),
     refs=(("production_id", get_production),),
 )
+
+
+def production_contracts(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Contracts charged to one production, with fee totals."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT c.id AS contract_id, p.code AS person_code,
+               p.name AS person_name, c.kind, c.fee_cents,
+               c.status, c.starts_on, c.ends_on
+        FROM contracts c
+        JOIN people p ON p.id = c.person_id
+        WHERE c.production_id = ?
+        ORDER BY c.status, p.name
+        """,
+        (production_id,),
+    )
+
+
+def contracts_ending(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Signed or active contracts ending on or after a date."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT c.id AS contract_id, p.name AS person_name,
+               pr.code AS production_code, c.kind, c.ends_on,
+               c.fee_cents, c.status
+        FROM contracts c
+        JOIN people p ON p.id = c.person_id
+        LEFT JOIN productions pr ON pr.id = c.production_id
+        WHERE c.status IN ('signed', 'active')
+          AND c.ends_on IS NOT NULL AND c.ends_on >= ?
+        ORDER BY c.ends_on, p.name
+        """,
+        (day,),
+    )
