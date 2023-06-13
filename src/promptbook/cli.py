@@ -16,6 +16,13 @@ from promptbook.cli_inventory import (
     PROP_LEAVES,
     PROP_REPORT_LEAVES,
 )
+from promptbook.cli_people import (
+    AVAILABILITY_LEAVES,
+    CONTACT_LEAVES,
+    CONTRACT_LEAVES,
+    SKILL_LEAVES,
+    TRAINING_LEAVES,
+)
 from promptbook.cli_planning import (
     ASSIGNMENT_LEAVES,
     BUDGET_LEAVES,
@@ -68,6 +75,11 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("decisions", "decision log", DECISION_LEAVES),
     ("assignments", "creative assignments", ASSIGNMENT_LEAVES),
     ("rights", "rights licences", RIGHTS_LEAVES),
+    ("availability", "people availability", AVAILABILITY_LEAVES),
+    ("skills", "person skills", SKILL_LEAVES),
+    ("contacts", "emergency contacts", CONTACT_LEAVES),
+    ("training", "training records", TRAINING_LEAVES),
+    ("contracts", "person contracts", CONTRACT_LEAVES),
 )
 
 
