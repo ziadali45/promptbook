@@ -499,6 +499,40 @@ MIGRATION_15 = (
     "CREATE INDEX contract_prod_idx ON contracts (production_id, status)",
 )
 
+MIGRATION_16 = (
+    """
+    CREATE TABLE tours (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        starts_on TEXT, ends_on TEXT,
+        status TEXT NOT NULL DEFAULT 'planning',
+        notes TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE tour_stops (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        venue_id INTEGER REFERENCES venues (id),
+        city TEXT NOT NULL DEFAULT '',
+        arrives_on TEXT NOT NULL, departs_on TEXT NOT NULL,
+        guarantee_cents INTEGER,
+        split_bp INTEGER NOT NULL DEFAULT 0,
+        box_office_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX tour_idx ON tours (production_id, status)",
+    "CREATE INDEX stop_idx ON tour_stops (tour_id, arrives_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -515,4 +549,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (13, "availability skills", MIGRATION_13),
     (14, "emergency training", MIGRATION_14),
     (15, "contracts", MIGRATION_15),
+    (16, "tours stops", MIGRATION_16),
 )
