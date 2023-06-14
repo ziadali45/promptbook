@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_window
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields
+from promptbook.venues import get_venue
 
 STATUSES = ("planning", "booked", "on_tour", "completed", "cancelled")
 TRANSITIONS = {
@@ -97,3 +102,41 @@ update_stop = _STOPS.updater(_STOP_SPECS)
 set_stop_status = status_setter(
     "tour_stops", "tour_stop", get_stop, STOP_STATUSES, STOP_TRANSITIONS
 )
+
+
+def create_stop(
+    conn: Conn,
+    tour_id: int,
+    *,
+    actor: str,
+    arrives_on: str,
+    departs_on: str,
+    venue_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> TourStop:
+    get_tour(conn, tour_id)
+    if venue_id is not None:
+        get_venue(conn, venue_id)
+    start, end = parse_window(arrives_on, departs_on)
+    clash = conn.execute(
+        """
+        SELECT id FROM tour_stops
+        WHERE tour_id = ? AND status != 'cancelled'
+          AND arrives_on <= ? AND departs_on >= ?
+        """,
+        (tour_id, end.isoformat(), start.isoformat()),
+    ).fetchone()
+    if clash is not None:
+        raise conflict("tour_stop_overlap", "tour stops cannot overlap")
+    cleaned = clean_fields(values, _STOP_SPECS, partial=False)
+    cleaned["split_bp"] = cleaned.get("split_bp") or 0
+    row = {
+        **cleaned,
+        "tour_id": tour_id,
+        "venue_id": venue_id,
+        "arrives_on": start.isoformat(),
+        "departs_on": end.isoformat(),
+        "status": "planned",
+    }
+    return _STOPS.create(conn, row, actor, now)
