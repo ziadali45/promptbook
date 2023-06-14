@@ -55,3 +55,45 @@ create_tour = _TOURS.child_creator(
     dates=("starts_on", "ends_on"),
     unique_field="code",
 )
+
+
+STOP_STATUSES = ("planned", "confirmed", "played", "cancelled")
+STOP_TRANSITIONS = {
+    "planned": ("confirmed", "cancelled"),
+    "confirmed": ("played", "cancelled"),
+    "played": (),
+    "cancelled": ("planned",),
+}
+
+
+@dataclass(frozen=True)
+class TourStop(TimestampedRecord):
+    tour_id: int
+    venue_id: int | None
+    city: str
+    arrives_on: str
+    departs_on: str
+    guarantee_cents: int | None
+    split_bp: int
+    box_office_cents: int | None
+    status: str
+    notes: str
+
+
+_STOPS = Family("tour_stops", TourStop, "tour_stop")
+_STOP_SPECS: dict[str, FieldSpec] = {
+    "city": ("optional_text", 120),
+    "guarantee_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "split_bp": ("int", (0, 10000, False)),
+    "box_office_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_stop = _STOPS.get
+list_stops = _STOPS.child_lister(
+    get_tour, "tour_id", "arrives_on", status_choices=STOP_STATUSES
+)
+update_stop = _STOPS.updater(_STOP_SPECS)
+set_stop_status = status_setter(
+    "tour_stops", "tour_stop", get_stop, STOP_STATUSES, STOP_TRANSITIONS
+)
