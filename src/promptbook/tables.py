@@ -120,5 +120,13 @@ TABLES: dict[str, tuple[str, ...]] = {
                   "kind", "starts_on", "ends_on",
                   "fee_cents", "payment_terms", "status",
                   "notes", "created_at", "updated_at"),
+    "tours": ("id", "production_id", "code", "name",
+              "starts_on", "ends_on", "status", "notes",
+              "active", "created_at", "updated_at"),
+    "tour_stops": ("id", "tour_id", "venue_id", "city",
+                   "arrives_on", "departs_on",
+                   "guarantee_cents", "split_bp",
+                   "box_office_cents", "status", "notes",
+                   "created_at", "updated_at"),
 }
 # fmt: on
