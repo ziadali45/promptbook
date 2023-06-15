@@ -8,7 +8,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_window
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
@@ -140,3 +140,33 @@ def create_stop(
         "status": "planned",
     }
     return _STOPS.create(conn, row, actor, now)
+
+
+def tour_settlement(conn: Conn, tour_id: int) -> list[dict[str, Any]]:
+    """Guarantee versus box-office split, per stop.
+
+    The company is owed the greater of the guarantee and
+    its split share of the recorded box office; both
+    figures stay visible so the settlement can be checked
+    against the venue statement line by line.
+    """
+    get_tour(conn, tour_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT s.id AS stop_id, s.city, v.name AS venue_name,
+               s.arrives_on, s.departs_on, s.status,
+               s.guarantee_cents, s.split_bp, s.box_office_cents
+        FROM tour_stops s
+        LEFT JOIN venues v ON v.id = s.venue_id
+        WHERE s.tour_id = ? AND s.status != 'cancelled'
+        ORDER BY s.arrives_on
+        """,
+        (tour_id,),
+    )
+    for row in rows:
+        guarantee = int(row["guarantee_cents"] or 0)
+        share = int(row["box_office_cents"] or 0) * int(row["split_bp"]) // 10000
+        row["split_cents"] = share
+        row["due_cents"] = max(guarantee, share)
+    return rows
