@@ -533,6 +533,40 @@ MIGRATION_16 = (
     "CREATE INDEX stop_idx ON tour_stops (tour_id, arrives_on)",
 )
 
+MIGRATION_17 = (
+    """
+    CREATE TABLE travel_legs (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        from_place TEXT NOT NULL, to_place TEXT NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'coach',
+        departs_on TEXT NOT NULL, departs_at TEXT,
+        arrives_on TEXT, arrives_at TEXT,
+        passengers INTEGER NOT NULL DEFAULT 1,
+        cost_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE accommodation (
+        id INTEGER PRIMARY KEY,
+        tour_stop_id INTEGER NOT NULL
+            REFERENCES tour_stops (id),
+        property TEXT NOT NULL,
+        rooms INTEGER NOT NULL DEFAULT 1,
+        checkin_on TEXT NOT NULL, checkout_on TEXT NOT NULL,
+        rate_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'reserved',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX travel_idx ON travel_legs (tour_id, departs_on)",
+    "CREATE INDEX lodging_idx ON accommodation (tour_stop_id, checkin_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -550,4 +584,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (14, "emergency training", MIGRATION_14),
     (15, "contracts", MIGRATION_15),
     (16, "tours stops", MIGRATION_16),
+    (17, "travel lodging", MIGRATION_17),
 )
