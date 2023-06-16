@@ -567,6 +567,36 @@ MIGRATION_17 = (
     "CREATE INDEX lodging_idx ON accommodation (tour_stop_id, checkin_on)",
 )
 
+MIGRATION_18 = (
+    """
+    CREATE TABLE per_diems (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        rate_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'accrued',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE freight (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        description TEXT NOT NULL,
+        carrier TEXT NOT NULL DEFAULT '',
+        weight_kg INTEGER,
+        cost_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'booked',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX per_diem_idx ON per_diems (tour_id, person_id)",
+    "CREATE INDEX freight_idx ON freight (tour_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -585,4 +615,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (15, "contracts", MIGRATION_15),
     (16, "tours stops", MIGRATION_16),
     (17, "travel lodging", MIGRATION_17),
+    (18, "per diems freight", MIGRATION_18),
 )

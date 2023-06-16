@@ -137,5 +137,12 @@ TABLES: dict[str, tuple[str, ...]] = {
                       "rooms", "checkin_on", "checkout_on",
                       "rate_cents", "status", "notes",
                       "created_at", "updated_at"),
+    "per_diems": ("id", "tour_id", "person_id",
+                  "starts_on", "ends_on", "rate_cents",
+                  "status", "notes", "created_at",
+                  "updated_at"),
+    "freight": ("id", "tour_id", "description", "carrier",
+                "weight_kg", "cost_cents", "status",
+                "notes", "created_at", "updated_at"),
 }
 # fmt: on
