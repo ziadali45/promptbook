@@ -170,3 +170,60 @@ def tour_settlement(conn: Conn, tour_id: int) -> list[dict[str, Any]]:
         row["split_cents"] = share
         row["due_cents"] = max(guarantee, share)
     return rows
+
+
+TRAVEL_MODES = ("coach", "train", "flight", "van", "ferry", "other")
+TRAVEL_STATUSES = ("planned", "booked", "completed", "cancelled")
+TRAVEL_TRANSITIONS = {
+    "planned": ("booked", "cancelled"),
+    "booked": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": ("planned",),
+}
+
+
+@dataclass(frozen=True)
+class TravelLeg(TimestampedRecord):
+    tour_id: int
+    from_place: str
+    to_place: str
+    mode: str
+    departs_on: str
+    departs_at: str | None
+    arrives_on: str | None
+    arrives_at: str | None
+    passengers: int
+    cost_cents: int | None
+    status: str
+    notes: str
+
+
+_TRAVEL = Family("travel_legs", TravelLeg, "travel_leg")
+_TRAVEL_SPECS: dict[str, FieldSpec] = {
+    "from_place": ("text", 120),
+    "to_place": ("text", 120),
+    "mode": ("choice", TRAVEL_MODES),
+    "passengers": ("int", (1, 500, False)),
+    "cost_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_leg = _TRAVEL.get
+list_legs = _TRAVEL.child_lister(
+    get_tour, "tour_id", "departs_on", status_choices=TRAVEL_STATUSES
+)
+update_leg = _TRAVEL.updater(_TRAVEL_SPECS)
+set_leg_status = status_setter(
+    "travel_legs", "travel_leg", get_leg, TRAVEL_STATUSES, TRAVEL_TRANSITIONS
+)
+create_leg = _TRAVEL.child_creator(
+    get_tour,
+    "tour_id",
+    _TRAVEL_SPECS,
+    "from_place",
+    "to_place",
+    defaults={"mode": "coach", "passengers": 1},
+    extra={"status": "planned", "departs_at": None, "arrives_at": None},
+    dates=("departs_on", "arrives_on"),
+    required_dates=("departs_on",),
+)
