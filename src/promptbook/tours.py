@@ -7,6 +7,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_window
@@ -277,4 +278,52 @@ create_lodging = _LODGING.child_creator(
     extra={"status": "reserved"},
     dates=("checkin_on", "checkout_on"),
     required_dates=("checkin_on", "checkout_on"),
+)
+
+
+PER_DIEM_STATUSES = ("accrued", "approved", "paid", "void")
+PER_DIEM_TRANSITIONS = {
+    "accrued": ("approved", "void"),
+    "approved": ("paid", "void"),
+    "paid": (),
+    "void": ("accrued",),
+}
+
+
+@dataclass(frozen=True)
+class PerDiem(TimestampedRecord):
+    tour_id: int
+    person_id: int
+    starts_on: str
+    ends_on: str
+    rate_cents: int
+    status: str
+    notes: str
+
+
+_PER_DIEMS = Family("per_diems", PerDiem, "per_diem")
+_PER_DIEM_SPECS: dict[str, FieldSpec] = {
+    "rate_cents": ("money_cents", (0, 1_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_per_diem = _PER_DIEMS.get
+list_per_diems = _PER_DIEMS.child_lister(
+    get_tour, "tour_id", "starts_on", status_choices=PER_DIEM_STATUSES
+)
+update_per_diem = _PER_DIEMS.updater(_PER_DIEM_SPECS)
+set_per_diem_status = status_setter(
+    "per_diems", "per_diem", get_per_diem,
+    PER_DIEM_STATUSES, PER_DIEM_TRANSITIONS,
+)
+create_per_diem = _PER_DIEMS.child_creator(
+    get_tour,
+    "tour_id",
+    _PER_DIEM_SPECS,
+    defaults={"rate_cents": 0},
+    extra={"status": "accrued"},
+    dates=("starts_on", "ends_on"),
+    required_dates=("starts_on", "ends_on"),
+    refs=(("person_id", get_person),),
+    required_refs=("person_id",),
 )
