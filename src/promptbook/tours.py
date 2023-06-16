@@ -227,3 +227,54 @@ create_leg = _TRAVEL.child_creator(
     dates=("departs_on", "arrives_on"),
     required_dates=("departs_on",),
 )
+
+
+LODGING_STATUSES = ("reserved", "confirmed", "checked_in", "checked_out", "cancelled")
+LODGING_TRANSITIONS = {
+    "reserved": ("confirmed", "cancelled"),
+    "confirmed": ("checked_in", "cancelled"),
+    "checked_in": ("checked_out",),
+    "checked_out": (),
+    "cancelled": ("reserved",),
+}
+
+
+@dataclass(frozen=True)
+class Accommodation(TimestampedRecord):
+    tour_stop_id: int
+    property: str
+    rooms: int
+    checkin_on: str
+    checkout_on: str
+    rate_cents: int | None
+    status: str
+    notes: str
+
+
+_LODGING = Family("accommodation", Accommodation, "accommodation")
+_LODGING_SPECS: dict[str, FieldSpec] = {
+    "property": ("text", 160),
+    "rooms": ("int", (1, 500, False)),
+    "rate_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_lodging = _LODGING.get
+list_lodging = _LODGING.child_lister(
+    get_stop, "tour_stop_id", "checkin_on", status_choices=LODGING_STATUSES
+)
+update_lodging = _LODGING.updater(_LODGING_SPECS)
+set_lodging_status = status_setter(
+    "accommodation", "accommodation", get_lodging,
+    LODGING_STATUSES, LODGING_TRANSITIONS,
+)
+create_lodging = _LODGING.child_creator(
+    get_stop,
+    "tour_stop_id",
+    _LODGING_SPECS,
+    "property",
+    defaults={"rooms": 1},
+    extra={"status": "reserved"},
+    dates=("checkin_on", "checkout_on"),
+    required_dates=("checkin_on", "checkout_on"),
+)
