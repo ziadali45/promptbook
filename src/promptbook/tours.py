@@ -327,3 +327,49 @@ create_per_diem = _PER_DIEMS.child_creator(
     refs=(("person_id", get_person),),
     required_refs=("person_id",),
 )
+
+
+FREIGHT_STATUSES = ("booked", "in_transit", "delivered", "cancelled")
+FREIGHT_TRANSITIONS = {
+    "booked": ("in_transit", "cancelled"),
+    "in_transit": ("delivered",),
+    "delivered": (),
+    "cancelled": ("booked",),
+}
+
+
+@dataclass(frozen=True)
+class Freight(TimestampedRecord):
+    tour_id: int
+    description: str
+    carrier: str
+    weight_kg: int | None
+    cost_cents: int | None
+    status: str
+    notes: str
+
+
+_FREIGHT = Family("freight", Freight, "freight")
+_FREIGHT_SPECS: dict[str, FieldSpec] = {
+    "description": ("text", 200),
+    "carrier": ("optional_text", 120),
+    "weight_kg": ("int", (0, 100000, False)),
+    "cost_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_freight = _FREIGHT.get
+list_freight = _FREIGHT.child_lister(
+    get_tour, "tour_id", "description", status_choices=FREIGHT_STATUSES
+)
+update_freight = _FREIGHT.updater(_FREIGHT_SPECS)
+set_freight_status = status_setter(
+    "freight", "freight", get_freight, FREIGHT_STATUSES, FREIGHT_TRANSITIONS
+)
+create_freight = _FREIGHT.child_creator(
+    get_tour,
+    "tour_id",
+    _FREIGHT_SPECS,
+    "description",
+    extra={"status": "booked"},
+)
