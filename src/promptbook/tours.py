@@ -373,3 +373,44 @@ create_freight = _FREIGHT.child_creator(
     "description",
     extra={"status": "booked"},
 )
+
+
+def tour_costs(conn: Conn, tour_id: int) -> dict[str, Any]:
+    """Tour cost lines in cents, beside settlement due.
+
+    Lodging is rooms x nights x nightly rate; per diems
+    are inclusive days x daily rate. Cancelled and void
+    rows never count, so the total is money the tour
+    actually commits.
+    """
+    get_tour(conn, tour_id)
+    row = conn.execute(
+        """
+        SELECT
+          (SELECT COALESCE(SUM(cost_cents), 0) FROM travel_legs
+           WHERE tour_id = ? AND status != 'cancelled') AS travel_cents,
+          (SELECT COALESCE(SUM(a.rooms
+               * CAST(julianday(a.checkout_on)
+                      - julianday(a.checkin_on) AS INTEGER)
+               * COALESCE(a.rate_cents, 0)), 0)
+           FROM accommodation a
+           JOIN tour_stops s ON s.id = a.tour_stop_id
+           WHERE s.tour_id = ? AND a.status != 'cancelled')
+              AS lodging_cents,
+          (SELECT COALESCE(SUM(
+               (CAST(julianday(ends_on) - julianday(starts_on)
+                     AS INTEGER) + 1) * rate_cents), 0)
+           FROM per_diems
+           WHERE tour_id = ? AND status != 'void') AS per_diem_cents,
+          (SELECT COALESCE(SUM(cost_cents), 0) FROM freight
+           WHERE tour_id = ? AND status != 'cancelled') AS freight_cents
+        """,
+        (tour_id, tour_id, tour_id, tour_id),
+    ).fetchone()
+    costs = {key: int(value) for key, value in dict(row).items()}
+    costs["total_cents"] = sum(costs.values())
+    costs["settlement_due_cents"] = sum(
+        int(stop["due_cents"]) for stop in tour_settlement(conn, tour_id)
+    )
+    costs["net_cents"] = costs["settlement_due_cents"] - costs["total_cents"]
+    return {"tour_id": tour_id, **costs}
