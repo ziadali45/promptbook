@@ -41,6 +41,14 @@ from promptbook.cli_ticketing import (
     TICKET_LEAVES,
     TICKET_REPORT_LEAVES,
 )
+from promptbook.cli_tours import (
+    FREIGHT_LEAVES,
+    LEG_LEAVES,
+    LODGING_LEAVES,
+    PER_DIEM_LEAVES,
+    STOP_LEAVES,
+    TOUR_LEAVES,
+)
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
@@ -80,6 +88,12 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("contacts", "emergency contacts", CONTACT_LEAVES),
     ("training", "training records", TRAINING_LEAVES),
     ("contracts", "person contracts", CONTRACT_LEAVES),
+    ("tours", "tours", TOUR_LEAVES),
+    ("stops", "tour stops", STOP_LEAVES),
+    ("travel", "travel legs", LEG_LEAVES),
+    ("lodging", "tour accommodation", LODGING_LEAVES),
+    ("perdiems", "per diems", PER_DIEM_LEAVES),
+    ("freight", "tour freight", FREIGHT_LEAVES),
 )
 
 
