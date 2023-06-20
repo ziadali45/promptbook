@@ -36,3 +36,29 @@ TOUR_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+_STOP: tuple[ArgSpec, ...] = (
+    ("city", "text", None),
+    ("guarantee_cents", "text", None),
+    ("split_bp", "int", None),
+    ("box_office_cents", "text", None),
+    NOTES,
+)
+
+STOP_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="tour stop",
+    specs=_STOP,
+    creator=tours.create_stop,
+    lister=tours.list_stops,
+    getter=tours.get_stop,
+    updater=tours.update_stop,
+    statuses=tours.STOP_STATUSES,
+    setter=tours.set_stop_status,
+    list_fields=("id", "city", "arrives_on", "departs_on", "status"),
+    add_specs=(
+        ("arrives_on", "text", None),
+        ("departs_on", "text", None),
+        ("venue_id", "int", None),
+    ),
+    add_required=("arrives_on", "departs_on"),
+)
