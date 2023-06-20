@@ -106,3 +106,44 @@ LODGING_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_specs=(("checkin_on", "text", None), ("checkout_on", "text", None)),
     add_required=("property", "checkin_on", "checkout_on"),
 )
+
+_PER_DIEM: tuple[ArgSpec, ...] = (("rate_cents", "text", None), NOTES)
+
+PER_DIEM_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="per diem",
+    specs=_PER_DIEM,
+    creator=tour_logistics.create_per_diem,
+    lister=tour_logistics.list_per_diems,
+    getter=tour_logistics.get_per_diem,
+    updater=tour_logistics.update_per_diem,
+    statuses=tour_logistics.PER_DIEM_STATUSES,
+    setter=tour_logistics.set_per_diem_status,
+    list_fields=("id", "person_id", "starts_on", "ends_on", "rate_cents", "status"),
+    add_specs=(
+        ("person_id", "int", None),
+        ("starts_on", "text", None),
+        ("ends_on", "text", None),
+    ),
+    add_required=("person_id", "starts_on", "ends_on"),
+)
+
+_FREIGHT: tuple[ArgSpec, ...] = (
+    ("description", "text", None),
+    ("carrier", "text", None),
+    ("weight_kg", "int", None),
+    ("cost_cents", "text", None),
+    NOTES,
+)
+
+FREIGHT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="freight",
+    specs=_FREIGHT,
+    creator=tour_logistics.create_freight,
+    lister=tour_logistics.list_freight,
+    getter=tour_logistics.get_freight,
+    updater=tour_logistics.update_freight,
+    statuses=tour_logistics.FREIGHT_STATUSES,
+    setter=tour_logistics.set_freight_status,
+    list_fields=("id", "description", "carrier", "cost_cents", "status"),
+    add_required=("description",),
+)
