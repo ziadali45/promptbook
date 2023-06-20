@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import tours
+from promptbook import tour_logistics, tours
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, id_report_leaf
 from promptbook.cli_specs import CODE, ID_ARGS, NAME, NOTES, ArgSpec, Leaf
@@ -61,4 +61,48 @@ STOP_LEAVES: tuple[Leaf, ...] = child_leaves(
         ("venue_id", "int", None),
     ),
     add_required=("arrives_on", "departs_on"),
+)
+
+_LEG: tuple[ArgSpec, ...] = (
+    ("from_place", "text", None),
+    ("to_place", "text", None),
+    ("mode", "choice", tour_logistics.TRAVEL_MODES),
+    ("passengers", "int", None),
+    ("cost_cents", "text", None),
+    NOTES,
+)
+
+LEG_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="travel leg",
+    specs=_LEG,
+    creator=tour_logistics.create_leg,
+    lister=tour_logistics.list_legs,
+    getter=tour_logistics.get_leg,
+    updater=tour_logistics.update_leg,
+    statuses=tour_logistics.TRAVEL_STATUSES,
+    setter=tour_logistics.set_leg_status,
+    list_fields=("id", "from_place", "to_place", "mode", "departs_on", "status"),
+    add_specs=(("departs_on", "text", None), ("arrives_on", "text", None)),
+    add_required=("from_place", "to_place", "departs_on"),
+)
+
+_LODGING: tuple[ArgSpec, ...] = (
+    ("property", "text", None),
+    ("rooms", "int", None),
+    ("rate_cents", "text", None),
+    NOTES,
+)
+
+LODGING_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="accommodation",
+    specs=_LODGING,
+    creator=tour_logistics.create_lodging,
+    lister=tour_logistics.list_lodging,
+    getter=tour_logistics.get_lodging,
+    updater=tour_logistics.update_lodging,
+    statuses=tour_logistics.LODGING_STATUSES,
+    setter=tour_logistics.set_lodging_status,
+    list_fields=("id", "property", "rooms", "checkin_on", "status"),
+    add_specs=(("checkin_on", "text", None), ("checkout_on", "text", None)),
+    add_required=("property", "checkin_on", "checkout_on"),
 )
