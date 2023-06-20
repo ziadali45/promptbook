@@ -144,5 +144,7 @@ TABLES: dict[str, tuple[str, ...]] = {
     "freight": ("id", "tour_id", "description", "carrier",
                 "weight_kg", "cost_cents", "status",
                 "notes", "created_at", "updated_at"),
+    "accounts": ("id", "code", "name", "kind", "notes",
+                 "active", "created_at", "updated_at"),
 }
 # fmt: on
