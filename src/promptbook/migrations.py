@@ -612,6 +612,35 @@ MIGRATION_19 = (
     "CREATE INDEX account_idx ON accounts (kind, code)",
 )
 
+MIGRATION_20 = (
+    """
+    CREATE TABLE journal_entries (
+        id INTEGER PRIMARY KEY,
+        entry_on TEXT NOT NULL,
+        memo TEXT NOT NULL DEFAULT '',
+        production_id INTEGER REFERENCES productions (id),
+        status TEXT NOT NULL DEFAULT 'draft',
+        reversal_of INTEGER REFERENCES journal_entries (id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE journal_lines (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER NOT NULL
+            REFERENCES journal_entries (id),
+        account_id INTEGER NOT NULL REFERENCES accounts (id),
+        debit_cents INTEGER NOT NULL DEFAULT 0,
+        credit_cents INTEGER NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX journal_idx ON journal_entries (entry_on, status)",
+    "CREATE INDEX journal_line_idx ON journal_lines (entry_id, account_id)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -632,4 +661,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (17, "travel lodging", MIGRATION_17),
     (18, "per diems freight", MIGRATION_18),
     (19, "accounts", MIGRATION_19),
+    (20, "journals", MIGRATION_20),
 )
