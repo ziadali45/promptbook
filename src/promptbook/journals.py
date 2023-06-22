@@ -11,6 +11,7 @@ from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 STATUSES = ("draft", "posted", "reversed")
@@ -133,3 +134,36 @@ def create_line(
         "credit_cents": credit,
     }
     return _LINES.create(conn, row, actor, now)
+
+
+def entry_totals(conn: Conn, entry_id: int) -> dict[str, Any]:
+    get_entry(conn, entry_id)
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS lines,
+               COALESCE(SUM(debit_cents), 0) AS debit_cents,
+               COALESCE(SUM(credit_cents), 0) AS credit_cents
+        FROM journal_lines WHERE entry_id = ?
+        """,
+        (entry_id,),
+    ).fetchone()
+    totals = {key: int(value) for key, value in dict(row).items()}
+    totals["balanced"] = (
+        totals["lines"] >= 2 and totals["debit_cents"] == totals["credit_cents"] > 0
+    )
+    return {"entry_id": entry_id, **totals}
+
+
+def _post_guard(
+    conn: Conn, entry: JournalEntry, status: str, _extra: dict[str, Any]
+) -> None:
+    if status == "posted" and not entry_totals(conn, entry.id)["balanced"]:
+        raise conflict(
+            "journal_unbalanced", "debits must equal credits before posting"
+        )
+
+
+set_entry_status = status_setter(
+    "journal_entries", "journal_entry", get_entry, STATUSES, TRANSITIONS,
+    guard=_post_guard,
+)
