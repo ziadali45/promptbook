@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import validation
+from promptbook.accounts import get_account
+from promptbook.errors import conflict, validation
 from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp
@@ -79,3 +80,56 @@ def list_entries(
         offset,
         equals={"status": status, "production_id": production_id},
     )
+
+
+@dataclass(frozen=True)
+class JournalLine(TimestampedRecord):
+    entry_id: int
+    account_id: int
+    debit_cents: int
+    credit_cents: int
+    notes: str
+
+
+_LINES = Family("journal_lines", JournalLine, "journal_line")
+_LINE_SPECS: dict[str, FieldSpec] = {
+    "debit_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "credit_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+
+get_line = _LINES.get
+list_lines = _LINES.child_lister(get_entry, "entry_id", "id")
+update_line = _LINES.updater(_LINE_SPECS)
+
+
+def create_line(
+    conn: Conn,
+    entry_id: int,
+    account_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> JournalLine:
+    entry = get_entry(conn, entry_id)
+    if entry.status != "draft":
+        raise conflict("journal_not_draft", "only draft entries take new lines")
+    account = get_account(conn, account_id)
+    if not account.active:
+        raise conflict("account_inactive", "an inactive account takes no lines")
+    cleaned = clean_fields(values, _LINE_SPECS, partial=False)
+    debit = cleaned.get("debit_cents") or 0
+    credit = cleaned.get("credit_cents") or 0
+    if (debit > 0) == (credit > 0):
+        raise conflict(
+            "journal_line_one_sided", "a line is either a debit or a credit"
+        )
+    row = {
+        **cleaned,
+        "entry_id": entry_id,
+        "account_id": account_id,
+        "debit_cents": debit,
+        "credit_cents": credit,
+    }
+    return _LINES.create(conn, row, actor, now)
