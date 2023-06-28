@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
-from promptbook.family import Family, TimestampedRecord
+from promptbook.errors import conflict, validation
+from promptbook.family import Family, Page, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_window
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 INVOICE_STATUSES = ("draft", "sent", "part_paid", "paid", "cancelled")
 INVOICE_TRANSITIONS = {
@@ -49,3 +54,43 @@ update_invoice = _INVOICES.updater(_INVOICE_SPECS, unique_field="code")
 set_invoice_status = status_setter(
     "invoices", "invoice", get_invoice, INVOICE_STATUSES, INVOICE_TRANSITIONS
 )
+
+
+def create_invoice(
+    conn: Conn,
+    *,
+    actor: str,
+    issued_on: str,
+    due_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Invoice:
+    if production_id is not None:
+        get_production(conn, production_id)
+    issued, due = parse_window(issued_on, due_on)
+    cleaned = clean_fields(values, _INVOICE_SPECS, partial=False)
+    require_present(cleaned, "invoice", "code", "customer")
+    if not cleaned.get("amount_cents"):
+        raise conflict("invoice_amount_required", "an invoice needs an amount")
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "issued_on": issued.isoformat(),
+        "due_on": due.isoformat(),
+        "paid_cents": 0,
+        "status": "draft",
+    }
+    return _INVOICES.create(conn, row, actor, now, unique_field="code")
+
+
+def list_invoices(
+    conn: Conn,
+    *,
+    status: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> Page[Invoice]:
+    if status is not None and status not in INVOICE_STATUSES:
+        raise validation("status_invalid", f"status must be one of {INVOICE_STATUSES}")
+    return _INVOICES.page(conn, "due_on", limit, offset, equals={"status": status})
