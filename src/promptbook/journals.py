@@ -9,7 +9,7 @@ from promptbook.accounts import get_account
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, mutation
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
@@ -167,3 +167,47 @@ set_entry_status = status_setter(
     "journal_entries", "journal_entry", get_entry, STATUSES, TRANSITIONS,
     guard=_post_guard,
 )
+
+
+def reverse_entry(
+    conn: Conn,
+    entry_id: int,
+    *,
+    actor: str,
+    entry_on: str,
+    now: Stamp = None,
+) -> JournalEntry:
+    """Post a mirror entry and mark the original reversed."""
+    original = get_entry(conn, entry_id)
+    if original.status != "posted":
+        raise conflict("journal_not_posted", "only posted entries reverse")
+    with mutation(conn, actor, now):
+        reversal = _ENTRIES.create(
+            conn,
+            {
+                "entry_on": parse_date("entry_on", entry_on).isoformat(),
+                "memo": f"Reversal of entry {entry_id}",
+                "production_id": original.production_id,
+                "status": "draft",
+                "reversal_of": entry_id,
+                "notes": "",
+            },
+            actor,
+            now,
+        )
+        for line in list_lines(conn, entry_id, limit=500).items:
+            _LINES.create(
+                conn,
+                {
+                    "entry_id": reversal.id,
+                    "account_id": line.account_id,
+                    "debit_cents": line.credit_cents,
+                    "credit_cents": line.debit_cents,
+                    "notes": "",
+                },
+                actor,
+                now,
+            )
+        set_entry_status(conn, reversal.id, actor=actor, status="posted", now=now)
+        set_entry_status(conn, entry_id, actor=actor, status="reversed", now=now)
+    return get_entry(conn, reversal.id)
