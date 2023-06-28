@@ -94,3 +94,46 @@ def list_invoices(
     if status is not None and status not in INVOICE_STATUSES:
         raise validation("status_invalid", f"status must be one of {INVOICE_STATUSES}")
     return _INVOICES.page(conn, "due_on", limit, offset, equals={"status": status})
+
+
+BILL_STATUSES = ("received", "approved", "part_paid", "paid", "disputed", "cancelled")
+BILL_TRANSITIONS = {
+    "received": ("approved", "disputed", "cancelled"),
+    "approved": ("part_paid", "paid", "disputed", "cancelled"),
+    "part_paid": ("paid", "disputed"),
+    "disputed": ("approved", "cancelled"),
+    "paid": (),
+    "cancelled": ("received",),
+}
+
+
+@dataclass(frozen=True)
+class Bill(TimestampedRecord):
+    supplier: str
+    production_id: int | None
+    category: str
+    received_on: str
+    due_on: str
+    amount_cents: int
+    paid_cents: int
+    status: str
+    notes: str
+
+    @property
+    def outstanding_cents(self) -> int:
+        return self.amount_cents - self.paid_cents
+
+
+_BILLS = Family("bills", Bill, "bill")
+_BILL_SPECS: dict[str, FieldSpec] = {
+    "supplier": ("text", 160),
+    "category": ("optional_text", 80),
+    "amount_cents": _MONEY,
+    "notes": ("optional_text", 500),
+}
+
+get_bill = _BILLS.get
+update_bill = _BILLS.updater(_BILL_SPECS)
+set_bill_status = status_setter(
+    "bills", "bill", get_bill, BILL_STATUSES, BILL_TRANSITIONS
+)
