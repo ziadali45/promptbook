@@ -641,6 +641,39 @@ MIGRATION_20 = (
     "CREATE INDEX journal_line_idx ON journal_lines (entry_id, account_id)",
 )
 
+MIGRATION_21 = (
+    """
+    CREATE TABLE invoices (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        customer TEXT NOT NULL,
+        production_id INTEGER REFERENCES productions (id),
+        issued_on TEXT NOT NULL, due_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE bills (
+        id INTEGER PRIMARY KEY,
+        supplier TEXT NOT NULL,
+        production_id INTEGER REFERENCES productions (id),
+        category TEXT NOT NULL DEFAULT 'other',
+        received_on TEXT NOT NULL, due_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX invoice_idx ON invoices (status, due_on)",
+    "CREATE INDEX bill_idx ON bills (status, due_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -662,4 +695,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (18, "per diems freight", MIGRATION_18),
     (19, "accounts", MIGRATION_19),
     (20, "journals", MIGRATION_20),
+    (21, "invoices bills", MIGRATION_21),
 )

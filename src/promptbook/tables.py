@@ -153,5 +153,13 @@ TABLES: dict[str, tuple[str, ...]] = {
     "journal_lines": ("id", "entry_id", "account_id",
                       "debit_cents", "credit_cents",
                       "notes", "created_at", "updated_at"),
+    "invoices": ("id", "code", "customer", "production_id",
+                 "issued_on", "due_on", "amount_cents",
+                 "paid_cents", "status", "notes",
+                 "created_at", "updated_at"),
+    "bills": ("id", "supplier", "production_id", "category",
+              "received_on", "due_on", "amount_cents",
+              "paid_cents", "status", "notes",
+              "created_at", "updated_at"),
 }
 # fmt: on
