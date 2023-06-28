@@ -9,7 +9,7 @@ from promptbook.accounts import get_account
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
@@ -211,3 +211,30 @@ def reverse_entry(
         set_entry_status(conn, reversal.id, actor=actor, status="posted", now=now)
         set_entry_status(conn, entry_id, actor=actor, status="reversed", now=now)
     return get_entry(conn, reversal.id)
+
+
+def trial_balance(conn: Conn) -> list[dict[str, Any]]:
+    """Posted debit/credit totals per account, with balance.
+
+    Reversed originals and their reversals both count as
+    posted history, so they cancel in the totals instead
+    of disappearing from the ledger.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT a.code AS account_code, a.name AS account_name,
+               a.kind,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COALESCE(SUM(l.credit_cents), 0) AS credit_cents,
+               COALESCE(SUM(l.debit_cents), 0)
+                   - COALESCE(SUM(l.credit_cents), 0) AS balance_cents
+        FROM accounts a
+        LEFT JOIN journal_lines l ON l.account_id = a.id
+        LEFT JOIN journal_entries e ON e.id = l.entry_id
+          AND e.status IN ('posted', 'reversed')
+        WHERE a.active = 1
+        GROUP BY a.id, a.code, a.name, a.kind
+        ORDER BY a.code
+        """,
+    )
