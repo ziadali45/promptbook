@@ -225,10 +225,15 @@ def trial_balance(conn: Conn) -> list[dict[str, Any]]:
         """
         SELECT a.code AS account_code, a.name AS account_name,
                a.kind,
-               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
-               COALESCE(SUM(l.credit_cents), 0) AS credit_cents,
-               COALESCE(SUM(l.debit_cents), 0)
-                   - COALESCE(SUM(l.credit_cents), 0) AS balance_cents
+               COALESCE(SUM(CASE WHEN e.id IS NOT NULL
+                                 THEN l.debit_cents ELSE 0 END), 0)
+                   AS debit_cents,
+               COALESCE(SUM(CASE WHEN e.id IS NOT NULL
+                                 THEN l.credit_cents ELSE 0 END), 0)
+                   AS credit_cents,
+               COALESCE(SUM(CASE WHEN e.id IS NOT NULL
+                                 THEN l.debit_cents - l.credit_cents
+                                 ELSE 0 END), 0) AS balance_cents
         FROM accounts a
         LEFT JOIN journal_lines l ON l.account_id = a.id
         LEFT JOIN journal_entries e ON e.id = l.entry_id
