@@ -137,3 +137,44 @@ update_bill = _BILLS.updater(_BILL_SPECS)
 set_bill_status = status_setter(
     "bills", "bill", get_bill, BILL_STATUSES, BILL_TRANSITIONS
 )
+
+
+def create_bill(
+    conn: Conn,
+    *,
+    actor: str,
+    received_on: str,
+    due_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Bill:
+    if production_id is not None:
+        get_production(conn, production_id)
+    received, due = parse_window(received_on, due_on)
+    cleaned = clean_fields(values, _BILL_SPECS, partial=False)
+    require_present(cleaned, "bill", "supplier")
+    if not cleaned.get("amount_cents"):
+        raise conflict("bill_amount_required", "a bill needs an amount")
+    cleaned["category"] = cleaned.get("category") or "other"
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "received_on": received.isoformat(),
+        "due_on": due.isoformat(),
+        "paid_cents": 0,
+        "status": "received",
+    }
+    return _BILLS.create(conn, row, actor, now)
+
+
+def list_bills(
+    conn: Conn,
+    *,
+    status: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> Page[Bill]:
+    if status is not None and status not in BILL_STATUSES:
+        raise validation("status_invalid", f"status must be one of {BILL_STATUSES}")
+    return _BILLS.page(conn, "due_on", limit, offset, equals={"status": status})
