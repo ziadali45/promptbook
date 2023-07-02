@@ -674,6 +674,24 @@ MIGRATION_21 = (
     "CREATE INDEX bill_idx ON bills (status, due_on)",
 )
 
+MIGRATION_22 = (
+    """
+    CREATE TABLE payments (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        invoice_id INTEGER REFERENCES invoices (id),
+        bill_id INTEGER REFERENCES bills (id),
+        paid_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        method TEXT NOT NULL DEFAULT 'bank_transfer',
+        reference TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX payment_idx ON payments (kind, paid_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -696,4 +714,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (19, "accounts", MIGRATION_19),
     (20, "journals", MIGRATION_20),
     (21, "invoices bills", MIGRATION_21),
+    (22, "payments", MIGRATION_22),
 )
