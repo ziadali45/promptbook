@@ -8,8 +8,8 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
-from promptbook.timeutil import parse_window
+from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.timeutil import parse_date, parse_window
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -204,3 +204,59 @@ _PAYMENT_SPECS: dict[str, FieldSpec] = {
 }
 
 get_payment = _PAYMENTS.get
+
+
+def record_payment(
+    conn: Conn,
+    *,
+    actor: str,
+    paid_on: str,
+    invoice_id: int | None = None,
+    bill_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Payment:
+    """Record a payment and move the parent balance atomically.
+
+    Exactly one parent is required. Overpayment is refused
+    rather than clamped, and the parent status follows the
+    balance: part_paid until the outstanding reaches zero.
+    """
+    if (invoice_id is None) == (bill_id is None):
+        raise conflict("payment_parent_required", "name exactly one parent")
+    cleaned = clean_fields(values, _PAYMENT_SPECS, partial=False)
+    amount = cleaned.get("amount_cents") or 0
+    if amount <= 0:
+        raise conflict("payment_amount_required", "a payment needs an amount")
+    cleaned["method"] = cleaned.get("method") or "bank_transfer"
+    with mutation(conn, actor, now) as (_actor, stamp):
+        if invoice_id is not None:
+            parent: Any = get_invoice(conn, invoice_id)
+            table, kind = "invoices", "invoice"
+            if parent.status not in ("sent", "part_paid"):
+                raise conflict("invoice_not_payable", "invoice is not payable")
+        else:
+            parent = get_bill(conn, int(bill_id or 0))
+            table, kind = "bills", "bill"
+            if parent.status not in ("approved", "part_paid"):
+                raise conflict("bill_not_payable", "bill is not payable")
+        if amount > parent.outstanding_cents:
+            raise conflict("payment_overpays", "payment exceeds the outstanding")
+        paid = parent.paid_cents + amount
+        status = "paid" if paid == parent.amount_cents else "part_paid"
+        update_row(
+            conn, table, parent.id,
+            {"paid_cents": paid, "status": status, "updated_at": stamp},
+        )
+        return _PAYMENTS.create(
+            conn,
+            {
+                **cleaned,
+                "kind": kind,
+                "invoice_id": invoice_id,
+                "bill_id": bill_id,
+                "paid_on": parse_date("paid_on", paid_on).isoformat(),
+            },
+            actor,
+            now,
+        )
