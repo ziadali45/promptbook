@@ -178,3 +178,29 @@ def list_bills(
     if status is not None and status not in BILL_STATUSES:
         raise validation("status_invalid", f"status must be one of {BILL_STATUSES}")
     return _BILLS.page(conn, "due_on", limit, offset, equals={"status": status})
+
+
+PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "other")
+
+
+@dataclass(frozen=True)
+class Payment(TimestampedRecord):
+    kind: str
+    invoice_id: int | None
+    bill_id: int | None
+    paid_on: str
+    amount_cents: int
+    method: str
+    reference: str
+    notes: str
+
+
+_PAYMENTS = Family("payments", Payment, "payment")
+_PAYMENT_SPECS: dict[str, FieldSpec] = {
+    "amount_cents": _MONEY,
+    "method": ("choice", PAYMENT_METHODS),
+    "reference": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+
+get_payment = _PAYMENTS.get
