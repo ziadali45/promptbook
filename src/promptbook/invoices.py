@@ -8,7 +8,7 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date, parse_window
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -260,3 +260,39 @@ def record_payment(
             actor,
             now,
         )
+
+
+def aged_debtors(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Outstanding invoices bucketed by days overdue."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT code, customer, due_on,
+               amount_cents - paid_cents AS outstanding_cents,
+               CAST(julianday(?) - julianday(due_on) AS INTEGER)
+                   AS days_overdue
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid')
+        ORDER BY due_on, code
+        """,
+        (day,),
+    )
+
+
+def aged_creditors(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Outstanding bills bucketed by days overdue."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT supplier, category, due_on,
+               amount_cents - paid_cents AS outstanding_cents,
+               CAST(julianday(?) - julianday(due_on) AS INTEGER)
+                   AS days_overdue
+        FROM bills
+        WHERE status IN ('received', 'approved', 'part_paid')
+        ORDER BY due_on, supplier
+        """,
+        (day,),
+    )
