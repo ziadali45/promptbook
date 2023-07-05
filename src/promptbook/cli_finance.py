@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import accounts, journals
+from promptbook import accounts, invoices, journals
 from promptbook.cli_core import actor_call, page_handler, record_handler, show_leaf, update_leaf
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import plain_report_leaf, register_leaves
@@ -152,4 +152,47 @@ LINE_LEAVES: tuple[Leaf, ...] = (
     ),
     show_leaf("show", "journal line", journals.get_line),
     update_leaf("update", "a journal line", _LINE, journals.update_line),
+)
+
+_INVOICE: tuple[ArgSpec, ...] = (
+    CODE,
+    ("customer", "text", None),
+    ("amount_cents", "text", None),
+    NOTES,
+)
+
+INVOICE_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add an invoice",
+        record_handler(
+            lambda a, c: actor_call(
+                invoices.create_invoice,
+                c,
+                issued_on=a.issued_on,
+                due_on=a.due_on,
+                production_id=a.production_id,
+                **spec_values(a, _INVOICE),
+            )
+        ),
+        args_with(
+            _INVOICE,
+            ("issued_on", "text", None),
+            ("due_on", "text", None),
+            ("production_id", "int", None),
+            required=("code", "customer", "issued_on", "due_on"),
+        ),
+    ),
+    (
+        "list",
+        "list invoices",
+        page_handler(
+            lambda a, c, limit, offset: invoices.list_invoices(
+                _conn(c), status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "code", "customer", "due_on", "amount_cents", "paid_cents", "status"),
+        ),
+        list_args((("status", "choice", invoices.INVOICE_STATUSES),)),
+    ),
+    show_leaf("show", "invoice", invoices.get_invoice),
 )
