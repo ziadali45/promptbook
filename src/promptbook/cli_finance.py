@@ -110,3 +110,46 @@ ENTRY_LEAVES: tuple[Leaf, ...] = (
         ID_ARGS,
     ),
 )
+
+ENTRY_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "reverse",
+        "reverse a posted entry",
+        record_handler(
+            lambda a, c: actor_call(journals.reverse_entry, c, a.id, entry_on=a.entry_on)
+        ),
+        args_with((("entry_on", "text", None),), ID, required=("id", "entry_on")),
+    ),
+    plain_report_leaf(
+        "trial-balance",
+        "trial balance",
+        journals.trial_balance,
+        ("account_code", "account_name", "debit_cents", "credit_cents", "balance_cents"),
+    ),
+)
+
+_LINE: tuple[ArgSpec, ...] = (
+    ("debit_cents", "text", None),
+    ("credit_cents", "text", None),
+    NOTES,
+)
+
+LINE_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a journal line",
+        record_handler(
+            lambda a, c: actor_call(
+                journals.create_line, c, a.id, a.account_id, **spec_values(a, _LINE)
+            )
+        ),
+        args_with(
+            _LINE,
+            ID,
+            ("account_id", "int", None),
+            required=("id", "account_id"),
+        ),
+    ),
+    show_leaf("show", "journal line", journals.get_line),
+    update_leaf("update", "a journal line", _LINE, journals.update_line),
+)
