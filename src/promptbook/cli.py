@@ -10,6 +10,17 @@ from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_finance import (
+    ACCOUNT_LEAVES,
+    BILL_LEAVES,
+    BILL_REPORT_LEAVES,
+    ENTRY_LEAVES,
+    ENTRY_REPORT_LEAVES,
+    INVOICE_LEAVES,
+    INVOICE_REPORT_LEAVES,
+    LINE_LEAVES,
+    PAYMENT_LEAVES,
+)
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
@@ -94,6 +105,12 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("lodging", "tour accommodation", LODGING_LEAVES),
     ("perdiems", "per diems", PER_DIEM_LEAVES),
     ("freight", "tour freight", FREIGHT_LEAVES),
+    ("accounts", "chart of accounts", ACCOUNT_LEAVES),
+    ("journals", "journal entries", ENTRY_LEAVES + ENTRY_REPORT_LEAVES),
+    ("journal-lines", "journal lines", LINE_LEAVES),
+    ("invoices", "invoices", INVOICE_LEAVES + INVOICE_REPORT_LEAVES),
+    ("bills", "bills", BILL_LEAVES + BILL_REPORT_LEAVES),
+    ("payments", "payments", PAYMENT_LEAVES),
 )
 
 
