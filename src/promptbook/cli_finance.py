@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from promptbook import accounts, invoices, journals
-from promptbook.cli_core import actor_call, page_handler, record_handler, show_leaf, update_leaf
+from promptbook.cli_core import (
+    actor_call,
+    list_result,
+    page_handler,
+    record_handler,
+    show_leaf,
+    update_leaf,
+)
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import plain_report_leaf, register_leaves
 from promptbook.cli_specs import (
@@ -195,4 +202,29 @@ INVOICE_LEAVES: tuple[Leaf, ...] = (
         list_args((("status", "choice", invoices.INVOICE_STATUSES),)),
     ),
     show_leaf("show", "invoice", invoices.get_invoice),
+)
+
+INVOICE_REPORT_LEAVES: tuple[Leaf, ...] = (
+    update_leaf("update", "an invoice", _INVOICE, invoices.update_invoice),
+    (
+        "status",
+        "set invoice status",
+        record_handler(
+            lambda a, c: actor_call(invoices.set_invoice_status, c, a.id, status=a.status)
+        ),
+        args_with(
+            (("status", "choice", invoices.INVOICE_STATUSES),),
+            ID,
+            required=("id", "status"),
+        ),
+    ),
+    (
+        "aged",
+        "aged debtors",
+        lambda a, c: list_result(
+            invoices.aged_debtors(_conn(c), as_of=a.as_of),
+            ("code", "customer", "due_on", "outstanding_cents", "days_overdue"),
+        ),
+        args_with((("as_of", "text", None),), required=("as_of",)),
+    ),
 )
