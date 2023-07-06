@@ -282,3 +282,47 @@ BILL_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+BILL_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "aged",
+        "aged creditors",
+        lambda a, c: list_result(
+            invoices.aged_creditors(_conn(c), as_of=a.as_of),
+            ("supplier", "category", "due_on", "outstanding_cents", "days_overdue"),
+        ),
+        args_with((("as_of", "text", None),), required=("as_of",)),
+    ),
+)
+
+_PAYMENT: tuple[ArgSpec, ...] = (
+    ("amount_cents", "text", None),
+    ("method", "choice", invoices.PAYMENT_METHODS),
+    ("reference", "text", None),
+    NOTES,
+)
+
+PAYMENT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "record",
+        "record a payment",
+        record_handler(
+            lambda a, c: actor_call(
+                invoices.record_payment,
+                c,
+                paid_on=a.paid_on,
+                invoice_id=a.invoice_id,
+                bill_id=a.bill_id,
+                **spec_values(a, _PAYMENT),
+            )
+        ),
+        args_with(
+            _PAYMENT,
+            ("paid_on", "text", None),
+            ("invoice_id", "int", None),
+            ("bill_id", "int", None),
+            required=("paid_on", "amount_cents"),
+        ),
+    ),
+    show_leaf("show", "payment", invoices.get_payment),
+)
