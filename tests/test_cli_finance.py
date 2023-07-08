@@ -66,3 +66,34 @@ def test_finance_cli(cli: CliRunner) -> None:
     )
     balance = cli.ok("journals", "trial-balance")
     assert balance["items"][0]["balance_cents"] == 50000
+
+
+def test_invoice_payment_cli(cli: CliRunner) -> None:
+    invoice = cli.ok(
+        "invoices",
+        "add",
+        "--code",
+        "INV-1",
+        "--customer",
+        "School",
+        "--issued-on",
+        "2027-03-01",
+        "--due-on",
+        "2027-03-31",
+        "--amount-cents",
+        "1000.00",
+    )
+    cli.ok("invoices", "status", "--id", str(invoice["id"]), "--status", "sent")
+    payment = cli.ok(
+        "payments",
+        "record",
+        "--paid-on",
+        "2027-03-10",
+        "--invoice-id",
+        str(invoice["id"]),
+        "--amount-cents",
+        "400.00",
+    )
+    assert payment["kind"] == "invoice"
+    shown = cli.ok("invoices", "show", "--id", str(invoice["id"]))
+    assert shown["status"] == "part_paid"
