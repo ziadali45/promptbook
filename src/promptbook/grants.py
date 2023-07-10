@@ -8,7 +8,7 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -123,3 +123,21 @@ def receive_grant(
             {"received_cents": received, "status": status, "updated_at": stamp},
         )
         return get_grant(conn, grant_id)
+
+
+def funding_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Awarded, received, and outstanding cents by restriction."""
+    return query_dicts(
+        conn,
+        """
+        SELECT restricted,
+               COUNT(*) AS grants,
+               SUM(amount_cents) AS awarded_cents,
+               SUM(received_cents) AS received_cents,
+               SUM(amount_cents - received_cents) AS outstanding_cents
+        FROM grants
+        WHERE status IN ('awarded', 'receiving', 'closed')
+        GROUP BY restricted
+        ORDER BY restricted
+        """,
+    )
