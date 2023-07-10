@@ -9,6 +9,7 @@ from promptbook.cli_core import (
     page_handler,
     record_handler,
     show_leaf,
+    status_leaf,
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
@@ -98,18 +99,7 @@ ENTRY_LEAVES: tuple[Leaf, ...] = (
     ),
     show_leaf("show", "journal entry", journals.get_entry),
     update_leaf("update", "a journal entry", _ENTRY, journals.update_entry),
-    (
-        "status",
-        "set journal entry status",
-        record_handler(
-            lambda a, c: actor_call(journals.set_entry_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", journals.STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("journal entry", journals.STATUSES, journals.set_entry_status),
     (
         "totals",
         "journal entry totals",
@@ -206,18 +196,7 @@ INVOICE_LEAVES: tuple[Leaf, ...] = (
 
 INVOICE_REPORT_LEAVES: tuple[Leaf, ...] = (
     update_leaf("update", "an invoice", _INVOICE, invoices.update_invoice),
-    (
-        "status",
-        "set invoice status",
-        record_handler(
-            lambda a, c: actor_call(invoices.set_invoice_status, c, a.id, status=a.status)
-        ),
-        args_with(
-            (("status", "choice", invoices.INVOICE_STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("invoice", invoices.INVOICE_STATUSES, invoices.set_invoice_status),
     (
         "aged",
         "aged debtors",
@@ -271,16 +250,7 @@ BILL_LEAVES: tuple[Leaf, ...] = (
     ),
     show_leaf("show", "bill", invoices.get_bill),
     update_leaf("update", "a bill", _BILL, invoices.update_bill),
-    (
-        "status",
-        "set bill status",
-        record_handler(lambda a, c: actor_call(invoices.set_bill_status, c, a.id, status=a.status)),
-        args_with(
-            (("status", "choice", invoices.BILL_STATUSES),),
-            ID,
-            required=("id", "status"),
-        ),
-    ),
+    status_leaf("bill", invoices.BILL_STATUSES, invoices.set_bill_status),
 )
 
 BILL_REPORT_LEAVES: tuple[Leaf, ...] = (
