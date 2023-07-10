@@ -47,9 +47,7 @@ _SPECS: dict[str, FieldSpec] = {
 }
 
 get_risk = _RISKS.get
-list_risks = _RISKS.child_lister(
-    get_production, "production_id", "impact", status_choices=STATUSES
-)
+list_risks = _RISKS.child_lister(get_production, "production_id", "impact", status_choices=STATUSES)
 update_risk = _RISKS.updater(_SPECS)
 set_risk_status = status_setter("risks", "risk", get_risk, STATUSES, TRANSITIONS)
 

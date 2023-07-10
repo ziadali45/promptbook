@@ -95,9 +95,7 @@ _STOP_SPECS: dict[str, FieldSpec] = {
 }
 
 get_stop = _STOPS.get
-list_stops = _STOPS.child_lister(
-    get_tour, "tour_id", "arrives_on", status_choices=STOP_STATUSES
-)
+list_stops = _STOPS.child_lister(get_tour, "tour_id", "arrives_on", status_choices=STOP_STATUSES)
 update_stop = _STOPS.updater(_STOP_SPECS)
 set_stop_status = status_setter(
     "tour_stops", "tour_stop", get_stop, STOP_STATUSES, STOP_TRANSITIONS
@@ -170,6 +168,7 @@ def tour_settlement(conn: Conn, tour_id: int) -> list[dict[str, Any]]:
         row["split_cents"] = share
         row["due_cents"] = max(guarantee, share)
     return rows
+
 
 def tour_costs(conn: Conn, tour_id: int) -> dict[str, Any]:
     """Tour cost lines in cents, beside settlement due.

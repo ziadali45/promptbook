@@ -125,7 +125,11 @@ def _attendance_guard(
 
 
 set_call_status = status_setter(
-    "rehearsal_calls", "rehearsal_call", get_call, STATUSES, TRANSITIONS,
+    "rehearsal_calls",
+    "rehearsal_call",
+    get_call,
+    STATUSES,
+    TRANSITIONS,
     guard=_attendance_guard,
 )
 update_call = _CALLS.updater(_SPECS)

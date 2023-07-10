@@ -35,7 +35,6 @@ list_availability = _AVAILABILITY.child_lister(get_person, "person_id", "starts_
 update_availability = _AVAILABILITY.updater(_AVAILABILITY_SPECS)
 
 
-
 def create_availability(
     conn: Conn,
     person_id: int,
@@ -196,15 +195,12 @@ def create_contact(
     with mutation(conn, actor, now):
         if cleaned["is_primary"]:
             rows = conn.execute(
-                "SELECT id FROM emergency_contacts"
-                " WHERE person_id = ? AND is_primary = 1",
+                "SELECT id FROM emergency_contacts WHERE person_id = ? AND is_primary = 1",
                 (person_id,),
             ).fetchall()
             for row in rows:
                 update_row(conn, "emergency_contacts", int(row[0]), {"is_primary": 0})
-        return _CONTACTS.create(
-            conn, {**cleaned, "person_id": person_id}, actor, now
-        )
+        return _CONTACTS.create(conn, {**cleaned, "person_id": person_id}, actor, now)
 
 
 @dataclass(frozen=True)
@@ -237,9 +233,7 @@ create_training = _TRAINING.child_creator(
 )
 
 
-def training_expiring(
-    conn: Conn, *, as_of: str, within_days: int = 60
-) -> list[dict[str, Any]]:
+def training_expiring(conn: Conn, *, as_of: str, within_days: int = 60) -> list[dict[str, Any]]:
     """Training expiring soon or already expired, by expiry."""
     if isinstance(within_days, bool) or not 0 <= within_days <= 730:
         raise conflict("within_days_invalid", "within_days must be 0..730")

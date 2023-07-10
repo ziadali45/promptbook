@@ -134,9 +134,7 @@ _BILL_SPECS: dict[str, FieldSpec] = {
 
 get_bill = _BILLS.get
 update_bill = _BILLS.updater(_BILL_SPECS)
-set_bill_status = status_setter(
-    "bills", "bill", get_bill, BILL_STATUSES, BILL_TRANSITIONS
-)
+set_bill_status = status_setter("bills", "bill", get_bill, BILL_STATUSES, BILL_TRANSITIONS)
 
 
 def create_bill(
@@ -245,7 +243,9 @@ def record_payment(
         paid = parent.paid_cents + amount
         status = "paid" if paid == parent.amount_cents else "part_paid"
         update_row(
-            conn, table, parent.id,
+            conn,
+            table,
+            parent.id,
             {"paid_cents": paid, "status": status, "updated_at": stamp},
         )
         return _PAYMENTS.create(

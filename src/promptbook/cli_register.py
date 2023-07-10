@@ -130,9 +130,7 @@ def child_leaves(
     add = (
         "add",
         f"add a {entity}",
-        record_handler(
-            lambda a, c: actor_call(creator, c, a.id, **spec_values(a, all_specs))
-        ),
+        record_handler(lambda a, c: actor_call(creator, c, a.id, **spec_values(a, all_specs))),
         args_with(all_specs, ID, required=("id", *add_required)),
     )
     listing = (

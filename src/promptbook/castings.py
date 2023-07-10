@@ -118,9 +118,7 @@ def _check_acceptable(conn: Conn, casting: Casting) -> None:
             )
 
 
-def _acceptance_guard(
-    conn: Conn, casting: Casting, status: str, _extra: dict[str, Any]
-) -> None:
+def _acceptance_guard(conn: Conn, casting: Casting, status: str, _extra: dict[str, Any]) -> None:
     # Runs inside the setter's write transaction so
     # concurrent acceptances cannot both pass.
     if status == "accepted":

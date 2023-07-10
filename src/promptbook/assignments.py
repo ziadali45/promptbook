@@ -128,13 +128,18 @@ _RIGHTS_SPECS: dict[str, FieldSpec] = {
 
 get_rights = _RIGHTS.get
 list_rights = _RIGHTS.child_lister(
-    get_production, "production_id", "rights_holder",
+    get_production,
+    "production_id",
+    "rights_holder",
     status_choices=RIGHTS_STATUSES,
 )
 update_rights = _RIGHTS.updater(_RIGHTS_SPECS)
 set_rights_status = status_setter(
-    "rights_licences", "rights_licence", get_rights,
-    RIGHTS_STATUSES, RIGHTS_TRANSITIONS,
+    "rights_licences",
+    "rights_licence",
+    get_rights,
+    RIGHTS_STATUSES,
+    RIGHTS_TRANSITIONS,
 )
 create_rights = _RIGHTS.child_creator(
     get_production,

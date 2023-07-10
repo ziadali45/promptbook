@@ -61,7 +61,10 @@ def create_scene(
         cleaned["scene_number"] = 1
     row = {**cleaned, "production_id": production_id, "status": "planned"}
     return _SCENES.create(
-        conn, row, actor, now,
+        conn,
+        row,
+        actor,
+        now,
         unique_field="scene_number",
         unique_scope={
             "production_id": production_id,

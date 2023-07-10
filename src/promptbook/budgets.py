@@ -13,8 +13,16 @@ from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 CATEGORIES = (
-    "venue", "cast", "crew", "set", "costume", "props",
-    "marketing", "rights", "travel", "other",
+    "venue",
+    "cast",
+    "crew",
+    "set",
+    "costume",
+    "props",
+    "marketing",
+    "rights",
+    "travel",
+    "other",
 )
 STATUSES = ("draft", "approved", "frozen", "closed")
 TRANSITIONS = {
@@ -75,9 +83,7 @@ def update_line(
     return _LINES.update(conn, line_id, cleaned, actor, now)
 
 
-def _approval_guard(
-    _conn: Conn, _line: BudgetLine, status: str, extra: dict[str, Any]
-) -> None:
+def _approval_guard(_conn: Conn, _line: BudgetLine, status: str, extra: dict[str, Any]) -> None:
     approver = extra.pop("approved_by", None)
     if status == "approved":
         if not approver or not str(approver).strip():
@@ -86,7 +92,11 @@ def _approval_guard(
 
 
 set_line_status = status_setter(
-    "budget_lines", "budget_line", get_line, STATUSES, TRANSITIONS,
+    "budget_lines",
+    "budget_line",
+    get_line,
+    STATUSES,
+    TRANSITIONS,
     guard=_approval_guard,
 )
 
