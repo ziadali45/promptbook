@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import conflict
-from promptbook.family import Family, TimestampedRecord
+from promptbook.errors import conflict, validation
+from promptbook.family import Family, Page, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, mutation, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -83,3 +83,43 @@ def create_grant(
         "status": "draft",
     }
     return _GRANTS.create(conn, row, actor, now, unique_field="code")
+
+
+def list_grants(
+    conn: Conn,
+    *,
+    status: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> Page[Grant]:
+    if status is not None and status not in STATUSES:
+        raise validation("status_invalid", f"status must be one of {STATUSES}")
+    return _GRANTS.page(conn, "code", limit, offset, equals={"status": status})
+
+
+def receive_grant(
+    conn: Conn,
+    grant_id: int,
+    *,
+    actor: str,
+    amount_cents: int,
+    now: Stamp = None,
+) -> Grant:
+    """Record a received tranche against an awarded grant."""
+    if amount_cents <= 0:
+        raise conflict("grant_amount_required", "a tranche needs an amount")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        grant = get_grant(conn, grant_id)
+        if grant.status not in ("awarded", "receiving"):
+            raise conflict("grant_not_receivable", "grant is not receivable")
+        if amount_cents > grant.outstanding_cents:
+            raise conflict("grant_overreceived", "tranche exceeds the award")
+        received = grant.received_cents + amount_cents
+        status = "closed" if received == grant.amount_cents else "receiving"
+        update_row(
+            conn,
+            "grants",
+            grant_id,
+            {"received_cents": received, "status": status, "updated_at": stamp},
+        )
+        return get_grant(conn, grant_id)
