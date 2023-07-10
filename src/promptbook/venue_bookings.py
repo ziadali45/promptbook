@@ -112,9 +112,7 @@ def book_venue(
     return _BOOKINGS.create(conn, row, actor, now)
 
 
-def _confirm_guard(
-    conn: Conn, booking: VenueBooking, status: str, _extra: dict[str, Any]
-) -> None:
+def _confirm_guard(conn: Conn, booking: VenueBooking, status: str, _extra: dict[str, Any]) -> None:
     if status == "confirmed" and booking.status != "confirmed":
         _check_window(
             conn, booking.venue_id, booking.booking_on, booking.starts_at, booking.ends_at

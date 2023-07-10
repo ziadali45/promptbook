@@ -86,8 +86,14 @@ def status_setter(
             if guard is not None:
                 guard(conn, record, status, extra)
             apply_status(
-                conn, table, entity, record_id, status,
-                actor=actor, now=now, extra_fields=extra or None,
+                conn,
+                table,
+                entity,
+                record_id,
+                status,
+                actor=actor,
+                now=now,
+                extra_fields=extra or None,
             )
         return getter(conn, record_id)
 

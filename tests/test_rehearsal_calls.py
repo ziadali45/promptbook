@@ -89,9 +89,7 @@ def test_absence_reason_and_terminal_states(db: sqlite3.Connection) -> None:
     call = act(create_call, db, rehearsal_id, person.id)
     with raises_code("arrival_without_attendance"):
         act(set_call_status, db, call.id, status="absent", arrived_at="10:05")
-    absent = act(
-        set_call_status, db, call.id, status="absent", absence_reason="illness"
-    )
+    absent = act(set_call_status, db, call.id, status="absent", absence_reason="illness")
     assert absent.absence_reason == "illness"
     excused = act(set_call_status, db, call.id, status="excused")
     assert excused.status == "excused"

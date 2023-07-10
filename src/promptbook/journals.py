@@ -123,9 +123,7 @@ def create_line(
     debit = cleaned.get("debit_cents") or 0
     credit = cleaned.get("credit_cents") or 0
     if (debit > 0) == (credit > 0):
-        raise conflict(
-            "journal_line_one_sided", "a line is either a debit or a credit"
-        )
+        raise conflict("journal_line_one_sided", "a line is either a debit or a credit")
     row = {
         **cleaned,
         "entry_id": entry_id,
@@ -154,17 +152,17 @@ def entry_totals(conn: Conn, entry_id: int) -> dict[str, Any]:
     return {"entry_id": entry_id, **totals}
 
 
-def _post_guard(
-    conn: Conn, entry: JournalEntry, status: str, _extra: dict[str, Any]
-) -> None:
+def _post_guard(conn: Conn, entry: JournalEntry, status: str, _extra: dict[str, Any]) -> None:
     if status == "posted" and not entry_totals(conn, entry.id)["balanced"]:
-        raise conflict(
-            "journal_unbalanced", "debits must equal credits before posting"
-        )
+        raise conflict("journal_unbalanced", "debits must equal credits before posting")
 
 
 set_entry_status = status_setter(
-    "journal_entries", "journal_entry", get_entry, STATUSES, TRANSITIONS,
+    "journal_entries",
+    "journal_entry",
+    get_entry,
+    STATUSES,
+    TRANSITIONS,
     guard=_post_guard,
 )
 

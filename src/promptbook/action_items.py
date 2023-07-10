@@ -50,9 +50,7 @@ _SPECS: dict[str, FieldSpec] = {
 }
 
 get_item = _ITEMS.get
-list_items = _ITEMS.child_lister(
-    get_production, "production_id", "due_on", status_choices=STATUSES
-)
+list_items = _ITEMS.child_lister(get_production, "production_id", "due_on", status_choices=STATUSES)
 update_item = _ITEMS.updater(_SPECS)
 
 
@@ -71,9 +69,7 @@ def create_item(
     if rehearsal_id is not None:
         rehearsal = get_rehearsal(conn, rehearsal_id)
         if rehearsal.production_id != production_id:
-            raise conflict(
-                "rehearsal_wrong_production", "rehearsal belongs to another production"
-            )
+            raise conflict("rehearsal_wrong_production", "rehearsal belongs to another production")
     if owner_id is not None:
         get_person(conn, owner_id)
     cleaned = clean_fields(values, _SPECS, partial=False)
@@ -92,9 +88,7 @@ def create_item(
     return _ITEMS.create(conn, row, actor, now)
 
 
-def _completion_guard(
-    _conn: Conn, _item: ActionItem, status: str, extra: dict[str, Any]
-) -> None:
+def _completion_guard(_conn: Conn, _item: ActionItem, status: str, extra: dict[str, Any]) -> None:
     completed = extra.pop("completed_on", None)
     if status == "done":
         if not completed:
@@ -105,7 +99,11 @@ def _completion_guard(
 
 
 set_item_status = status_setter(
-    "action_items", "action_item", get_item, STATUSES, TRANSITIONS,
+    "action_items",
+    "action_item",
+    get_item,
+    STATUSES,
+    TRANSITIONS,
     guard=_completion_guard,
 )
 

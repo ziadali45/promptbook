@@ -22,8 +22,15 @@ MILESTONE_TRANSITIONS = {
     "dropped": ("pending",),
 }
 READINESS_AREAS = (
-    "casting", "rehearsal", "set", "costume", "props",
-    "technical", "marketing", "box_office", "safety",
+    "casting",
+    "rehearsal",
+    "set",
+    "costume",
+    "props",
+    "technical",
+    "marketing",
+    "box_office",
+    "safety",
 )
 READINESS_STATUSES = ("pending", "ready", "blocked", "waived")
 READINESS_TRANSITIONS = {
@@ -85,9 +92,7 @@ def create_milestone(
     return _MILESTONES.create(conn, row, actor, now)
 
 
-def _reached_guard(
-    _conn: Conn, _milestone: Milestone, status: str, extra: dict[str, Any]
-) -> None:
+def _reached_guard(_conn: Conn, _milestone: Milestone, status: str, extra: dict[str, Any]) -> None:
     completed = extra.pop("completed_on", None)
     if status == "reached":
         if not completed:
@@ -96,8 +101,12 @@ def _reached_guard(
 
 
 set_milestone_status = status_setter(
-    "milestones", "milestone", get_milestone,
-    MILESTONE_STATUSES, MILESTONE_TRANSITIONS, guard=_reached_guard,
+    "milestones",
+    "milestone",
+    get_milestone,
+    MILESTONE_STATUSES,
+    MILESTONE_TRANSITIONS,
+    guard=_reached_guard,
 )
 
 
@@ -136,9 +145,7 @@ create_readiness = _READINESS.child_creator(
 )
 
 
-def _checked_guard(
-    _conn: Conn, _item: ReadinessItem, status: str, extra: dict[str, Any]
-) -> None:
+def _checked_guard(_conn: Conn, _item: ReadinessItem, status: str, extra: dict[str, Any]) -> None:
     checked_by = extra.pop("checked_by", None)
     checked_on = extra.pop("checked_on", None)
     if status in ("ready", "waived"):
@@ -154,8 +161,12 @@ def _checked_guard(
 
 
 set_readiness_status = status_setter(
-    "readiness_items", "readiness_item", get_readiness,
-    READINESS_STATUSES, READINESS_TRANSITIONS, guard=_checked_guard,
+    "readiness_items",
+    "readiness_item",
+    get_readiness,
+    READINESS_STATUSES,
+    READINESS_TRANSITIONS,
+    guard=_checked_guard,
 )
 
 

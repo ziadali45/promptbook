@@ -47,9 +47,7 @@ _TRAVEL_SPECS: dict[str, FieldSpec] = {
 }
 
 get_leg = _TRAVEL.get
-list_legs = _TRAVEL.child_lister(
-    get_tour, "tour_id", "departs_on", status_choices=TRAVEL_STATUSES
-)
+list_legs = _TRAVEL.child_lister(get_tour, "tour_id", "departs_on", status_choices=TRAVEL_STATUSES)
 update_leg = _TRAVEL.updater(_TRAVEL_SPECS)
 set_leg_status = status_setter(
     "travel_legs", "travel_leg", get_leg, TRAVEL_STATUSES, TRAVEL_TRANSITIONS
@@ -103,8 +101,11 @@ list_lodging = _LODGING.child_lister(
 )
 update_lodging = _LODGING.updater(_LODGING_SPECS)
 set_lodging_status = status_setter(
-    "accommodation", "accommodation", get_lodging,
-    LODGING_STATUSES, LODGING_TRANSITIONS,
+    "accommodation",
+    "accommodation",
+    get_lodging,
+    LODGING_STATUSES,
+    LODGING_TRANSITIONS,
 )
 create_lodging = _LODGING.child_creator(
     get_stop,
@@ -150,8 +151,11 @@ list_per_diems = _PER_DIEMS.child_lister(
 )
 update_per_diem = _PER_DIEMS.updater(_PER_DIEM_SPECS)
 set_per_diem_status = status_setter(
-    "per_diems", "per_diem", get_per_diem,
-    PER_DIEM_STATUSES, PER_DIEM_TRANSITIONS,
+    "per_diems",
+    "per_diem",
+    get_per_diem,
+    PER_DIEM_STATUSES,
+    PER_DIEM_TRANSITIONS,
 )
 create_per_diem = _PER_DIEMS.child_creator(
     get_tour,
@@ -210,4 +214,3 @@ create_freight = _FREIGHT.child_creator(
     "description",
     extra={"status": "booked"},
 )
-

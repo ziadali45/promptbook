@@ -141,9 +141,7 @@ class Family(Generic[T]):
                 references[field] = value
             parsed = {
                 field: (
-                    parse_date(field, values.pop(field)).isoformat()
-                    if values.get(field)
-                    else None
+                    parse_date(field, values.pop(field)).isoformat() if values.get(field) else None
                 )
                 for field in dates
             }
