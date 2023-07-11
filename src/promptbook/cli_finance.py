@@ -342,3 +342,20 @@ GRANT_LEAVES: tuple[Leaf, ...] = (
     update_leaf("update", "a grant", _GRANT, grants.update_grant),
     status_leaf("grant", grants.STATUSES, grants.set_grant_status),
 )
+
+GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "receive",
+        "receive a grant tranche",
+        record_handler(
+            lambda a, c: actor_call(grants.receive_grant, c, a.id, amount_cents=int(a.amount_cents))
+        ),
+        args_with((("amount_cents", "int", None),), ID, required=("id", "amount_cents")),
+    ),
+    plain_report_leaf(
+        "summary",
+        "funding summary",
+        grants.funding_summary,
+        ("restricted", "grants", "awarded_cents", "received_cents", "outstanding_cents"),
+    ),
+)
