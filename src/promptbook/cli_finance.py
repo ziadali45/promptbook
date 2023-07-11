@@ -348,9 +348,9 @@ GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
         "receive",
         "receive a grant tranche",
         record_handler(
-            lambda a, c: actor_call(grants.receive_grant, c, a.id, amount_cents=int(a.amount_cents))
+            lambda a, c: actor_call(grants.receive_grant, c, a.id, amount_cents=a.amount_cents)
         ),
-        args_with((("amount_cents", "int", None),), ID, required=("id", "amount_cents")),
+        args_with((("amount_cents", "text", None),), ID, required=("id", "amount_cents")),
     ),
     plain_report_leaf(
         "summary",

@@ -102,10 +102,12 @@ def receive_grant(
     grant_id: int,
     *,
     actor: str,
-    amount_cents: int,
     now: Stamp = None,
+    **values: Any,
 ) -> Grant:
     """Record a received tranche against an awarded grant."""
+    cleaned = clean_fields(values, {"amount_cents": _MONEY}, partial=False)
+    amount_cents = cleaned.get("amount_cents") or 0
     if amount_cents <= 0:
         raise conflict("grant_amount_required", "a tranche needs an amount")
     with mutation(conn, actor, now) as (_actor, stamp):
