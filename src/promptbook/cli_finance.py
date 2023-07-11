@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import accounts, invoices, journals
+from promptbook import accounts, grants, invoices, journals
 from promptbook.cli_core import (
     actor_call,
     list_result,
@@ -295,4 +295,50 @@ PAYMENT_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
     show_leaf("show", "payment", invoices.get_payment),
+)
+
+_GRANT: tuple[ArgSpec, ...] = (
+    CODE,
+    ("funder", "text", None),
+    ("amount_cents", "text", None),
+    ("purpose", "text", None),
+    NOTES,
+)
+
+GRANT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a grant",
+        record_handler(
+            lambda a, c: actor_call(
+                grants.create_grant,
+                c,
+                production_id=a.production_id,
+                restricted=a.restricted == "yes",
+                applied_on=a.applied_on,
+                **spec_values(a, _GRANT),
+            )
+        ),
+        args_with(
+            _GRANT,
+            ("production_id", "int", None),
+            ("restricted", "choice", ("yes", "no")),
+            ("applied_on", "text", None),
+            required=("code", "funder"),
+        ),
+    ),
+    (
+        "list",
+        "list grants",
+        page_handler(
+            lambda a, c, limit, offset: grants.list_grants(
+                _conn(c), status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "code", "funder", "amount_cents", "received_cents", "status"),
+        ),
+        list_args((("status", "choice", grants.STATUSES),)),
+    ),
+    show_leaf("show", "grant", grants.get_grant),
+    update_leaf("update", "a grant", _GRANT, grants.update_grant),
+    status_leaf("grant", grants.STATUSES, grants.set_grant_status),
 )
