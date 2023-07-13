@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 from promptbook import accounts, grants, invoices, journals
 from promptbook.cli_core import (
     actor_call,
@@ -194,18 +197,21 @@ INVOICE_LEAVES: tuple[Leaf, ...] = (
     show_leaf("show", "invoice", invoices.get_invoice),
 )
 
+
+def _aged_leaf(help_text: str, report: Callable[..., Any], head: tuple[str, str]) -> Leaf:
+    fields = (*head, "due_on", "outstanding_cents", "days_overdue")
+    return (
+        "aged",
+        help_text,
+        lambda a, c: list_result(report(_conn(c), as_of=a.as_of), fields),
+        args_with((("as_of", "text", None),), required=("as_of",)),
+    )
+
+
 INVOICE_REPORT_LEAVES: tuple[Leaf, ...] = (
     update_leaf("update", "an invoice", _INVOICE, invoices.update_invoice),
     status_leaf("invoice", invoices.INVOICE_STATUSES, invoices.set_invoice_status),
-    (
-        "aged",
-        "aged debtors",
-        lambda a, c: list_result(
-            invoices.aged_debtors(_conn(c), as_of=a.as_of),
-            ("code", "customer", "due_on", "outstanding_cents", "days_overdue"),
-        ),
-        args_with((("as_of", "text", None),), required=("as_of",)),
-    ),
+    _aged_leaf("aged debtors", invoices.aged_debtors, ("code", "customer")),
 )
 
 _BILL: tuple[ArgSpec, ...] = (
@@ -254,15 +260,7 @@ BILL_LEAVES: tuple[Leaf, ...] = (
 )
 
 BILL_REPORT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "aged",
-        "aged creditors",
-        lambda a, c: list_result(
-            invoices.aged_creditors(_conn(c), as_of=a.as_of),
-            ("supplier", "category", "due_on", "outstanding_cents", "days_overdue"),
-        ),
-        args_with((("as_of", "text", None),), required=("as_of",)),
-    ),
+    _aged_leaf("aged creditors", invoices.aged_creditors, ("supplier", "category")),
 )
 
 _PAYMENT: tuple[ArgSpec, ...] = (
