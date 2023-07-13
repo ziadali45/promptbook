@@ -79,7 +79,7 @@ def create_grant(
         "production_id": production_id,
         "received_cents": 0,
         "restricted": 1 if restricted else 0,
-        "applied_on": parse_date(applied_on).isoformat() if applied_on else None,
+        "applied_on": parse_date("applied_on", applied_on).isoformat() if applied_on else None,
         "status": "draft",
     }
     return _GRANTS.create(conn, row, actor, now, unique_field="code")
