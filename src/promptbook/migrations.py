@@ -713,6 +713,35 @@ MIGRATION_23: tuple[str, ...] = (
     "CREATE INDEX grant_idx ON grants (status, funder)",
 )
 
+MIGRATION_24: tuple[str, ...] = (
+    """
+    CREATE TABLE donors (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'individual',
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE donations (
+        id INTEGER PRIMARY KEY,
+        donor_id INTEGER NOT NULL REFERENCES donors (id),
+        production_id INTEGER REFERENCES productions (id),
+        donated_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        method TEXT NOT NULL DEFAULT 'bank_transfer',
+        campaign TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX donation_idx ON donations (donor_id, donated_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -737,4 +766,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (21, "invoices bills", MIGRATION_21),
     (22, "payments", MIGRATION_22),
     (23, "grants", MIGRATION_23),
+    (24, "donors donations", MIGRATION_24),
 )
