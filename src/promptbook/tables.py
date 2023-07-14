@@ -169,5 +169,11 @@ TABLES: dict[str, tuple[str, ...]] = {
                "amount_cents", "received_cents", "restricted",
                "purpose", "applied_on", "decision_on",
                "status", "notes", "created_at", "updated_at"),
+    "donors": ("id", "name", "email", "kind", "active",
+               "notes", "created_at", "updated_at"),
+    "donations": ("id", "donor_id", "production_id",
+                  "donated_on", "amount_cents", "method",
+                  "campaign", "status", "notes",
+                  "created_at", "updated_at"),
 }
 # fmt: on
