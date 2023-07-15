@@ -17,8 +17,8 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.roles import get_role
-from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.transitions import apply_status, check_transition
+from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 STATUSES = ("offered", "accepted", "declined", "withdrawn")
@@ -118,31 +118,16 @@ def _check_acceptable(conn: Conn, casting: Casting) -> None:
             )
 
 
-def set_casting_status(
-    conn: Conn,
-    casting_id: int,
-    *,
-    actor: str,
-    status: str,
-    now: Stamp = None,
-) -> Casting:
-    # Acceptance checks run inside the write transaction so
+def _acceptance_guard(conn: Conn, casting: Casting, status: str, _extra: dict[str, Any]) -> None:
+    # Runs inside the setter's write transaction so
     # concurrent acceptances cannot both pass.
-    with mutation(conn, actor, now):
-        casting = get_casting(conn, casting_id)
-        check_transition("casting", casting.status, status, STATUSES, _TRANSITIONS)
-        if status == "accepted":
-            _check_acceptable(conn, casting)
-        apply_status(
-            conn,
-            "castings",
-            "casting",
-            casting_id,
-            status,
-            actor=actor,
-            now=now,
-        )
-    return get_casting(conn, casting_id)
+    if status == "accepted":
+        _check_acceptable(conn, casting)
+
+
+set_casting_status = status_setter(
+    "castings", "casting", get_casting, STATUSES, _TRANSITIONS, guard=_acceptance_guard
+)
 
 
 def update_casting(

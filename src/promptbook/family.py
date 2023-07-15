@@ -20,6 +20,7 @@ from promptbook.record import (
     update_record,
 )
 from promptbook.store import Conn, Stamp, audit_event, mutation, update_row
+from promptbook.timeutil import parse_date
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 T = TypeVar("T", bound=TimestampedRecord)
@@ -103,6 +104,61 @@ class Family(Generic[T]):
                 if cleaned.get(field) is None:
                     cleaned[field] = value
             row = {**cleaned, "active": 1} if active else cleaned
+            return self.create(conn, row, actor, now, **options)
+
+        return create
+
+    def child_creator(
+        self,
+        parent_get: Any,
+        foreign_key: str,
+        specs: dict[str, FieldSpec],
+        *required: str,
+        defaults: dict[str, Any] | None = None,
+        extra: dict[str, Any] | None = None,
+        dates: tuple[str, ...] = (),
+        required_dates: tuple[str, ...] = (),
+        refs: tuple[tuple[str, Any], ...] = (),
+        required_refs: tuple[str, ...] = (),
+        **options: Any,
+    ) -> Any:
+        """The create-child-of-a-parent function families repeat.
+
+        Date fields arrive as keyword values beside the spec
+        fields and are parsed here, so a family declares its
+        dates once instead of re-parsing them per creator.
+        """
+
+        def create(
+            conn: Conn, parent_id: int, *, actor: str, now: Stamp = None, **values: Any
+        ) -> T:
+            parent_get(conn, parent_id)
+            references: dict[str, Any] = {}
+            for field, getter in refs:
+                value = values.pop(field, None)
+                if value is not None:
+                    getter(conn, value)
+                references[field] = value
+            parsed = {
+                field: (
+                    parse_date(field, values.pop(field)).isoformat() if values.get(field) else None
+                )
+                for field in dates
+            }
+            cleaned = clean_fields(values, specs, partial=False)
+            require_present(cleaned, self.entity, *required)
+            require_present(parsed, self.entity, *required_dates)
+            require_present(references, self.entity, *required_refs)
+            for field, value in (defaults or {}).items():
+                if cleaned.get(field) is None:
+                    cleaned[field] = value
+            row = {
+                **cleaned,
+                foreign_key: parent_id,
+                **references,
+                **parsed,
+                **(extra or {}),
+            }
             return self.create(conn, row, actor, now, **options)
 
         return create

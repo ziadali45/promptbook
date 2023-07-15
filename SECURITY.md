@@ -38,6 +38,26 @@ only and is disabled when it is unset. Never commit a
 real `.env` file; `.env.example` documents the variables
 without values.
 
+## Abuse cases
+
+- **Release supply chain:** the release workflow runs only
+  on version tags, re-runs the test suite, verifies the tag
+  matches the package version, and publishes through OIDC
+  trusted publishing, so no long-lived registry token
+  exists to steal. All third-party actions are pinned by
+  commit SHA; a moved tag cannot change what runs.
+- **Database file theft:** the file is owner-only, but
+  anyone with the operator's account can read it. There is
+  no encryption at rest; protect the machine account and
+  encrypt backups before they leave it.
+- **Malicious import data:** imported rows are untrusted
+  input. Values are bound as parameters, identifiers come
+  from the allowlist, and domain guards refuse out-of-range
+  money, dates, and status transitions.
+- **Audit forgery:** the actor string is caller-asserted,
+  so a local user can forge attribution. The audit log is
+  evidence of claims, not of identity.
+
 ## Reporting
 
 Report suspected vulnerabilities privately to the

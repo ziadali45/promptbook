@@ -6,26 +6,115 @@ import argparse
 from typing import Any
 
 from promptbook import __version__
+from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_finance import (
+    ACCOUNT_LEAVES,
+    BILL_LEAVES,
+    BILL_REPORT_LEAVES,
+    ENTRY_LEAVES,
+    ENTRY_REPORT_LEAVES,
+    GRANT_LEAVES,
+    GRANT_REPORT_LEAVES,
+    INVOICE_LEAVES,
+    INVOICE_REPORT_LEAVES,
+    LINE_LEAVES,
+    PAYMENT_LEAVES,
+)
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
     PROP_LEAVES,
     PROP_REPORT_LEAVES,
 )
+from promptbook.cli_people import (
+    AVAILABILITY_LEAVES,
+    CONTACT_LEAVES,
+    CONTRACT_LEAVES,
+    SKILL_LEAVES,
+    TRAINING_LEAVES,
+)
+from promptbook.cli_planning import (
+    ASSIGNMENT_LEAVES,
+    BUDGET_LEAVES,
+    DECISION_LEAVES,
+    MILESTONE_LEAVES,
+    READINESS_LEAVES,
+    RIGHTS_LEAVES,
+    RISK_LEAVES,
+)
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
+from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
+from promptbook.cli_specs import Leaf
 from promptbook.cli_ticketing import (
     PERFORMANCE_LEAVES,
     PERFORMANCE_REPORT_LEAVES,
     TICKET_LEAVES,
     TICKET_REPORT_LEAVES,
 )
+from promptbook.cli_tours import (
+    FREIGHT_LEAVES,
+    LEG_LEAVES,
+    LODGING_LEAVES,
+    PER_DIEM_LEAVES,
+    STOP_LEAVES,
+    TOUR_LEAVES,
+)
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
+
+# One row per command group: name, help, leaves. The
+# subcommand dest is always ``<name>_command``.
+_GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
+    ("productions", "production management", PRODUCTION_LEAVES),
+    ("people", "people register", PEOPLE_LEAVES),
+    ("rehearsals", "rehearsal scheduling", REHEARSAL_LEAVES),
+    ("roles", "role register", ROLE_LEAVES),
+    ("calls", "rehearsal calls", CALL_LEAVES + CALL_REPORT_LEAVES),
+    ("scenes", "scene breakdown", SCENE_LEAVES),
+    ("actions", "action items", ITEM_LEAVES + ITEM_REPORT_LEAVES),
+    ("castings", "casting assignments", CASTING_LEAVES + CASTING_REPORT_LEAVES),
+    ("venues", "venue register", VENUE_LEAVES),
+    ("bookings", "venue bookings", BOOKING_LEAVES + BOOKING_REPORT_LEAVES),
+    ("props", "prop register", PROP_LEAVES + PROP_REPORT_LEAVES),
+    ("costumes", "costume register", COSTUME_LEAVES),
+    ("fittings", "costume fittings", FITTING_LEAVES),
+    (
+        "performances",
+        "performance scheduling",
+        PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
+    ),
+    ("tickets", "ticketing and box office", TICKET_LEAVES + TICKET_REPORT_LEAVES),
+    ("budgets", "production budgets", BUDGET_LEAVES),
+    ("milestones", "production milestones", MILESTONE_LEAVES),
+    ("readiness", "readiness checklist", READINESS_LEAVES),
+    ("risks", "risk register", RISK_LEAVES),
+    ("decisions", "decision log", DECISION_LEAVES),
+    ("assignments", "creative assignments", ASSIGNMENT_LEAVES),
+    ("rights", "rights licences", RIGHTS_LEAVES),
+    ("availability", "people availability", AVAILABILITY_LEAVES),
+    ("skills", "person skills", SKILL_LEAVES),
+    ("contacts", "emergency contacts", CONTACT_LEAVES),
+    ("training", "training records", TRAINING_LEAVES),
+    ("contracts", "person contracts", CONTRACT_LEAVES),
+    ("tours", "tours", TOUR_LEAVES),
+    ("stops", "tour stops", STOP_LEAVES),
+    ("travel", "travel legs", LEG_LEAVES),
+    ("lodging", "tour accommodation", LODGING_LEAVES),
+    ("perdiems", "per diems", PER_DIEM_LEAVES),
+    ("freight", "tour freight", FREIGHT_LEAVES),
+    ("accounts", "chart of accounts", ACCOUNT_LEAVES),
+    ("journals", "journal entries", ENTRY_LEAVES + ENTRY_REPORT_LEAVES),
+    ("journal-lines", "journal lines", LINE_LEAVES),
+    ("invoices", "invoices", INVOICE_LEAVES + INVOICE_REPORT_LEAVES),
+    ("bills", "bills", BILL_LEAVES + BILL_REPORT_LEAVES),
+    ("payments", "payments", PAYMENT_LEAVES),
+    ("grants", "grants and funding", GRANT_LEAVES + GRANT_REPORT_LEAVES),
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -43,68 +132,8 @@ def build_parser() -> argparse.ArgumentParser:
     version_parser.set_defaults(handler=lambda a, c: {"version": __version__})
     metrics_parser = subparsers.add_parser("metrics", help="print Prometheus metrics")
     metrics_parser.set_defaults(handler=lambda a, c: {"metrics": metrics_text()})
-    register_group(
-        subparsers,
-        "productions",
-        "production management",
-        "productions_command",
-        PRODUCTION_LEAVES,
-    )
-    register_group(subparsers, "people", "people register", "people_command", PEOPLE_LEAVES)
-    register_group(
-        subparsers, "rehearsals", "rehearsal scheduling", "rehearsals_command", REHEARSAL_LEAVES
-    )
-    register_group(subparsers, "roles", "role register", "roles_command", ROLE_LEAVES)
-    register_group(
-        subparsers,
-        "castings",
-        "casting assignments",
-        "castings_command",
-        CASTING_LEAVES + CASTING_REPORT_LEAVES,
-    )
-    register_group(subparsers, "venues", "venue register", "venues_command", VENUE_LEAVES)
-    register_group(
-        subparsers,
-        "bookings",
-        "venue bookings",
-        "bookings_command",
-        BOOKING_LEAVES + BOOKING_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "props",
-        "prop register",
-        "props_command",
-        PROP_LEAVES + PROP_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "costumes",
-        "costume register",
-        "costumes_command",
-        COSTUME_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "fittings",
-        "costume fittings",
-        "fittings_command",
-        FITTING_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "performances",
-        "performance scheduling",
-        "performances_command",
-        PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
-    )
-    register_group(
-        subparsers,
-        "tickets",
-        "ticketing and box office",
-        "tickets_command",
-        TICKET_LEAVES + TICKET_REPORT_LEAVES,
-    )
+    for name, help_text, leaves in _GROUPS:
+        register_group(subparsers, name, help_text, f"{name}_command", leaves)
     return parser
 
 

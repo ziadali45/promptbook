@@ -15,7 +15,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time, parse_window
-from promptbook.transitions import apply_status, check_transition
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 from promptbook.venues import get_venue
 
@@ -112,26 +112,9 @@ def schedule_performance(
     return _PERFORMANCES.create(conn, row, actor, now)
 
 
-def set_performance_status(
-    conn: Conn,
-    performance_id: int,
-    *,
-    actor: str,
-    status: str,
-    now: Stamp = None,
-) -> Performance:
-    performance = get_performance(conn, performance_id)
-    check_transition("performance", performance.status, status, STATUSES, TRANSITIONS)
-    apply_status(
-        conn,
-        "performances",
-        "performance",
-        performance_id,
-        status,
-        actor=actor,
-        now=now,
-    )
-    return get_performance(conn, performance_id)
+set_performance_status = status_setter(
+    "performances", "performance", get_performance, STATUSES, TRANSITIONS
+)
 
 
 def performances_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
