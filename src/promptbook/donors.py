@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 KINDS = ("individual", "company", "foundation", "anonymous")
@@ -51,3 +52,40 @@ def donor_totals(conn: Conn) -> list[dict[str, object]]:
         """,
     )
     return [dict(row) for row in rows]
+
+
+DONATION_STATUSES = ("pledged", "received", "refunded", "void")
+DONATION_TRANSITIONS = {
+    "pledged": ("received", "void"),
+    "received": ("refunded",),
+    "refunded": (),
+    "void": ("pledged",),
+}
+METHODS = ("bank_transfer", "card", "cash", "cheque", "other")
+
+
+@dataclass(frozen=True)
+class Donation(TimestampedRecord):
+    donor_id: int
+    production_id: int | None
+    donated_on: str
+    amount_cents: int
+    method: str
+    campaign: str
+    status: str
+    notes: str
+
+
+_DONATIONS = Family("donations", Donation, "donation")
+_DONATION_SPECS: dict[str, FieldSpec] = {
+    "amount_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "method": ("choice", METHODS),
+    "campaign": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+
+get_donation = _DONATIONS.get
+update_donation = _DONATIONS.updater(_DONATION_SPECS)
+set_donation_status = status_setter(
+    "donations", "donation", get_donation, DONATION_STATUSES, DONATION_TRANSITIONS
+)
