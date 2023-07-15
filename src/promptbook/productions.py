@@ -16,7 +16,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_window
-from promptbook.transitions import apply_status, check_transition
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
@@ -80,18 +80,8 @@ def create_production(conn: Conn, *, actor: str,
 
 
 # fmt: off
-def set_production_status(conn: Conn, production_id: int, *,
-                          actor: str, status: str,
-                          now: Stamp = None) -> Production:
-    production = get_production(conn, production_id)
-    check_transition(
-        "production", production.status, status, STATUSES, _TRANSITIONS
-    )
-    apply_status(
-        conn, "productions", "production", production_id, status,
-        actor=actor, now=now,
-    )
-    return get_production(conn, production_id)
+set_production_status = status_setter(
+    "productions", "production", get_production, STATUSES, _TRANSITIONS)
 
 
 def opening_between(conn: Conn, *, since: str,

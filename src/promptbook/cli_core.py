@@ -97,6 +97,15 @@ def active_leaf(name: str, entity: str, setter: Any) -> Leaf:
     )
 
 
+def status_leaf(entity: str, statuses: tuple[str, ...], setter: Any) -> Leaf:
+    return (
+        "status",
+        f"set {entity} status",
+        record_handler(lambda a, c: actor_call(setter, c, a.id, status=a.status)),
+        args_with((("status", "choice", statuses),), ID, required=("id", "status")),
+    )
+
+
 def update_leaf(name: str, entity: str, specs: tuple[ArgSpec, ...], updater: Any) -> Leaf:
     def handle(args: argparse.Namespace, conn: Conn | None) -> Any:
         values = {

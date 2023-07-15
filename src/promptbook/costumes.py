@@ -14,7 +14,7 @@ from promptbook.reporting import grouped_count
 from promptbook.roles import get_role
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
-from promptbook.transitions import apply_status, check_transition
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 CLEANING_STATES = ("clean", "needs_cleaning", "at_cleaners")
@@ -145,32 +145,13 @@ def schedule_fitting(
     return _FITTINGS.create(conn, row, actor, now)
 
 
-def set_fitting_status(
-    conn: Conn,
-    fitting_id: int,
-    *,
-    actor: str,
-    status: str,
-    now: Stamp = None,
-) -> CostumeFitting:
-    fitting = get_fitting(conn, fitting_id)
-    check_transition(
-        "costume_fitting",
-        fitting.status,
-        status,
-        FITTING_STATUSES,
-        FITTING_TRANSITIONS,
-    )
-    apply_status(
-        conn,
-        "costume_fittings",
-        "costume_fitting",
-        fitting_id,
-        status,
-        actor=actor,
-        now=now,
-    )
-    return get_fitting(conn, fitting_id)
+set_fitting_status = status_setter(
+    "costume_fittings",
+    "costume_fitting",
+    get_fitting,
+    FITTING_STATUSES,
+    FITTING_TRANSITIONS,
+)
 
 
 def costume_plot(conn: Conn, production_id: int) -> list[dict[str, Any]]:

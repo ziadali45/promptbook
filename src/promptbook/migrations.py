@@ -243,10 +243,528 @@ MIGRATION_5 = (
     "CREATE INDEX ticket_sale_idx ON ticket_sales (performance_id, status)",
 )
 
+MIGRATION_6 = (
+    """
+    CREATE TABLE rehearsal_calls (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        role_id INTEGER REFERENCES roles (id),
+        call_time TEXT,
+        status TEXT NOT NULL DEFAULT 'called',
+        arrived_at TEXT,
+        absence_reason TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        UNIQUE (rehearsal_id, person_id)
+    )
+    """,
+    "CREATE INDEX call_rehearsal_idx ON rehearsal_calls (rehearsal_id, status)",
+    "CREATE INDEX call_person_idx ON rehearsal_calls (person_id, status)",
+)
+
+MIGRATION_7 = (
+    """
+    CREATE TABLE scenes (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        act_number INTEGER NOT NULL DEFAULT 1,
+        scene_number INTEGER NOT NULL DEFAULT 1,
+        title TEXT NOT NULL DEFAULT '',
+        location TEXT NOT NULL DEFAULT '',
+        estimated_minutes INTEGER,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        UNIQUE (production_id, act_number, scene_number)
+    )
+    """,
+    "CREATE INDEX scene_idx ON scenes (production_id, act_number, scene_number)",
+)
+
+MIGRATION_8 = (
+    """
+    CREATE TABLE action_items (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        rehearsal_id INTEGER REFERENCES rehearsals (id),
+        owner_id INTEGER REFERENCES people (id),
+        title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        priority TEXT NOT NULL DEFAULT 'normal',
+        status TEXT NOT NULL DEFAULT 'open',
+        due_on TEXT, completed_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX action_idx ON action_items (production_id, status, due_on)",
+    "CREATE INDEX action_owner_idx ON action_items (owner_id, status)",
+)
+
+MIGRATION_9 = (
+    """
+    CREATE TABLE budget_lines (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        category TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        planned_cents INTEGER NOT NULL DEFAULT 0,
+        committed_cents INTEGER NOT NULL DEFAULT 0,
+        actual_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft',
+        approved_by TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX budget_idx ON budget_lines (production_id, category)",
+)
+
+MIGRATION_10 = (
+    """
+    CREATE TABLE milestones (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        name TEXT NOT NULL,
+        due_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        completed_on TEXT,
+        owner_id INTEGER REFERENCES people (id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE readiness_items (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        area TEXT NOT NULL,
+        item TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        checked_by TEXT NOT NULL DEFAULT '',
+        checked_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX milestone_idx ON milestones (production_id, due_on)",
+    "CREATE INDEX readiness_idx ON readiness_items (production_id, area)",
+)
+
+MIGRATION_11 = (
+    """
+    CREATE TABLE risks (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        title TEXT NOT NULL,
+        likelihood INTEGER NOT NULL DEFAULT 3,
+        impact INTEGER NOT NULL DEFAULT 3,
+        status TEXT NOT NULL DEFAULT 'open',
+        mitigation TEXT NOT NULL DEFAULT '',
+        owner_id INTEGER REFERENCES people (id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE decisions (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        decided_on TEXT NOT NULL,
+        decision TEXT NOT NULL,
+        decided_by TEXT NOT NULL,
+        rationale TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX risk_idx ON risks (production_id, status)",
+    "CREATE INDEX decision_idx ON decisions (production_id, decided_on)",
+)
+
+MIGRATION_12 = (
+    """
+    CREATE TABLE production_assignments (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        responsibility TEXT NOT NULL,
+        fee_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'engaged',
+        starts_on TEXT, ends_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE rights_licences (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        rights_holder TEXT NOT NULL,
+        territory TEXT NOT NULL DEFAULT '',
+        starts_on TEXT, ends_on TEXT,
+        royalty_bp INTEGER NOT NULL DEFAULT 0,
+        advance_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'negotiating',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX assignment_idx ON production_assignments (production_id, status)",
+    "CREATE INDEX rights_idx ON rights_licences (production_id, status)",
+)
+
+MIGRATION_13 = (
+    """
+    CREATE TABLE availability (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        kind TEXT NOT NULL DEFAULT 'unavailable',
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE person_skills (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        skill TEXT NOT NULL,
+        level TEXT NOT NULL DEFAULT 'competent',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        UNIQUE (person_id, skill)
+    )
+    """,
+    "CREATE INDEX availability_idx ON availability (person_id, starts_on)",
+    "CREATE INDEX skill_idx ON person_skills (skill, level)",
+)
+
+MIGRATION_14 = (
+    """
+    CREATE TABLE emergency_contacts (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        name TEXT NOT NULL,
+        relationship TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL,
+        is_primary INTEGER NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE training_records (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        course TEXT NOT NULL,
+        provider TEXT NOT NULL DEFAULT '',
+        completed_on TEXT NOT NULL,
+        expires_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX emergency_idx ON emergency_contacts (person_id, is_primary)",
+    "CREATE INDEX training_idx ON training_records (person_id, expires_on)",
+)
+
+MIGRATION_15 = (
+    """
+    CREATE TABLE contracts (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER REFERENCES productions (id),
+        kind TEXT NOT NULL DEFAULT 'session',
+        starts_on TEXT, ends_on TEXT,
+        fee_cents INTEGER,
+        payment_terms TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX contract_idx ON contracts (person_id, status)",
+    "CREATE INDEX contract_prod_idx ON contracts (production_id, status)",
+)
+
+MIGRATION_16 = (
+    """
+    CREATE TABLE tours (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        starts_on TEXT, ends_on TEXT,
+        status TEXT NOT NULL DEFAULT 'planning',
+        notes TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE tour_stops (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        venue_id INTEGER REFERENCES venues (id),
+        city TEXT NOT NULL DEFAULT '',
+        arrives_on TEXT NOT NULL, departs_on TEXT NOT NULL,
+        guarantee_cents INTEGER,
+        split_bp INTEGER NOT NULL DEFAULT 0,
+        box_office_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX tour_idx ON tours (production_id, status)",
+    "CREATE INDEX stop_idx ON tour_stops (tour_id, arrives_on)",
+)
+
+MIGRATION_17 = (
+    """
+    CREATE TABLE travel_legs (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        from_place TEXT NOT NULL, to_place TEXT NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'coach',
+        departs_on TEXT NOT NULL, departs_at TEXT,
+        arrives_on TEXT, arrives_at TEXT,
+        passengers INTEGER NOT NULL DEFAULT 1,
+        cost_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE accommodation (
+        id INTEGER PRIMARY KEY,
+        tour_stop_id INTEGER NOT NULL
+            REFERENCES tour_stops (id),
+        property TEXT NOT NULL,
+        rooms INTEGER NOT NULL DEFAULT 1,
+        checkin_on TEXT NOT NULL, checkout_on TEXT NOT NULL,
+        rate_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'reserved',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX travel_idx ON travel_legs (tour_id, departs_on)",
+    "CREATE INDEX lodging_idx ON accommodation (tour_stop_id, checkin_on)",
+)
+
+MIGRATION_18 = (
+    """
+    CREATE TABLE per_diems (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        rate_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'accrued',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE freight (
+        id INTEGER PRIMARY KEY,
+        tour_id INTEGER NOT NULL REFERENCES tours (id),
+        description TEXT NOT NULL,
+        carrier TEXT NOT NULL DEFAULT '',
+        weight_kg INTEGER,
+        cost_cents INTEGER,
+        status TEXT NOT NULL DEFAULT 'booked',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX per_diem_idx ON per_diems (tour_id, person_id)",
+    "CREATE INDEX freight_idx ON freight (tour_id, status)",
+)
+
+MIGRATION_19 = (
+    """
+    CREATE TABLE accounts (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'expense',
+        notes TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX account_idx ON accounts (kind, code)",
+)
+
+MIGRATION_20 = (
+    """
+    CREATE TABLE journal_entries (
+        id INTEGER PRIMARY KEY,
+        entry_on TEXT NOT NULL,
+        memo TEXT NOT NULL DEFAULT '',
+        production_id INTEGER REFERENCES productions (id),
+        status TEXT NOT NULL DEFAULT 'draft',
+        reversal_of INTEGER REFERENCES journal_entries (id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE journal_lines (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER NOT NULL
+            REFERENCES journal_entries (id),
+        account_id INTEGER NOT NULL REFERENCES accounts (id),
+        debit_cents INTEGER NOT NULL DEFAULT 0,
+        credit_cents INTEGER NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX journal_idx ON journal_entries (entry_on, status)",
+    "CREATE INDEX journal_line_idx ON journal_lines (entry_id, account_id)",
+)
+
+MIGRATION_21 = (
+    """
+    CREATE TABLE invoices (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        customer TEXT NOT NULL,
+        production_id INTEGER REFERENCES productions (id),
+        issued_on TEXT NOT NULL, due_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE bills (
+        id INTEGER PRIMARY KEY,
+        supplier TEXT NOT NULL,
+        production_id INTEGER REFERENCES productions (id),
+        category TEXT NOT NULL DEFAULT 'other',
+        received_on TEXT NOT NULL, due_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX invoice_idx ON invoices (status, due_on)",
+    "CREATE INDEX bill_idx ON bills (status, due_on)",
+)
+
+MIGRATION_22 = (
+    """
+    CREATE TABLE payments (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        invoice_id INTEGER REFERENCES invoices (id),
+        bill_id INTEGER REFERENCES bills (id),
+        paid_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        method TEXT NOT NULL DEFAULT 'bank_transfer',
+        reference TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX payment_idx ON payments (kind, paid_on)",
+)
+
+MIGRATION_23: tuple[str, ...] = (
+    """
+    CREATE TABLE grants (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        funder TEXT NOT NULL,
+        production_id INTEGER REFERENCES productions (id),
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        received_cents INTEGER NOT NULL DEFAULT 0,
+        restricted INTEGER NOT NULL DEFAULT 0,
+        purpose TEXT NOT NULL DEFAULT '',
+        applied_on TEXT,
+        decision_on TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX grant_idx ON grants (status, funder)",
+)
+
+MIGRATION_24: tuple[str, ...] = (
+    """
+    CREATE TABLE donors (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'individual',
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE donations (
+        id INTEGER PRIMARY KEY,
+        donor_id INTEGER NOT NULL REFERENCES donors (id),
+        production_id INTEGER REFERENCES productions (id),
+        donated_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        method TEXT NOT NULL DEFAULT 'bank_transfer',
+        campaign TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX donation_idx ON donations (donor_id, donated_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
     (3, "venues bookings blackouts", MIGRATION_3),
     (4, "props costumes fittings", MIGRATION_4),
     (5, "performances ticketing sales", MIGRATION_5),
+    (6, "rehearsal calls", MIGRATION_6),
+    (7, "scenes", MIGRATION_7),
+    (8, "action items", MIGRATION_8),
+    (9, "budget lines", MIGRATION_9),
+    (10, "milestones readiness", MIGRATION_10),
+    (11, "risks decisions", MIGRATION_11),
+    (12, "assignments rights", MIGRATION_12),
+    (13, "availability skills", MIGRATION_13),
+    (14, "emergency training", MIGRATION_14),
+    (15, "contracts", MIGRATION_15),
+    (16, "tours stops", MIGRATION_16),
+    (17, "travel lodging", MIGRATION_17),
+    (18, "per diems freight", MIGRATION_18),
+    (19, "accounts", MIGRATION_19),
+    (20, "journals", MIGRATION_20),
+    (21, "invoices bills", MIGRATION_21),
+    (22, "payments", MIGRATION_22),
+    (23, "grants", MIGRATION_23),
+    (24, "donors donations", MIGRATION_24),
 )

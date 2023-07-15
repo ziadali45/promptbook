@@ -6,6 +6,32 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Rehearsal depth: calls with attendance and double-booking
+  guards, scenes with running-order breakdown, action items
+  with overdue reporting.
+- Production depth: budget lines with variance, milestones,
+  readiness sign-off, risks, decision log, creative
+  assignments, rights licences with royalty-due reporting.
+- People depth: availability windows, skills, emergency
+  contacts, training expiry, contracts.
+- Touring: tours and stops with settlement, travel legs,
+  accommodation, per diems, freight, tour costs report.
+- Finance foundations: chart of accounts, balanced journals
+  with reversal and trial balance, invoices, bills,
+  payments, aged debtors and creditors, grants with
+  restricted funding, donors.
+- Guides for rehearsals, production depth, people depth,
+  touring, and finance.
+
+### Changed
+
+- Shared seams for status setters, child-family creation,
+  and CLI leaf registration; command groups are table-driven.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added
