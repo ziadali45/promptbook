@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from promptbook import accounts, grants, invoices, journals
+from promptbook import accounts, donors, grants, invoices, journals
 from promptbook.cli_core import (
     actor_call,
     list_result,
@@ -355,5 +355,43 @@ GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
         "funding summary",
         grants.funding_summary,
         ("restricted", "grants", "awarded_cents", "received_cents", "outstanding_cents"),
+    ),
+)
+
+_DONOR: tuple[ArgSpec, ...] = (
+    NAME,
+    ("email", "text", None),
+    ("kind", "choice", donors.KINDS),
+    NOTES,
+)
+
+DONOR_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="donor",
+    specs=_DONOR,
+    add_handler=record_handler(
+        lambda a, c: actor_call(donors.create_donor, c, **spec_values(a, _DONOR))
+    ),
+    add_configure=args_with(_DONOR, required=("name",)),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: donors.list_donors(
+            _conn(c),
+            active=flag_value(a.active),
+            kind=a.kind,
+            limit=limit,
+            offset=offset,
+        ),
+        ("id", "name", "email", "kind", "active"),
+    ),
+    list_configure=active_choice_args("kind", donors.KINDS),
+    getter=donors.get_donor,
+    updater=donors.update_donor,
+    set_active=donors.set_donor_active,
+    extra=(
+        plain_report_leaf(
+            "totals",
+            "donor totals",
+            donors.donor_totals,
+            ("donor_id", "donor_name", "donations", "total_cents"),
+        ),
     ),
 )
