@@ -134,3 +134,19 @@ def list_donations(
     if status is not None and status not in DONATION_STATUSES:
         raise validation("status_invalid", f"status must be one of {DONATION_STATUSES}")
     return _DONATIONS.page(conn, "donated_on", limit, offset, equals={"status": status})
+
+
+def campaign_totals(conn: Conn) -> list[dict[str, object]]:
+    """Received totals per campaign, largest first."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT campaign, COUNT(*) AS donations,
+               SUM(amount_cents) AS total_cents
+        FROM donations
+        WHERE status = 'received'
+        GROUP BY campaign
+        ORDER BY total_cents DESC, campaign
+        """,
+    )
+    return [dict(row) for row in rows]
