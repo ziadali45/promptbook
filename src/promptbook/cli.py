@@ -14,6 +14,8 @@ from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
     BILL_REPORT_LEAVES,
+    DONATION_LEAVES,
+    DONOR_LEAVES,
     ENTRY_LEAVES,
     ENTRY_REPORT_LEAVES,
     GRANT_LEAVES,
@@ -114,6 +116,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("bills", "bills", BILL_LEAVES + BILL_REPORT_LEAVES),
     ("payments", "payments", PAYMENT_LEAVES),
     ("grants", "grants and funding", GRANT_LEAVES + GRANT_REPORT_LEAVES),
+    ("donors", "donors", DONOR_LEAVES),
+    ("donations", "donations", DONATION_LEAVES),
 )
 
 
