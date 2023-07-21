@@ -395,3 +395,54 @@ DONOR_LEAVES: tuple[Leaf, ...] = register_leaves(
         ),
     ),
 )
+
+_DONATION: tuple[ArgSpec, ...] = (
+    ("amount_cents", "text", None),
+    ("method", "choice", donors.METHODS),
+    ("campaign", "text", None),
+    NOTES,
+)
+
+DONATION_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a donation",
+        record_handler(
+            lambda a, c: actor_call(
+                donors.create_donation,
+                c,
+                a.donor_id,
+                donated_on=a.donated_on,
+                production_id=a.production_id,
+                **spec_values(a, _DONATION),
+            )
+        ),
+        args_with(
+            _DONATION,
+            ("donor_id", "int", None),
+            ("donated_on", "text", None),
+            ("production_id", "int", None),
+            required=("donor_id", "donated_on", "amount_cents"),
+        ),
+    ),
+    (
+        "list",
+        "list donations",
+        page_handler(
+            lambda a, c, limit, offset: donors.list_donations(
+                _conn(c), status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+        ),
+        list_args((("status", "choice", donors.DONATION_STATUSES),)),
+    ),
+    show_leaf("show", "donation", donors.get_donation),
+    update_leaf("update", "a donation", _DONATION, donors.update_donation),
+    status_leaf("donation", donors.DONATION_STATUSES, donors.set_donation_status),
+    plain_report_leaf(
+        "campaigns",
+        "campaign totals",
+        donors.campaign_totals,
+        ("campaign", "donations", "total_cents"),
+    ),
+)
