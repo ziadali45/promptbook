@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, raises_code
+from conftest import CliRunner, act, raises_code
 from promptbook.donors import (
     campaign_totals,
     create_donation,
@@ -47,3 +47,21 @@ def test_donor_totals(db: sqlite3.Connection) -> None:
             amount_cents="10.00",
         )
 
+
+def test_donors_cli(cli: CliRunner) -> None:
+    donor = cli.ok("donors", "add", "--name", "Pat Friend")
+    gift = cli.ok(
+        "donations",
+        "add",
+        "--donor-id",
+        str(donor["id"]),
+        "--donated-on",
+        "2027-03-01",
+        "--amount-cents",
+        "250.00",
+        "--campaign",
+        "spring",
+    )
+    assert gift["status"] == "received"
+    totals = cli.ok("donors", "totals")
+    assert totals["items"][0]["total_cents"] == 25000
