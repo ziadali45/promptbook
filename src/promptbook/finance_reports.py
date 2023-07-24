@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Any
 
 from promptbook.errors import validation
+from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
 
@@ -56,3 +57,57 @@ def cashflow_forecast(conn: Conn, *, as_of: str, weeks: int = 8) -> list[dict[st
             }
         )
     return rows
+
+
+def production_pnl(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Income and costs recorded against one production."""
+    production = get_production(conn, production_id)
+    tickets = _sum(
+        conn,
+        """
+        SELECT SUM(s.total_cents) AS total FROM ticket_sales s
+        JOIN performances p ON p.id = s.performance_id
+        WHERE p.production_id = ? AND s.status = 'confirmed'
+        """,
+        (production_id,),
+    )
+    donations = _sum(
+        conn,
+        """
+        SELECT SUM(amount_cents) AS total FROM donations
+        WHERE production_id = ? AND status = 'received'
+        """,
+        (production_id,),
+    )
+    grants = _sum(
+        conn,
+        """
+        SELECT SUM(received_cents) AS total FROM grants
+        WHERE production_id = ?
+        """,
+        (production_id,),
+    )
+    budget_actual = _sum(
+        conn,
+        "SELECT SUM(actual_cents) AS total FROM budget_lines WHERE production_id = ?",
+        (production_id,),
+    )
+    bills_paid = _sum(
+        conn,
+        "SELECT SUM(paid_cents) AS total FROM bills WHERE production_id = ?",
+        (production_id,),
+    )
+    income = tickets + donations + grants
+    costs = budget_actual + bills_paid
+    return {
+        "production_id": production.id,
+        "title": production.title,
+        "ticket_cents": tickets,
+        "donation_cents": donations,
+        "grant_cents": grants,
+        "income_cents": income,
+        "budget_actual_cents": budget_actual,
+        "bills_paid_cents": bills_paid,
+        "cost_cents": costs,
+        "net_cents": income - costs,
+    }
