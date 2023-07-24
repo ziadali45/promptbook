@@ -1,0 +1,58 @@
+"""Cashflow forecast and production profit and loss."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+from promptbook.errors import validation
+from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_date
+
+
+def _sum(conn: Conn, sql: str, params: tuple[Any, ...]) -> int:
+    rows = query_dicts(conn, sql, params)
+    return int(rows[0]["total"] or 0) if rows else 0
+
+
+def cashflow_forecast(conn: Conn, *, as_of: str, weeks: int = 8) -> list[dict[str, Any]]:
+    """Weekly expected inflows and outflows from due dates.
+
+    Inflows are outstanding invoices and grant tranches not yet
+    received; outflows are outstanding approved bills. Amounts
+    already overdue land in the first week.
+    """
+    if not 1 <= weeks <= 52:
+        raise validation("weeks_invalid", "weeks must be 1..52")
+    start = parse_date("as_of", as_of)
+    rows: list[dict[str, Any]] = []
+    for index in range(weeks):
+        week_start = start + timedelta(days=7 * index)
+        week_end = week_start + timedelta(days=6)
+        lower = "0000-01-01" if index == 0 else week_start.isoformat()
+        inflow = _sum(
+            conn,
+            """
+            SELECT SUM(amount_cents - paid_cents) AS total FROM invoices
+            WHERE status IN ('sent', 'part_paid') AND due_on BETWEEN ? AND ?
+            """,
+            (lower, week_end.isoformat()),
+        )
+        outflow = _sum(
+            conn,
+            """
+            SELECT SUM(amount_cents - paid_cents) AS total FROM bills
+            WHERE status IN ('approved', 'part_paid')
+              AND due_on BETWEEN ? AND ?
+            """,
+            (lower, week_end.isoformat()),
+        )
+        rows.append(
+            {
+                "week_start": week_start.isoformat(),
+                "inflow_cents": inflow,
+                "outflow_cents": outflow,
+                "net_cents": inflow - outflow,
+            }
+        )
+    return rows
