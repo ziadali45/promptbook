@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from promptbook import accounts, donors, grants, invoices, journals
+from promptbook import accounts, donors, finance_reports, grants, invoices, journals
 from promptbook.cli_core import (
     actor_call,
     list_result,
@@ -444,5 +444,26 @@ DONATION_LEAVES: tuple[Leaf, ...] = (
         "campaign totals",
         donors.campaign_totals,
         ("campaign", "donations", "total_cents"),
+    ),
+)
+
+REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "cashflow",
+        "cashflow forecast",
+        lambda a, c: list_result(
+            finance_reports.cashflow_forecast(_conn(c), as_of=a.as_of, weeks=a.weeks or 8),
+            ("week_start", "inflow_cents", "outflow_cents", "net_cents"),
+        ),
+        args_with(
+            (("as_of", "text", None), ("weeks", "int", None)),
+            required=("as_of",),
+        ),
+    ),
+    (
+        "pnl",
+        "production profit and loss",
+        lambda a, c: finance_reports.production_pnl(_conn(c), a.id),
+        ID_ARGS,
     ),
 )
