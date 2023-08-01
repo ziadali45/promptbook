@@ -1,0 +1,49 @@
+"""Cashflow forecast and production P&L."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import act, make_production
+from promptbook.finance_reports import cashflow_forecast, production_pnl
+from promptbook.invoices import (
+    create_bill,
+    create_invoice,
+    set_bill_status,
+    set_invoice_status,
+)
+
+
+def test_cashflow_buckets(db: sqlite3.Connection) -> None:
+    invoice = act(
+        create_invoice,
+        db,
+        code="INV-1",
+        customer="School",
+        issued_on="2027-03-01",
+        due_on="2027-03-10",
+        amount_cents="1000.00",
+    )
+    act(set_invoice_status, db, invoice.id, status="sent")
+    bill = act(
+        create_bill,
+        db,
+        supplier="Yard",
+        received_on="2027-03-01",
+        due_on="2027-03-20",
+        amount_cents="400.00",
+    )
+    act(set_bill_status, db, bill.id, status="approved")
+    weeks = cashflow_forecast(db, as_of="2027-03-08", weeks=3)
+    assert weeks[0]["inflow_cents"] == 100000
+    assert weeks[0]["outflow_cents"] == 0
+    assert weeks[1]["outflow_cents"] == 40000
+    assert weeks[2]["net_cents"] == 0
+
+
+def test_pnl_empty_production(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    pnl = production_pnl(db, production.id)
+    assert pnl["income_cents"] == 0
+    assert pnl["net_cents"] == 0
+
