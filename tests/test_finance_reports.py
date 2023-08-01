@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production
+from conftest import CliRunner, act, make_production
 from promptbook.finance_reports import cashflow_forecast, production_pnl
 from promptbook.invoices import (
     create_bill,
@@ -47,3 +47,10 @@ def test_pnl_empty_production(db: sqlite3.Connection) -> None:
     assert pnl["income_cents"] == 0
     assert pnl["net_cents"] == 0
 
+
+def test_reports_cli(cli: CliRunner) -> None:
+    production = cli.ok("productions", "add", "--code", "PROD-HAMLET", "--title", "Hamlet")
+    pnl = cli.ok("reports", "pnl", "--id", str(production["id"]))
+    assert pnl["title"] == "Hamlet"
+    flow = cli.ok("reports", "cashflow", "--as-of", "2027-03-08", "--weeks", "2")
+    assert flow["total"] == 2
