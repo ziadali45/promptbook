@@ -54,3 +54,45 @@ promptbook bills aged --as-of 2027-04-15
 
 Aged reports list outstanding balances with signed days overdue
 against the given date.
+
+## Grants and donors
+
+Grants move draft, applied, awarded, receiving, closed, with
+a declined branch. A restricted grant must name its purpose.
+Receiving a tranche is refused beyond the awarded amount;
+the final tranche closes the grant. The funding summary
+splits awarded, received, and outstanding by restriction.
+
+```bash
+promptbook grants add --code G-1 --funder "Arts Council" \
+  --amount-cents 5000.00 --restricted yes --purpose "youth cast"
+promptbook grants status --id 1 --status applied
+promptbook grants status --id 1 --status awarded
+promptbook grants receive --id 1 --amount-cents 2000.00
+promptbook grants summary
+```
+
+Donations are recorded against a donor, optionally for one
+production and campaign. Refunded donations leave the donor
+and campaign totals.
+
+```bash
+promptbook donors add --name "Pat Friend"
+promptbook donations add --donor-id 1 --donated-on 2027-03-01 \
+  --amount-cents 250.00 --campaign spring
+promptbook donors totals
+promptbook donations campaigns
+```
+
+## Reports
+
+The cashflow forecast buckets outstanding invoices and
+approved bills by due week; overdue amounts land in the
+first week. Production profit and loss sums confirmed
+ticket sales, received donations, and received grants
+against budget actuals and paid bills.
+
+```bash
+promptbook reports cashflow --as-of 2027-03-08 --weeks 8
+promptbook reports pnl --id 1
+```
