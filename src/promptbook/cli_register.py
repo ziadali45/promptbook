@@ -29,6 +29,7 @@ from promptbook.cli_specs import (
     Leaf,
     args_with,
     id_choice_args,
+    list_args,
     spec_values,
 )
 
@@ -168,3 +169,51 @@ def child_leaves(
             ),
         )
     return (*leaves, *extra)
+
+
+def stateful_leaves(
+    *,
+    entity: str,
+    specs: tuple[ArgSpec, ...],
+    creator: Any,
+    lister: Any,
+    getter: Any,
+    updater: Any,
+    statuses: tuple[str, ...],
+    setter: Any,
+    list_fields: tuple[str, ...],
+    add_specs: tuple[ArgSpec, ...] = (),
+    add_required: tuple[str, ...] = (),
+    extra: tuple[Leaf, ...] = (),
+) -> tuple[Leaf, ...]:
+    """Add/list/show/update/status leaves for a stateful family.
+
+    The creator receives every spec value by name, so
+    create-only dates and references ride in ``add_specs``
+    beside the updatable fields in ``specs``. The lister is
+    the status-filtered page function every such family has.
+    """
+    all_specs = (*specs, *add_specs)
+    return (
+        (
+            "add",
+            f"add a {entity}",
+            record_handler(lambda a, c: actor_call(creator, c, **spec_values(a, all_specs))),
+            args_with(all_specs, required=add_required),
+        ),
+        (
+            "list",
+            f"list {entity} records",
+            page_handler(
+                lambda a, c, limit, offset: lister(
+                    require_conn(c), status=a.status, limit=limit, offset=offset
+                ),
+                list_fields,
+            ),
+            list_args((("status", "choice", statuses),)),
+        ),
+        show_leaf("show", entity, getter),
+        update_leaf("update", f"a {entity}", specs, updater),
+        status_leaf(entity, setter, statuses),
+        *extra,
+    )
