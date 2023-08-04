@@ -16,7 +16,7 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import plain_report_leaf, register_leaves
+from promptbook.cli_register import plain_report_leaf, register_leaves, stateful_leaves
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -69,45 +69,25 @@ ACCOUNT_LEAVES: tuple[Leaf, ...] = register_leaves(
 
 _ENTRY: tuple[ArgSpec, ...] = (("memo", "text", None), NOTES)
 
-ENTRY_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a journal entry",
-        record_handler(
-            lambda a, c: actor_call(
-                journals.create_entry,
-                c,
-                entry_on=a.entry_on,
-                production_id=a.production_id,
-                **spec_values(a, _ENTRY),
-            )
+ENTRY_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="journal entry",
+    specs=_ENTRY,
+    creator=journals.create_entry,
+    lister=journals.list_entries,
+    getter=journals.get_entry,
+    updater=journals.update_entry,
+    statuses=journals.STATUSES,
+    setter=journals.set_entry_status,
+    list_fields=("id", "entry_on", "memo", "production_id", "status"),
+    add_specs=(("entry_on", "text", None), ("production_id", "int", None)),
+    add_required=("entry_on",),
+    extra=(
+        (
+            "totals",
+            "journal entry totals",
+            lambda a, c: journals.entry_totals(_conn(c), a.id),
+            ID_ARGS,
         ),
-        args_with(
-            _ENTRY,
-            ("entry_on", "text", None),
-            ("production_id", "int", None),
-            required=("entry_on",),
-        ),
-    ),
-    (
-        "list",
-        "list journal entries",
-        page_handler(
-            lambda a, c, limit, offset: journals.list_entries(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "entry_on", "memo", "production_id", "status"),
-        ),
-        list_args((("status", "choice", journals.STATUSES),)),
-    ),
-    show_leaf("show", "journal entry", journals.get_entry),
-    update_leaf("update", "a journal entry", _ENTRY, journals.update_entry),
-    status_leaf("journal entry", journals.STATUSES, journals.set_entry_status),
-    (
-        "totals",
-        "journal entry totals",
-        lambda a, c: journals.entry_totals(_conn(c), a.id),
-        ID_ARGS,
     ),
 )
 
