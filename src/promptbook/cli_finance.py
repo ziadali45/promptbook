@@ -243,42 +243,22 @@ _GRANT: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-GRANT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a grant",
-        record_handler(
-            lambda a, c: actor_call(
-                grants.create_grant,
-                c,
-                production_id=a.production_id,
-                restricted=a.restricted == "yes",
-                applied_on=a.applied_on,
-                **spec_values(a, _GRANT),
-            )
-        ),
-        args_with(
-            _GRANT,
-            ("production_id", "int", None),
-            ("restricted", "choice", ("yes", "no")),
-            ("applied_on", "text", None),
-            required=("code", "funder"),
-        ),
+GRANT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="grant",
+    specs=_GRANT,
+    creator=grants.create_grant,
+    lister=grants.list_grants,
+    getter=grants.get_grant,
+    updater=grants.update_grant,
+    statuses=grants.STATUSES,
+    setter=grants.set_grant_status,
+    list_fields=("id", "code", "funder", "amount_cents", "received_cents", "status"),
+    add_specs=(
+        ("production_id", "int", None),
+        ("restricted", "flag", None),
+        ("applied_on", "text", None),
     ),
-    (
-        "list",
-        "list grants",
-        page_handler(
-            lambda a, c, limit, offset: grants.list_grants(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "code", "funder", "amount_cents", "received_cents", "status"),
-        ),
-        list_args((("status", "choice", grants.STATUSES),)),
-    ),
-    show_leaf("show", "grant", grants.get_grant),
-    update_leaf("update", "a grant", _GRANT, grants.update_grant),
-    status_leaf("grant", grants.STATUSES, grants.set_grant_status),
+    add_required=("code", "funder"),
 )
 
 GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
