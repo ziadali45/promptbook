@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- Donations with donor and campaign totals; refunded gifts
+  leave the totals.
+- Cashflow forecast by due week and production profit and
+  loss report.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

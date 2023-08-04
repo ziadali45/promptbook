@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from promptbook import accounts, grants, invoices, journals
+from promptbook import accounts, donors, finance_reports, grants, invoices, journals
 from promptbook.cli_core import (
     actor_call,
     list_result,
@@ -355,5 +355,115 @@ GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
         "funding summary",
         grants.funding_summary,
         ("restricted", "grants", "awarded_cents", "received_cents", "outstanding_cents"),
+    ),
+)
+
+_DONOR: tuple[ArgSpec, ...] = (
+    NAME,
+    ("email", "text", None),
+    ("kind", "choice", donors.KINDS),
+    NOTES,
+)
+
+DONOR_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="donor",
+    specs=_DONOR,
+    add_handler=record_handler(
+        lambda a, c: actor_call(donors.create_donor, c, **spec_values(a, _DONOR))
+    ),
+    add_configure=args_with(_DONOR, required=("name",)),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: donors.list_donors(
+            _conn(c),
+            active=flag_value(a.active),
+            kind=a.kind,
+            limit=limit,
+            offset=offset,
+        ),
+        ("id", "name", "email", "kind", "active"),
+    ),
+    list_configure=active_choice_args("kind", donors.KINDS),
+    getter=donors.get_donor,
+    updater=donors.update_donor,
+    set_active=donors.set_donor_active,
+    extra=(
+        plain_report_leaf(
+            "totals",
+            "donor totals",
+            donors.donor_totals,
+            ("donor_id", "donor_name", "donations", "total_cents"),
+        ),
+    ),
+)
+
+_DONATION: tuple[ArgSpec, ...] = (
+    ("amount_cents", "text", None),
+    ("method", "choice", donors.METHODS),
+    ("campaign", "text", None),
+    NOTES,
+)
+
+DONATION_LEAVES: tuple[Leaf, ...] = (
+    (
+        "add",
+        "add a donation",
+        record_handler(
+            lambda a, c: actor_call(
+                donors.create_donation,
+                c,
+                a.donor_id,
+                donated_on=a.donated_on,
+                production_id=a.production_id,
+                **spec_values(a, _DONATION),
+            )
+        ),
+        args_with(
+            _DONATION,
+            ("donor_id", "int", None),
+            ("donated_on", "text", None),
+            ("production_id", "int", None),
+            required=("donor_id", "donated_on", "amount_cents"),
+        ),
+    ),
+    (
+        "list",
+        "list donations",
+        page_handler(
+            lambda a, c, limit, offset: donors.list_donations(
+                _conn(c), status=a.status, limit=limit, offset=offset
+            ),
+            ("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+        ),
+        list_args((("status", "choice", donors.DONATION_STATUSES),)),
+    ),
+    show_leaf("show", "donation", donors.get_donation),
+    update_leaf("update", "a donation", _DONATION, donors.update_donation),
+    status_leaf("donation", donors.DONATION_STATUSES, donors.set_donation_status),
+    plain_report_leaf(
+        "campaigns",
+        "campaign totals",
+        donors.campaign_totals,
+        ("campaign", "donations", "total_cents"),
+    ),
+)
+
+REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "cashflow",
+        "cashflow forecast",
+        lambda a, c: list_result(
+            finance_reports.cashflow_forecast(_conn(c), as_of=a.as_of, weeks=a.weeks or 8),
+            ("week_start", "inflow_cents", "outflow_cents", "net_cents"),
+        ),
+        args_with(
+            (("as_of", "text", None), ("weeks", "int", None)),
+            required=("as_of",),
+        ),
+    ),
+    (
+        "pnl",
+        "production profit and loss",
+        lambda a, c: finance_reports.production_pnl(_conn(c), a.id),
+        ID_ARGS,
     ),
 )
