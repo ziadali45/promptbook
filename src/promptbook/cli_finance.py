@@ -141,40 +141,22 @@ _INVOICE: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-INVOICE_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add an invoice",
-        record_handler(
-            lambda a, c: actor_call(
-                invoices.create_invoice,
-                c,
-                issued_on=a.issued_on,
-                due_on=a.due_on,
-                production_id=a.production_id,
-                **spec_values(a, _INVOICE),
-            )
-        ),
-        args_with(
-            _INVOICE,
-            ("issued_on", "text", None),
-            ("due_on", "text", None),
-            ("production_id", "int", None),
-            required=("code", "customer", "issued_on", "due_on"),
-        ),
+INVOICE_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="invoice",
+    specs=_INVOICE,
+    creator=invoices.create_invoice,
+    lister=invoices.list_invoices,
+    getter=invoices.get_invoice,
+    updater=invoices.update_invoice,
+    statuses=invoices.INVOICE_STATUSES,
+    setter=invoices.set_invoice_status,
+    list_fields=("id", "code", "customer", "due_on", "amount_cents", "paid_cents", "status"),
+    add_specs=(
+        ("issued_on", "text", None),
+        ("due_on", "text", None),
+        ("production_id", "int", None),
     ),
-    (
-        "list",
-        "list invoices",
-        page_handler(
-            lambda a, c, limit, offset: invoices.list_invoices(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "code", "customer", "due_on", "amount_cents", "paid_cents", "status"),
-        ),
-        list_args((("status", "choice", invoices.INVOICE_STATUSES),)),
-    ),
-    show_leaf("show", "invoice", invoices.get_invoice),
+    add_required=("code", "customer", "issued_on", "due_on"),
 )
 
 
@@ -189,8 +171,6 @@ def _aged_leaf(help_text: str, report: Callable[..., Any], head: tuple[str, str]
 
 
 INVOICE_REPORT_LEAVES: tuple[Leaf, ...] = (
-    update_leaf("update", "an invoice", _INVOICE, invoices.update_invoice),
-    status_leaf("invoice", invoices.INVOICE_STATUSES, invoices.set_invoice_status),
     _aged_leaf("aged debtors", invoices.aged_debtors, ("code", "customer")),
 )
 
