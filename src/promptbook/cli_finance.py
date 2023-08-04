@@ -181,42 +181,22 @@ _BILL: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-BILL_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a bill",
-        record_handler(
-            lambda a, c: actor_call(
-                invoices.create_bill,
-                c,
-                received_on=a.received_on,
-                due_on=a.due_on,
-                production_id=a.production_id,
-                **spec_values(a, _BILL),
-            )
-        ),
-        args_with(
-            _BILL,
-            ("received_on", "text", None),
-            ("due_on", "text", None),
-            ("production_id", "int", None),
-            required=("supplier", "received_on", "due_on"),
-        ),
+BILL_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="bill",
+    specs=_BILL,
+    creator=invoices.create_bill,
+    lister=invoices.list_bills,
+    getter=invoices.get_bill,
+    updater=invoices.update_bill,
+    statuses=invoices.BILL_STATUSES,
+    setter=invoices.set_bill_status,
+    list_fields=("id", "supplier", "due_on", "amount_cents", "paid_cents", "status"),
+    add_specs=(
+        ("received_on", "text", None),
+        ("due_on", "text", None),
+        ("production_id", "int", None),
     ),
-    (
-        "list",
-        "list bills",
-        page_handler(
-            lambda a, c, limit, offset: invoices.list_bills(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "supplier", "due_on", "amount_cents", "paid_cents", "status"),
-        ),
-        list_args((("status", "choice", invoices.BILL_STATUSES),)),
-    ),
-    show_leaf("show", "bill", invoices.get_bill),
-    update_leaf("update", "a bill", _BILL, invoices.update_bill),
-    status_leaf("bill", invoices.BILL_STATUSES, invoices.set_bill_status),
+    add_required=("supplier", "received_on", "due_on"),
 )
 
 BILL_REPORT_LEAVES: tuple[Leaf, ...] = (
