@@ -12,7 +12,6 @@ from promptbook.cli_core import (
     page_handler,
     record_handler,
     show_leaf,
-    status_leaf,
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
@@ -28,7 +27,6 @@ from promptbook.cli_specs import (
     active_choice_args,
     args_with,
     flag_value,
-    list_args,
     spec_values,
 )
 
