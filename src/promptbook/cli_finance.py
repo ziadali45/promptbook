@@ -323,47 +323,29 @@ _DONATION: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-DONATION_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a donation",
-        record_handler(
-            lambda a, c: actor_call(
-                donors.create_donation,
-                c,
-                a.donor_id,
-                donated_on=a.donated_on,
-                production_id=a.production_id,
-                **spec_values(a, _DONATION),
-            )
-        ),
-        args_with(
-            _DONATION,
-            ("donor_id", "int", None),
-            ("donated_on", "text", None),
-            ("production_id", "int", None),
-            required=("donor_id", "donated_on", "amount_cents"),
-        ),
+DONATION_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="donation",
+    specs=_DONATION,
+    creator=donors.create_donation,
+    lister=donors.list_donations,
+    getter=donors.get_donation,
+    updater=donors.update_donation,
+    statuses=donors.DONATION_STATUSES,
+    setter=donors.set_donation_status,
+    list_fields=("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+    add_specs=(
+        ("donor_id", "int", None),
+        ("donated_on", "text", None),
+        ("production_id", "int", None),
     ),
-    (
-        "list",
-        "list donations",
-        page_handler(
-            lambda a, c, limit, offset: donors.list_donations(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+    add_required=("donor_id", "donated_on", "amount_cents"),
+    extra=(
+        plain_report_leaf(
+            "campaigns",
+            "campaign totals",
+            donors.campaign_totals,
+            ("campaign", "donations", "total_cents"),
         ),
-        list_args((("status", "choice", donors.DONATION_STATUSES),)),
-    ),
-    show_leaf("show", "donation", donors.get_donation),
-    update_leaf("update", "a donation", _DONATION, donors.update_donation),
-    status_leaf("donation", donors.DONATION_STATUSES, donors.set_donation_status),
-    plain_report_leaf(
-        "campaigns",
-        "campaign totals",
-        donors.campaign_totals,
-        ("campaign", "donations", "total_cents"),
     ),
 )
 
