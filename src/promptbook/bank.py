@@ -89,3 +89,40 @@ update_statement = _STATEMENTS.updater(_STATEMENT_SPECS)
 list_statements = _STATEMENTS.child_lister(
     get_bank_account, "bank_account_id", "period_start", status_choices=STATEMENT_STATUSES
 )
+
+
+def create_statement(
+    conn: Conn,
+    bank_account_id: int,
+    *,
+    actor: str,
+    period_start: str,
+    period_end: str,
+    now: Stamp = None,
+    **values: Any,
+) -> BankStatement:
+    account = get_bank_account(conn, bank_account_id)
+    if not account.active:
+        raise conflict("bank_account_inactive", "an inactive account takes no statements")
+    start, end = parse_window(period_start, period_end)
+    overlap = conn.execute(
+        """
+        SELECT id FROM bank_statements
+        WHERE bank_account_id = ? AND period_start <= ?
+          AND period_end >= ?
+        """,
+        (bank_account_id, end.isoformat(), start.isoformat()),
+    ).fetchone()
+    if overlap is not None:
+        raise conflict("statement_overlap", "statement period overlaps an existing statement")
+    cleaned = clean_fields(values, _STATEMENT_SPECS, partial=False)
+    row = {
+        **cleaned,
+        "bank_account_id": bank_account_id,
+        "period_start": start.isoformat(),
+        "period_end": end.isoformat(),
+        "opening_cents": cleaned.get("opening_cents") or 0,
+        "closing_cents": cleaned.get("closing_cents") or 0,
+        "status": "open",
+    }
+    return _STATEMENTS.create(conn, row, actor, now)
