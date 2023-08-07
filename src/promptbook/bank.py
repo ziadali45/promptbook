@@ -211,3 +211,47 @@ def _expected_cents(conn: Conn, kind: str, matched_id: int) -> int:
     if row is None or not row[0]:
         raise conflict("bank_match_not_found", "no received grant money to match")
     return int(row[0])
+
+
+def match_bank_line(
+    conn: Conn,
+    line_id: int,
+    *,
+    actor: str,
+    matched_kind: str,
+    matched_id: int | None = None,
+    now: Stamp = None,
+) -> BankLine:
+    if matched_kind not in MATCH_KINDS:
+        raise conflict("bank_match_kind_invalid", f"kind must be one of {MATCH_KINDS}")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        line = get_bank_line(conn, line_id)
+        if line.status == "matched":
+            raise conflict("bank_line_matched", "line is already matched; unmatch it first")
+        if matched_kind == "manual":
+            if matched_id is not None:
+                raise conflict("bank_match_manual_id", "a manual match names no record")
+        else:
+            if matched_id is None:
+                raise conflict("bank_match_id_required", "name the record being matched")
+            if _expected_cents(conn, matched_kind, matched_id) != line.amount_cents:
+                raise conflict("bank_match_amount", "amounts do not agree to the cent")
+            taken = conn.execute(
+                "SELECT id FROM bank_lines WHERE matched_kind = ?"
+                " AND matched_id = ? AND status = 'matched'",
+                (matched_kind, matched_id),
+            ).fetchone()
+            if taken is not None:
+                raise conflict("bank_match_taken", "that record already explains a line")
+        update_row(
+            conn,
+            "bank_lines",
+            line_id,
+            {
+                "status": "matched",
+                "matched_kind": matched_kind,
+                "matched_id": matched_id,
+                "updated_at": stamp,
+            },
+        )
+    return get_bank_line(conn, line_id)
