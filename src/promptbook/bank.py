@@ -187,3 +187,27 @@ def create_bank_line(
         "matched_id": None,
     }
     return _LINES.create(conn, row, actor, now)
+
+
+def _expected_cents(conn: Conn, kind: str, matched_id: int) -> int:
+    """Signed amount a match target explains on a statement."""
+    if kind == "payment":
+        row = conn.execute(
+            "SELECT kind, amount_cents FROM payments WHERE id = ?", (matched_id,)
+        ).fetchone()
+        if row is None:
+            raise conflict("bank_match_not_found", "no such payment to match")
+        return int(row[1]) if row[0] == "invoice" else -int(row[1])
+    if kind == "donation":
+        row = conn.execute(
+            "SELECT amount_cents, status FROM donations WHERE id = ?", (matched_id,)
+        ).fetchone()
+        if row is None or row[1] != "received":
+            raise conflict("bank_match_not_found", "no received donation to match")
+        return int(row[0])
+    row = conn.execute(
+        "SELECT received_cents FROM grants WHERE id = ?", (matched_id,)
+    ).fetchone()
+    if row is None or not row[0]:
+        raise conflict("bank_match_not_found", "no received grant money to match")
+    return int(row[0])
