@@ -126,3 +126,34 @@ def create_statement(
         "status": "open",
     }
     return _STATEMENTS.create(conn, row, actor, now)
+
+
+LINE_STATUSES = ("unmatched", "matched", "ignored")
+MATCH_KINDS = ("payment", "donation", "grant", "manual")
+
+
+@dataclass(frozen=True)
+class BankLine(TimestampedRecord):
+    statement_id: int
+    line_on: str
+    description: str
+    amount_cents: int
+    reference: str
+    status: str
+    matched_kind: str
+    matched_id: int | None
+    notes: str
+
+
+_LINES = Family("bank_lines", BankLine, "bank_line")
+_LINE_SPECS: dict[str, FieldSpec] = {
+    "description": ("text", 300),
+    "amount_cents": _SIGNED,
+    "reference": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+get_bank_line = _LINES.get
+update_bank_line = _LINES.updater(_LINE_SPECS)
+list_bank_lines = _LINES.child_lister(
+    get_statement, "statement_id", "line_on", status_choices=LINE_STATUSES
+)
