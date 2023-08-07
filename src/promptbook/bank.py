@@ -33,3 +33,27 @@ class BankAccount(TimestampedRecord):
     opening_cents: int
     notes: str
     active: int
+
+
+_ACCOUNTS = Family("bank_accounts", BankAccount, "bank_account")
+_ACCOUNT_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "bank_name": ("optional_text", 160),
+    "account_ref": ("optional_text", 64),
+    "kind": ("choice", ACCOUNT_KINDS),
+    "opening_cents": _SIGNED,
+    "notes": ("optional_text", 500),
+}
+
+create_bank_account = _ACCOUNTS.creator(
+    _ACCOUNT_SPECS,
+    "code",
+    "name",
+    defaults={"kind": "current", "opening_cents": 0},
+    unique_field="code",
+)
+get_bank_account = _ACCOUNTS.get
+list_bank_accounts = _ACCOUNTS.lister("code", "kind", ACCOUNT_KINDS)
+update_bank_account = _ACCOUNTS.updater(_ACCOUNT_SPECS, unique_field="code")
+set_bank_account_active = _ACCOUNTS.active
