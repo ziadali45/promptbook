@@ -255,3 +255,49 @@ def match_bank_line(
             },
         )
     return get_bank_line(conn, line_id)
+
+
+def set_bank_line_status(
+    conn: Conn, line_id: int, *, actor: str, status: str, now: Stamp = None
+) -> BankLine:
+    """Unmatch or ignore a line; matching goes through match."""
+    if status not in ("unmatched", "ignored"):
+        raise conflict("bank_line_status_invalid", "use match to mark a line matched")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        line = get_bank_line(conn, line_id)
+        if get_statement(conn, line.statement_id).status == "closed":
+            raise conflict("statement_closed", "a closed statement is frozen")
+        update_row(
+            conn,
+            "bank_lines",
+            line_id,
+            {"status": status, "matched_kind": "", "matched_id": None, "updated_at": stamp},
+        )
+    return get_bank_line(conn, line_id)
+
+
+def statement_summary(conn: Conn, statement_id: int) -> dict[str, Any]:
+    """Opening, line movement, and the unexplained remainder."""
+    statement = get_statement(conn, statement_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS lines,
+               COALESCE(SUM(amount_cents), 0) AS total_cents
+        FROM bank_lines WHERE statement_id = ?
+        GROUP BY status
+        """,
+        (statement_id,),
+    )
+    by_status = {row["status"]: row for row in rows}
+    movement = sum(int(row["total_cents"]) for row in rows)
+    return {
+        "statement_id": statement_id,
+        "status": statement.status,
+        "opening_cents": statement.opening_cents,
+        "closing_cents": statement.closing_cents,
+        "movement_cents": movement,
+        "difference_cents": statement.closing_cents - statement.opening_cents - movement,
+        "unmatched_lines": int(by_status.get("unmatched", {}).get("lines", 0)),
+        "matched_lines": int(by_status.get("matched", {}).get("lines", 0)),
+    }
