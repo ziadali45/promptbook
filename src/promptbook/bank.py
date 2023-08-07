@@ -157,3 +157,33 @@ update_bank_line = _LINES.updater(_LINE_SPECS)
 list_bank_lines = _LINES.child_lister(
     get_statement, "statement_id", "line_on", status_choices=LINE_STATUSES
 )
+
+
+def create_bank_line(
+    conn: Conn,
+    statement_id: int,
+    *,
+    actor: str,
+    line_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> BankLine:
+    statement = get_statement(conn, statement_id)
+    if statement.status == "closed":
+        raise conflict("statement_closed", "a closed statement takes no new lines")
+    day = parse_date("line_on", line_on).isoformat()
+    if not statement.period_start <= day <= statement.period_end:
+        raise conflict("bank_line_outside_period", "line date falls outside the statement")
+    cleaned = clean_fields(values, _LINE_SPECS, partial=False)
+    require_present(cleaned, "bank_line", "description")
+    if not cleaned.get("amount_cents"):
+        raise conflict("bank_line_amount_required", "a bank line needs a signed amount")
+    row = {
+        **cleaned,
+        "statement_id": statement_id,
+        "line_on": day,
+        "status": "unmatched",
+        "matched_kind": "",
+        "matched_id": None,
+    }
+    return _LINES.create(conn, row, actor, now)
