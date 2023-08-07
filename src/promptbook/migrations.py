@@ -742,6 +742,51 @@ MIGRATION_24: tuple[str, ...] = (
     "CREATE INDEX donation_idx ON donations (donor_id, donated_on)",
 )
 
+MIGRATION_25: tuple[str, ...] = (
+    """
+    CREATE TABLE bank_accounts (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        bank_name TEXT NOT NULL DEFAULT '',
+        account_ref TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'current',
+        opening_cents INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE bank_statements (
+        id INTEGER PRIMARY KEY,
+        bank_account_id INTEGER NOT NULL
+            REFERENCES bank_accounts (id),
+        period_start TEXT NOT NULL, period_end TEXT NOT NULL,
+        opening_cents INTEGER NOT NULL DEFAULT 0,
+        closing_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE bank_lines (
+        id INTEGER PRIMARY KEY,
+        statement_id INTEGER NOT NULL
+            REFERENCES bank_statements (id),
+        line_on TEXT NOT NULL, description TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        reference TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'unmatched',
+        matched_kind TEXT NOT NULL DEFAULT '',
+        matched_id INTEGER,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX bank_line_idx ON bank_lines (statement_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -767,4 +812,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (22, "payments", MIGRATION_22),
     (23, "grants", MIGRATION_23),
     (24, "donors donations", MIGRATION_24),
+    (25, "bank reconciliation", MIGRATION_25),
 )
