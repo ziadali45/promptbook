@@ -301,3 +301,47 @@ def statement_summary(conn: Conn, statement_id: int) -> dict[str, Any]:
         "unmatched_lines": int(by_status.get("unmatched", {}).get("lines", 0)),
         "matched_lines": int(by_status.get("matched", {}).get("lines", 0)),
     }
+
+
+def _close_guard(
+    conn: Conn, statement: BankStatement, target: str, _extra: dict[str, Any]
+) -> None:
+    if target != "closed":
+        return
+    summary = statement_summary(conn, statement.id)
+    if summary["unmatched_lines"]:
+        raise conflict("statement_unmatched", "unmatched lines remain on the statement")
+    if summary["difference_cents"]:
+        raise conflict(
+            "statement_difference", "closing balance does not follow from the lines"
+        )
+
+
+set_statement_status = status_setter(
+    "bank_statements",
+    "bank_statement",
+    get_statement,
+    STATEMENT_STATUSES,
+    STATEMENT_TRANSITIONS,
+    guard=_close_guard,
+)
+
+
+def unmatched_lines(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Unmatched lines aged against a date, oldest first."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT l.id AS line_id, l.line_on, l.description,
+               l.amount_cents, a.code AS account_code,
+               CAST(julianday(?) - julianday(l.line_on) AS INTEGER)
+                   AS days_waiting
+        FROM bank_lines l
+        JOIN bank_statements s ON s.id = l.statement_id
+        JOIN bank_accounts a ON a.id = s.bank_account_id
+        WHERE l.status = 'unmatched'
+        ORDER BY l.line_on, l.id
+        """,
+        (day,),
+    )
