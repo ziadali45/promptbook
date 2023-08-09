@@ -29,3 +29,48 @@ def test_bank_account_register(db: sqlite3.Connection) -> None:
         act(create_bank_account, db, code="BANK-MAIN", name="Duplicate")
     act(set_bank_account_active, db, account.id, active=False)
     assert list_bank_accounts(db, active=True).total == 0
+
+
+def _account(db: sqlite3.Connection) -> int:
+    return act(create_bank_account, db, code="BANK-MAIN", name="Main").id
+
+
+def test_statement_period_rules(db: sqlite3.Connection) -> None:
+    from promptbook.bank import create_bank_line, create_statement
+
+    account_id = _account(db)
+    statement = act(
+        create_statement,
+        db,
+        account_id,
+        period_start="2027-03-01",
+        period_end="2027-03-31",
+        opening_cents="1000.00",
+        closing_cents="1250.00",
+    )
+    with raises_code("statement_overlap"):
+        act(
+            create_statement,
+            db,
+            account_id,
+            period_start="2027-03-15",
+            period_end="2027-04-15",
+        )
+    with raises_code("bank_line_outside_period"):
+        act(
+            create_bank_line,
+            db,
+            statement.id,
+            line_on="2027-04-01",
+            description="Late",
+            amount_cents="10.00",
+        )
+    with raises_code("bank_line_amount_required"):
+        act(
+            create_bank_line,
+            db,
+            statement.id,
+            line_on="2027-03-02",
+            description="Zero",
+            amount_cents="0.00",
+        )
