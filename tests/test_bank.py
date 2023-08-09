@@ -7,9 +7,17 @@ import sqlite3
 from conftest import CliRunner, act, raises_code
 from promptbook.bank import (
     create_bank_account,
+    create_bank_line,
+    create_statement,
     list_bank_accounts,
+    match_bank_line,
     set_bank_account_active,
+    set_bank_line_status,
+    set_statement_status,
+    statement_summary,
+    unmatched_lines,
 )
+from promptbook.donors import create_donation, create_donor
 
 
 def test_bank_account_register(db: sqlite3.Connection) -> None:
@@ -36,8 +44,6 @@ def _account(db: sqlite3.Connection) -> int:
 
 
 def test_statement_period_rules(db: sqlite3.Connection) -> None:
-    from promptbook.bank import create_bank_line, create_statement
-
     account_id = _account(db)
     statement = act(
         create_statement,
