@@ -80,3 +80,43 @@ def test_statement_period_rules(db: sqlite3.Connection) -> None:
             description="Zero",
             amount_cents="0.00",
         )
+
+
+def test_match_and_close_statement(db: sqlite3.Connection) -> None:
+    donor = act(create_donor, db, name="Pat Friend")
+    gift = act(
+        create_donation, db, donor.id, donated_on="2027-03-05", amount_cents="250.00"
+    )
+    statement = act(
+        create_statement,
+        db,
+        _account(db),
+        period_start="2027-03-01",
+        period_end="2027-03-31",
+        opening_cents="1000.00",
+        closing_cents="1250.00",
+    )
+    line = act(
+        create_bank_line,
+        db,
+        statement.id,
+        line_on="2027-03-05",
+        description="Donation",
+        amount_cents="250.00",
+    )
+    assert unmatched_lines(db, as_of="2027-03-20")[0]["days_waiting"] == 15
+    with raises_code("statement_unmatched"):
+        act(set_statement_status, db, statement.id, status="closed")
+    with raises_code("bank_match_amount"):
+        act(match_bank_line, db, line.id, matched_kind="manual", matched_id=3)
+    matched = act(
+        match_bank_line, db, line.id, matched_kind="donation", matched_id=gift.id
+    )
+    assert matched.status == "matched"
+    summary = statement_summary(db, statement.id)
+    assert summary["difference_cents"] == 0
+    assert summary["matched_lines"] == 1
+    closed = act(set_statement_status, db, statement.id, status="closed")
+    assert closed.status == "closed"
+    with raises_code("statement_closed"):
+        act(set_bank_line_status, db, line.id, status="unmatched")
