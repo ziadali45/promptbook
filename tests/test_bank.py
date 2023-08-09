@@ -107,7 +107,7 @@ def test_match_and_close_statement(db: sqlite3.Connection) -> None:
     assert unmatched_lines(db, as_of="2027-03-20")[0]["days_waiting"] == 15
     with raises_code("statement_unmatched"):
         act(set_statement_status, db, statement.id, status="closed")
-    with raises_code("bank_match_amount"):
+    with raises_code("bank_match_manual_id"):
         act(match_bank_line, db, line.id, matched_kind="manual", matched_id=3)
     matched = act(
         match_bank_line, db, line.id, matched_kind="donation", matched_id=gift.id
