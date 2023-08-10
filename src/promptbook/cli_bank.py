@@ -51,3 +51,32 @@ BANK_ACCOUNT_LEAVES: tuple[Leaf, ...] = register_leaves(
     updater=bank.update_bank_account,
     set_active=bank.set_bank_account_active,
 )
+
+
+_STATEMENT: tuple[ArgSpec, ...] = (
+    ("opening_cents", "text", None),
+    ("closing_cents", "text", None),
+    NOTES,
+)
+
+BANK_STATEMENT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="bank statement",
+    specs=_STATEMENT,
+    creator=bank.create_statement,
+    lister=bank.list_statements,
+    getter=bank.get_statement,
+    updater=bank.update_statement,
+    statuses=bank.STATEMENT_STATUSES,
+    setter=bank.set_statement_status,
+    list_fields=("id", "period_start", "period_end", "closing_cents", "status"),
+    add_specs=(("period_start", "text", None), ("period_end", "text", None)),
+    add_required=("period_start", "period_end"),
+    extra=(
+        (
+            "summary",
+            "statement reconciliation summary",
+            lambda a, c: bank.statement_summary(_conn(c), a.id),
+            args_with((ID,), required=("id",)),
+        ),
+    ),
+)
