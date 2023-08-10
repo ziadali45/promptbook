@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from promptbook import __version__
+from promptbook.cli_bank import BANK_ACCOUNT_LEAVES, BANK_LINE_LEAVES, BANK_STATEMENT_LEAVES
 from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_core import register_group, run
@@ -120,6 +121,9 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("donors", "donors", DONOR_LEAVES),
     ("donations", "donations", DONATION_LEAVES),
     ("reports", "finance reports", REPORT_LEAVES),
+    ("bank-accounts", "bank accounts", BANK_ACCOUNT_LEAVES),
+    ("bank-statements", "bank statements", BANK_STATEMENT_LEAVES),
+    ("bank-lines", "bank statement lines", BANK_LINE_LEAVES),
 )
 
 
