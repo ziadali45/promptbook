@@ -120,3 +120,31 @@ def test_match_and_close_statement(db: sqlite3.Connection) -> None:
     assert closed.status == "closed"
     with raises_code("statement_closed"):
         act(set_bank_line_status, db, line.id, status="unmatched")
+
+
+def test_bank_cli(cli: CliRunner) -> None:
+    account = cli.ok(
+        "bank-accounts", "add", "--code", "BANK-MAIN", "--name", "Main",
+        "--opening-cents", "1000.00",
+    )
+    statement = cli.ok(
+        "bank-statements", "add", "--id", str(account["id"]),
+        "--period-start", "2027-03-01", "--period-end", "2027-03-31",
+        "--opening-cents", "1000.00", "--closing-cents", "990.00",
+    )
+    line = cli.ok(
+        "bank-lines", "add", "--id", str(statement["id"]),
+        "--line-on", "2027-03-10", "--description", "Bank fee",
+        "--amount-cents", "-10.00",
+    )
+    matched = cli.ok(
+        "bank-lines", "match", "--id", str(line["id"]), "--matched-kind", "manual"
+    )
+    assert matched["status"] == "matched"
+    summary = cli.ok("bank-statements", "summary", "--id", str(statement["id"]))
+    assert summary["difference_cents"] == 0
+    closed = cli.ok(
+        "bank-statements", "status", "--id", str(statement["id"]), "--status", "closed"
+    )
+    assert closed["status"] == "closed"
+    assert cli.ok("bank-lines", "unmatched", "--as-of", "2027-04-01")["total"] == 0
