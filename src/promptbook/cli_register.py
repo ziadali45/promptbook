@@ -121,6 +121,7 @@ def child_leaves(
     add_required: tuple[str, ...] = (),
     status_specs: tuple[ArgSpec, ...] = (),
     extra: tuple[Leaf, ...] = (),
+    add_name: str = "add",
 ) -> tuple[Leaf, ...]:
     """Add/list/show/update/status leaves for a child family.
 
@@ -129,7 +130,7 @@ def child_leaves(
     """
     all_specs = (*specs, *add_specs)
     add = (
-        "add",
+        add_name,
         f"add a {entity}",
         record_handler(lambda a, c: actor_call(creator, c, a.id, **spec_values(a, all_specs))),
         args_with(all_specs, ID, required=("id", *add_required)),
