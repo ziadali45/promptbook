@@ -44,6 +44,9 @@ _SPECS: dict[str, FieldSpec] = {
 }
 
 get_booking = _BOOKINGS.get
+update_booking = _BOOKINGS.updater(
+    {"purpose": ("choice", PURPOSES), "notes": ("optional_text", 500)}
+)
 list_bookings = _BOOKINGS.child_lister(
     get_venue, "venue_id", "booking_on", status_choices=BOOKING_STATUSES
 )
