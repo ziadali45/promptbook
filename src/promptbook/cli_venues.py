@@ -12,9 +12,9 @@ from promptbook.cli_core import (
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
+    child_leaves,
     plain_report_leaf,
     register_leaves,
-    status_leaf,
     window_report_leaf,
 )
 from promptbook.cli_specs import (
@@ -92,53 +92,27 @@ VENUE_LEAVES: tuple[Leaf, ...] = register_leaves(
     ),
 )
 
-_BOOKING: tuple[ArgSpec, ...] = (
-    ("booking_on", "text", None),
-    ("starts_at", "text", None),
-    ("ends_at", "text", None),
-    ("production_id", "int", None),
-    ("purpose", "choice", venues.PURPOSES),
-    ("status", "choice", venues.BOOKING_STATUSES),
-    NOTES,
-)
+_BOOKING: tuple[ArgSpec, ...] = (("purpose", "choice", venues.PURPOSES), NOTES)
 
-BOOKING_LEAVES: tuple[Leaf, ...] = (
-    (
-        "book",
-        "book a venue window",
-        record_handler(
-            lambda a, c: actor_call(
-                venue_bookings.book_venue,
-                c,
-                a.id,
-                booking_on=a.booking_on,
-                starts_at=a.starts_at,
-                ends_at=a.ends_at,
-                production_id=a.production_id,
-                purpose=a.purpose,
-                status=a.status,
-                notes=a.notes,
-            )
-        ),
-        args_with(
-            _BOOKING,
-            ID,
-            required=("id", "booking_on", "starts_at", "ends_at"),
-        ),
+BOOKING_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="venue booking",
+    specs=_BOOKING,
+    creator=venue_bookings.book_venue,
+    lister=venue_bookings.list_bookings,
+    getter=venue_bookings.get_booking,
+    updater=venue_bookings.update_booking,
+    statuses=venues.BOOKING_STATUSES,
+    setter=venue_bookings.set_booking_status,
+    list_fields=("id", "booking_on", "starts_at", "ends_at", "purpose", "status"),
+    add_specs=(
+        ("booking_on", "text", None),
+        ("starts_at", "text", None),
+        ("ends_at", "text", None),
+        ("production_id", "int", None),
+        ("status", "choice", venues.BOOKING_STATUSES),
     ),
-    (
-        "list",
-        "list venue bookings",
-        page_handler(
-            lambda a, c, limit, offset: venue_bookings.list_bookings(
-                _conn(c), a.id, status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "booking_on", "starts_at", "ends_at", "purpose", "status"),
-        ),
-        id_choice_args("status", venues.BOOKING_STATUSES),
-    ),
-    show_leaf("show", "venue booking", venue_bookings.get_booking),
-    status_leaf("booking", venue_bookings.set_booking_status, venues.BOOKING_STATUSES),
+    add_required=("booking_on", "starts_at", "ends_at"),
+    add_name="book",
 )
 
 BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
