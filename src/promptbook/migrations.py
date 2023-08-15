@@ -787,6 +787,60 @@ MIGRATION_25: tuple[str, ...] = (
     "CREATE INDEX bank_line_idx ON bank_lines (statement_id, status)",
 )
 
+MIGRATION_26: tuple[str, ...] = (
+    """
+    CREATE TABLE patrons (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'individual',
+        consent_email INTEGER NOT NULL DEFAULT 0,
+        consent_post INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE memberships (
+        id INTEGER PRIMARY KEY,
+        patron_id INTEGER NOT NULL REFERENCES patrons (id),
+        tier TEXT NOT NULL DEFAULT 'friend',
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE group_bookings (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL REFERENCES performances (id),
+        patron_id INTEGER REFERENCES patrons (id),
+        organiser TEXT NOT NULL, seats INTEGER NOT NULL DEFAULT 0,
+        deposit_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'held',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE access_bookings (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL REFERENCES performances (id),
+        patron_id INTEGER REFERENCES patrons (id),
+        kind TEXT NOT NULL, seats INTEGER NOT NULL DEFAULT 1,
+        companion_seats INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'requested',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX membership_idx ON memberships (patron_id, status)",
+    "CREATE INDEX group_booking_idx ON group_bookings (performance_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -813,4 +867,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (23, "grants", MIGRATION_23),
     (24, "donors donations", MIGRATION_24),
     (25, "bank reconciliation", MIGRATION_25),
+    (26, "patrons memberships group access", MIGRATION_26),
 )
