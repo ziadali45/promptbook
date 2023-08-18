@@ -74,3 +74,43 @@ def mailing_list(conn: Conn, *, channel: str) -> list[dict[str, Any]]:
         ORDER BY name, code
         """,
     )
+
+
+MEMBERSHIP_TIERS = ("friend", "patron", "benefactor", "concession")
+MEMBERSHIP_STATUSES = ("active", "lapsed", "cancelled")
+MEMBERSHIP_TRANSITIONS = {
+    "active": ("lapsed", "cancelled"),
+    "lapsed": ("active", "cancelled"),
+    "cancelled": (),
+}
+
+
+@dataclass(frozen=True)
+class Membership(TimestampedRecord):
+    patron_id: int
+    tier: str
+    starts_on: str
+    ends_on: str
+    fee_cents: int
+    status: str
+    notes: str
+
+
+_MEMBERSHIPS = Family("memberships", Membership, "membership")
+_MEMBERSHIP_SPECS: dict[str, FieldSpec] = {
+    "tier": ("choice", MEMBERSHIP_TIERS),
+    "fee_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_membership = _MEMBERSHIPS.get
+update_membership = _MEMBERSHIPS.updater(_MEMBERSHIP_SPECS)
+list_memberships = _MEMBERSHIPS.child_lister(
+    get_patron, "patron_id", "starts_on", status_choices=MEMBERSHIP_STATUSES
+)
+set_membership_status = status_setter(
+    "memberships",
+    "membership",
+    get_membership,
+    MEMBERSHIP_STATUSES,
+    MEMBERSHIP_TRANSITIONS,
+)
