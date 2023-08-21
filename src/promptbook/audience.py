@@ -114,3 +114,59 @@ set_membership_status = status_setter(
     MEMBERSHIP_STATUSES,
     MEMBERSHIP_TRANSITIONS,
 )
+
+
+def create_membership(
+    conn: Conn,
+    patron_id: int,
+    *,
+    actor: str,
+    starts_on: str,
+    ends_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> Membership:
+    patron = get_patron(conn, patron_id)
+    if not patron.active:
+        raise conflict("patron_inactive", "an inactive patron takes no membership")
+    start, end = parse_window(starts_on, ends_on)
+    cleaned = clean_fields(values, _MEMBERSHIP_SPECS, partial=False)
+    tier = cleaned.get("tier") or "friend"
+    overlap = conn.execute(
+        "SELECT id FROM memberships WHERE patron_id = ? AND tier = ?"
+        " AND status = 'active' AND starts_on <= ? AND ends_on >= ?",
+        (patron_id, tier, end.isoformat(), start.isoformat()),
+    ).fetchone()
+    if overlap is not None:
+        raise conflict("membership_overlap", "patron already holds that tier then")
+    row = {
+        **cleaned,
+        "patron_id": patron_id,
+        "tier": tier,
+        "starts_on": start.isoformat(),
+        "ends_on": end.isoformat(),
+        "fee_cents": cleaned.get("fee_cents") or 0,
+        "status": "active",
+    }
+    return _MEMBERSHIPS.create(conn, row, actor, now)
+
+
+def expiring_memberships(conn: Conn, *, as_of: str, days: int = 30) -> list[dict[str, Any]]:
+    """Active memberships ending within a window, soonest first."""
+    if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= 365:
+        raise conflict("expiry_window_invalid", "days must be between 0 and 365")
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT m.id AS membership_id, p.name AS patron_name, m.tier,
+               m.ends_on, m.fee_cents,
+               CAST(julianday(m.ends_on) - julianday(?) AS INTEGER) AS days_left
+        FROM memberships m
+        JOIN patrons p ON p.id = m.patron_id
+        WHERE m.status = 'active'
+          AND m.ends_on BETWEEN ? AND date(?, '+' || ? || ' days')
+        ORDER BY m.ends_on, p.name
+        """,
+        (day, day, day, days),
+    )
