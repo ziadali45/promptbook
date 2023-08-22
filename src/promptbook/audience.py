@@ -204,3 +204,53 @@ update_group_booking = _GROUPS.updater(_GROUP_SPECS)
 list_group_bookings = _GROUPS.child_lister(
     get_performance, "performance_id", "id", status_choices=GROUP_STATUSES
 )
+
+
+def _seats_taken(conn: Conn, performance_id: int) -> int:
+    row = conn.execute(
+        """
+        SELECT
+          (SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+           WHERE performance_id = ? AND status = 'confirmed')
+          + (SELECT COALESCE(SUM(seats), 0) FROM group_bookings
+             WHERE performance_id = ?
+               AND status IN ('held', 'confirmed'))
+          + (SELECT COALESCE(SUM(seats + companion_seats), 0)
+             FROM access_bookings
+             WHERE performance_id = ?
+               AND status IN ('requested', 'confirmed'))
+        """,
+        (performance_id, performance_id, performance_id),
+    ).fetchone()
+    return int(row[0])
+
+
+def create_group_booking(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    patron_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> GroupBooking:
+    performance = get_performance(conn, performance_id)
+    if performance.status in ("cancelled", "completed"):
+        raise conflict("performance_closed", "that performance takes no group bookings")
+    if patron_id is not None:
+        get_patron(conn, patron_id)
+    cleaned = clean_fields(values, _GROUP_SPECS, partial=False)
+    require_present(cleaned, "group_booking", "organiser")
+    seats = cleaned.get("seats") or 0
+    if seats < 8:
+        raise conflict("group_too_small", "a group booking needs at least eight seats")
+    if _seats_taken(conn, performance_id) + seats > performance.capacity:
+        raise conflict("group_over_capacity", "group seats exceed remaining capacity")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "patron_id": patron_id,
+        "deposit_cents": cleaned.get("deposit_cents") or 0,
+        "status": "held",
+    }
+    return _GROUPS.create(conn, row, actor, now)
