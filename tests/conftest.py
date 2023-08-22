@@ -14,9 +14,11 @@ import pytest
 from promptbook.cli import main
 from promptbook.errors import PromptbookError
 from promptbook.people import Person, create_person
+from promptbook.performances import schedule_performance
 from promptbook.productions import Production, create_production
 from promptbook.roles import Role, create_role
 from promptbook.store import init_db
+from promptbook.venues import create_venue
 
 ACTOR = "sam"
 NOW = "2027-01-01T09:00:00+00:00"
@@ -102,3 +104,29 @@ class CliRunner:
 @pytest.fixture()
 def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> CliRunner:
     return CliRunner(tmp_path / "promptbook.db", capsys)
+
+
+def make_performance(
+    conn: sqlite3.Connection, *, capacity: int = 10
+) -> tuple[int, int]:
+    """A production, a venue, and one scheduled performance."""
+    production = make_production(conn)
+    venue = create_venue(
+        conn,
+        actor=ACTOR,
+        now=NOW,
+        code="VEN-GRAND",
+        name="Grand",
+        capacity=capacity,
+    )
+    performance = schedule_performance(
+        conn,
+        production.id,
+        venue.id,
+        actor=ACTOR,
+        now=NOW,
+        performance_on="2027-03-01",
+        starts_at="19:30",
+        doors_at="19:00",
+    )
+    return production.id, performance.id
