@@ -170,3 +170,37 @@ def expiring_memberships(conn: Conn, *, as_of: str, days: int = 30) -> list[dict
         """,
         (day, day, day, days),
     )
+
+
+GROUP_STATUSES = ("held", "confirmed", "released", "cancelled")
+GROUP_TRANSITIONS = {
+    "held": ("confirmed", "released", "cancelled"),
+    "confirmed": ("released", "cancelled"),
+    "released": (),
+    "cancelled": (),
+}
+
+
+@dataclass(frozen=True)
+class GroupBooking(TimestampedRecord):
+    performance_id: int
+    patron_id: int | None
+    organiser: str
+    seats: int
+    deposit_cents: int
+    status: str
+    notes: str
+
+
+_GROUPS = Family("group_bookings", GroupBooking, "group_booking")
+_GROUP_SPECS: dict[str, FieldSpec] = {
+    "organiser": ("text", 160),
+    "seats": ("int", (1, 100000, False)),
+    "deposit_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_group_booking = _GROUPS.get
+update_group_booking = _GROUPS.updater(_GROUP_SPECS)
+list_group_bookings = _GROUPS.child_lister(
+    get_performance, "performance_id", "id", status_choices=GROUP_STATUSES
+)
