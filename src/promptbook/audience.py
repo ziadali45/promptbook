@@ -254,3 +254,48 @@ def create_group_booking(
         "status": "held",
     }
     return _GROUPS.create(conn, row, actor, now)
+
+
+set_group_booking_status = status_setter(
+    "group_bookings", "group_booking", get_group_booking, GROUP_STATUSES, GROUP_TRANSITIONS
+)
+
+ACCESS_KINDS = ("wheelchair", "captioned", "audio_described", "relaxed", "signed")
+ACCESS_STATUSES = ("requested", "confirmed", "cancelled")
+ACCESS_TRANSITIONS = {
+    "requested": ("confirmed", "cancelled"),
+    "confirmed": ("cancelled",),
+    "cancelled": (),
+}
+
+
+@dataclass(frozen=True)
+class AccessBooking(TimestampedRecord):
+    performance_id: int
+    patron_id: int | None
+    kind: str
+    seats: int
+    companion_seats: int
+    status: str
+    notes: str
+
+
+_ACCESS = Family("access_bookings", AccessBooking, "access_booking")
+_ACCESS_SPECS: dict[str, FieldSpec] = {
+    "kind": ("choice", ACCESS_KINDS),
+    "seats": ("int", (1, 1000, False)),
+    "companion_seats": ("int", (0, 1000, False)),
+    "notes": ("optional_text", 500),
+}
+get_access_booking = _ACCESS.get
+update_access_booking = _ACCESS.updater(_ACCESS_SPECS)
+list_access_bookings = _ACCESS.child_lister(
+    get_performance, "performance_id", "id", status_choices=ACCESS_STATUSES
+)
+set_access_booking_status = status_setter(
+    "access_bookings",
+    "access_booking",
+    get_access_booking,
+    ACCESS_STATUSES,
+    ACCESS_TRANSITIONS,
+)
