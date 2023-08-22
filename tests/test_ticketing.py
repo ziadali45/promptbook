@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import ACTOR, NOW, act, make_production, raises_code
+from conftest import act, make_performance, raises_code
 from promptbook.performances import (
     get_performance,
     list_performances,
     performances_between,
-    schedule_performance,
     set_performance_status,
 )
 from promptbook.ticketing import (
@@ -23,29 +22,6 @@ from promptbook.ticketing import (
     set_sale_status,
     sold_quantity,
 )
-from promptbook.venues import create_venue
-
-
-def make_performance(db: sqlite3.Connection) -> tuple[int, int]:
-    production = make_production(db)
-    venue = create_venue(
-        db,
-        actor=ACTOR,
-        now=NOW,
-        code="VEN-GRAND",
-        name="Grand",
-        capacity=10,
-    )
-    performance = act(
-        schedule_performance,
-        db,
-        production.id,
-        venue.id,
-        performance_on="2027-03-01",
-        starts_at="19:30",
-        doors_at="19:00",
-    )
-    return production.id, performance.id
 
 
 def test_performance_schedule(db: sqlite3.Connection) -> None:
