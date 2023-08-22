@@ -299,3 +299,51 @@ set_access_booking_status = status_setter(
     ACCESS_STATUSES,
     ACCESS_TRANSITIONS,
 )
+
+
+def create_access_booking(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    patron_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> AccessBooking:
+    performance = get_performance(conn, performance_id)
+    if performance.status in ("cancelled", "completed"):
+        raise conflict("performance_closed", "that performance takes no access bookings")
+    if patron_id is not None:
+        get_patron(conn, patron_id)
+    cleaned = clean_fields(values, _ACCESS_SPECS, partial=False)
+    require_present(cleaned, "access_booking", "kind")
+    seats = cleaned.get("seats") or 1
+    companions = cleaned.get("companion_seats") or 0
+    if companions > seats:
+        raise conflict(
+            "access_companions", "companion seats cannot outnumber access seats"
+        )
+    if _seats_taken(conn, performance_id) + seats + companions > performance.capacity:
+        raise conflict("access_over_capacity", "access seats exceed remaining capacity")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "patron_id": patron_id,
+        "seats": seats,
+        "companion_seats": companions,
+        "status": "requested",
+    }
+    return _ACCESS.create(conn, row, actor, now)
+
+
+def house_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Capacity, seats taken by channel, and headroom."""
+    performance = get_performance(conn, performance_id)
+    taken = _seats_taken(conn, performance_id)
+    return {
+        "performance_id": performance_id,
+        "capacity": performance.capacity,
+        "seats_taken": taken,
+        "seats_free": performance.capacity - taken,
+        "status": performance.status,
+    }
