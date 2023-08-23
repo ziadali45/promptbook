@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.accounts import get_account
-from promptbook.errors import conflict, validation
-from promptbook.family import Family, Page, TimestampedRecord
+from promptbook.errors import conflict
+from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
@@ -64,23 +64,9 @@ def create_entry(
     return _ENTRIES.create(conn, row, actor, now)
 
 
-def list_entries(
-    conn: Conn,
-    *,
-    status: str | None = None,
-    production_id: int | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> Page[JournalEntry]:
-    if status is not None and status not in STATUSES:
-        raise validation("status_invalid", f"status must be one of {STATUSES}")
-    return _ENTRIES.page(
-        conn,
-        "entry_on",
-        limit,
-        offset,
-        equals={"status": status, "production_id": production_id},
-    )
+list_entries = _ENTRIES.lister(
+    "entry_on", {"status": STATUSES}, active=False, equals=("production_id",)
+)
 
 
 @dataclass(frozen=True)
