@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import conflict, validation
-from promptbook.family import Family, Page, TimestampedRecord
+from promptbook.errors import conflict
+from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
@@ -124,16 +124,9 @@ def create_donation(
     return _DONATIONS.create(conn, row, actor, now)
 
 
-def list_donations(
-    conn: Conn,
-    *,
-    status: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> Page[Donation]:
-    if status is not None and status not in DONATION_STATUSES:
-        raise validation("status_invalid", f"status must be one of {DONATION_STATUSES}")
-    return _DONATIONS.page(conn, "donated_on", limit, offset, equals={"status": status})
+list_donations = _DONATIONS.lister(
+    "donated_on", {"status": DONATION_STATUSES}, active=False
+)
 
 
 def campaign_totals(conn: Conn) -> list[dict[str, object]]:
