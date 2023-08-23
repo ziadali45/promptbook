@@ -56,3 +56,51 @@ def test_membership_overlap_and_expiry(db: sqlite3.Connection) -> None:
     assert expiring[0]["patron_name"] == "Ada"
     assert expiring[0]["days_left"] == 30
     assert expiring_memberships(db, as_of="2027-01-01", days=30) == []
+
+
+def test_group_and_access_capacity(db: sqlite3.Connection) -> None:
+    _production_id, performance_id = make_performance(db, capacity=20)
+    with raises_code("group_too_small"):
+        act(
+            create_group_booking,
+            db,
+            performance_id,
+            organiser="School",
+            seats=4,
+        )
+    act(
+        create_group_booking,
+        db,
+        performance_id,
+        organiser="School",
+        seats=16,
+        deposit_cents="100.00",
+    )
+    with raises_code("access_companions"):
+        act(
+            create_access_booking,
+            db,
+            performance_id,
+            kind="wheelchair",
+            seats=1,
+            companion_seats=2,
+        )
+    act(
+        create_access_booking,
+        db,
+        performance_id,
+        kind="wheelchair",
+        seats=2,
+        companion_seats=2,
+    )
+    summary = house_summary(db, performance_id)
+    assert summary["seats_taken"] == 20
+    assert summary["seats_free"] == 0
+    with raises_code("group_over_capacity"):
+        act(
+            create_group_booking,
+            db,
+            performance_id,
+            organiser="Late group",
+            seats=8,
+        )
