@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import conflict, validation
-from promptbook.family import Family, Page, TimestampedRecord
+from promptbook.errors import conflict
+from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date, parse_window
@@ -84,16 +84,7 @@ def create_invoice(
     return _INVOICES.create(conn, row, actor, now, unique_field="code")
 
 
-def list_invoices(
-    conn: Conn,
-    *,
-    status: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> Page[Invoice]:
-    if status is not None and status not in INVOICE_STATUSES:
-        raise validation("status_invalid", f"status must be one of {INVOICE_STATUSES}")
-    return _INVOICES.page(conn, "due_on", limit, offset, equals={"status": status})
+list_invoices = _INVOICES.lister("due_on", {"status": INVOICE_STATUSES}, active=False)
 
 
 BILL_STATUSES = ("received", "approved", "part_paid", "paid", "disputed", "cancelled")
@@ -166,16 +157,7 @@ def create_bill(
     return _BILLS.create(conn, row, actor, now)
 
 
-def list_bills(
-    conn: Conn,
-    *,
-    status: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> Page[Bill]:
-    if status is not None and status not in BILL_STATUSES:
-        raise validation("status_invalid", f"status must be one of {BILL_STATUSES}")
-    return _BILLS.page(conn, "due_on", limit, offset, equals={"status": status})
+list_bills = _BILLS.lister("due_on", {"status": BILL_STATUSES}, active=False)
 
 
 PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "other")
