@@ -123,6 +123,7 @@ def child_leaves(
     status_specs: tuple[ArgSpec, ...] = (),
     extra: tuple[Leaf, ...] = (),
     add_name: str = "add",
+    parent_field: str = "id",
 ) -> tuple[Leaf, ...]:
     """Add/list/show/update/status leaves for a child family.
 
@@ -130,11 +131,16 @@ def child_leaves(
     ``status_specs`` ride along with a status change.
     """
     all_specs = (*specs, *add_specs)
+    parent_spec: ArgSpec = ID if parent_field == "id" else (parent_field, "int", None)
     add = (
         add_name,
         f"add a {entity}",
-        record_handler(lambda a, c: actor_call(creator, c, a.id, **spec_values(a, all_specs))),
-        args_with(all_specs, ID, required=("id", *add_required)),
+        record_handler(
+            lambda a, c: actor_call(
+                creator, c, getattr(a, parent_field), **spec_values(a, all_specs)
+            )
+        ),
+        args_with(all_specs, parent_spec, required=(parent_field, *add_required)),
     )
     if statuses:
         listing = (
