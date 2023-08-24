@@ -65,3 +65,40 @@ PATRON_LEAVES: tuple[Leaf, ...] = register_leaves(
         ),
     ),
 )
+
+
+_MEMBERSHIP: tuple[ArgSpec, ...] = (
+    ("tier", "choice", audience.MEMBERSHIP_TIERS),
+    ("fee_cents", "text", None),
+    NOTES,
+)
+
+MEMBERSHIP_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="membership",
+    specs=_MEMBERSHIP,
+    creator=audience.create_membership,
+    lister=audience.list_memberships,
+    getter=audience.get_membership,
+    updater=audience.update_membership,
+    statuses=audience.MEMBERSHIP_STATUSES,
+    setter=audience.set_membership_status,
+    list_fields=("id", "tier", "starts_on", "ends_on", "fee_cents", "status"),
+    add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
+    add_required=("starts_on", "ends_on"),
+    extra=(
+        (
+            "expiring",
+            "memberships expiring soon",
+            lambda a, c: list_result(
+                audience.expiring_memberships(
+                    _conn(c), as_of=a.as_of, days=a.days or 30
+                ),
+                ("membership_id", "patron_name", "tier", "ends_on", "days_left"),
+            ),
+            args_with(
+                (("as_of", "text", None), ("days", "int", None)),
+                required=("as_of",),
+            ),
+        ),
+    ),
+)
