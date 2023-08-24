@@ -102,3 +102,33 @@ MEMBERSHIP_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+
+_GROUP: tuple[ArgSpec, ...] = (
+    ("organiser", "text", None),
+    ("seats", "int", None),
+    ("deposit_cents", "text", None),
+    NOTES,
+)
+
+GROUP_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="group booking",
+    specs=_GROUP,
+    creator=audience.create_group_booking,
+    lister=audience.list_group_bookings,
+    getter=audience.get_group_booking,
+    updater=audience.update_group_booking,
+    statuses=audience.GROUP_STATUSES,
+    setter=audience.set_group_booking_status,
+    list_fields=("id", "organiser", "seats", "deposit_cents", "status"),
+    add_specs=(("patron_id", "int", None),),
+    add_required=("organiser", "seats"),
+    extra=(
+        (
+            "house",
+            "house capacity summary",
+            lambda a, c: audience.house_summary(_conn(c), a.id),
+            args_with((("id", "int", None),), required=("id",)),
+        ),
+    ),
+)
