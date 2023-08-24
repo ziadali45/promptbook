@@ -9,19 +9,16 @@ from promptbook.cli_core import (
     page_handler,
     record_handler,
     show_leaf,
-    update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import id_report_leaf, status_leaf
+from promptbook.cli_register import child_leaves, id_report_leaf, status_leaf
 from promptbook.cli_specs import (
-    ID,
     NAME,
     NOTES,
     ArgSpec,
     Leaf,
     args_with,
     id_choice_args,
-    id_paging,
     spec_values,
 )
 
@@ -34,30 +31,23 @@ _ROLE: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-ROLE_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a role to a production",
-        record_handler(
-            lambda a, c: actor_call(roles.create_role, c, a.id, **spec_values(a, _ROLE))
+ROLE_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="role",
+    specs=_ROLE,
+    creator=roles.create_role,
+    lister=roles.list_roles,
+    getter=roles.get_role,
+    updater=roles.update_role,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "code", "name", "kind", "billing_order", "active"),
+    add_required=("code", "name"),
+    extra=(
+        active_leaf("set-active", "a role", roles.set_role_active),
+        id_report_leaf(
+            "summary", "role summary by kind", roles.role_summary, ("kind", "roles")
         ),
-        args_with(_ROLE, ID, required=("id", "code", "name")),
     ),
-    (
-        "list",
-        "list production roles",
-        page_handler(
-            lambda a, c, limit, offset: roles.list_roles(
-                _conn(c), a.id, limit=limit, offset=offset
-            ),
-            ("id", "code", "name", "kind", "billing_order", "active"),
-        ),
-        id_paging,
-    ),
-    show_leaf("show", "role", roles.get_role),
-    update_leaf("update", "a role", _ROLE, roles.update_role),
-    active_leaf("set-active", "a role", roles.set_role_active),
-    id_report_leaf("summary", "role summary by kind", roles.role_summary, ("kind", "roles")),
 )
 
 _CASTING: tuple[ArgSpec, ...] = (
