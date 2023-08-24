@@ -28,3 +28,40 @@ _PATRON: tuple[ArgSpec, ...] = (
     ("consent_post", "flag", None),
     NOTES,
 )
+
+
+PATRON_LEAVES: tuple[Leaf, ...] = register_leaves(
+    entity="patron",
+    specs=_PATRON,
+    add_handler=record_handler(
+        lambda a, c: actor_call(audience.create_patron, c, **spec_values(a, _PATRON))
+    ),
+    add_configure=args_with(_PATRON, required=("code", "name")),
+    list_handler=page_handler(
+        lambda a, c, limit, offset: audience.list_patrons(
+            _conn(c),
+            active=flag_value(a.active),
+            kind=a.kind,
+            limit=limit,
+            offset=offset,
+        ),
+        ("id", "code", "name", "kind", "consent_email", "active"),
+    ),
+    list_configure=active_choice_args("kind", audience.PATRON_KINDS),
+    getter=audience.get_patron,
+    updater=audience.update_patron,
+    set_active=audience.set_patron_active,
+    extra=(
+        (
+            "mailing",
+            "consented mailing list for a channel",
+            lambda a, c: list_result(
+                audience.mailing_list(_conn(c), channel=a.channel),
+                ("patron_id", "code", "name", "email", "phone"),
+            ),
+            args_with(
+                (("channel", "choice", ("email", "post")),), required=("channel",)
+            ),
+        ),
+    ),
+)
