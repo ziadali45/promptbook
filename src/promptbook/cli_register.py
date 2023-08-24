@@ -29,6 +29,7 @@ from promptbook.cli_specs import (
     Leaf,
     args_with,
     id_choice_args,
+    id_paging,
     list_args,
     spec_values,
 )
@@ -135,17 +136,30 @@ def child_leaves(
         record_handler(lambda a, c: actor_call(creator, c, a.id, **spec_values(a, all_specs))),
         args_with(all_specs, ID, required=("id", *add_required)),
     )
-    listing = (
-        "list",
-        f"list {entity} records",
-        page_handler(
-            lambda a, c, limit, offset: lister(
-                require_conn(c), a.id, status=a.status, limit=limit, offset=offset
+    if statuses:
+        listing = (
+            "list",
+            f"list {entity} records",
+            page_handler(
+                lambda a, c, limit, offset: lister(
+                    require_conn(c), a.id, status=a.status, limit=limit, offset=offset
+                ),
+                list_fields,
             ),
-            list_fields,
-        ),
-        id_choice_args("status", statuses),
-    )
+            id_choice_args("status", statuses),
+        )
+    else:
+        listing = (
+            "list",
+            f"list {entity} records",
+            page_handler(
+                lambda a, c, limit, offset: lister(
+                    require_conn(c), a.id, limit=limit, offset=offset
+                ),
+                list_fields,
+            ),
+            id_paging,
+        )
     leaves: tuple[Leaf, ...] = (
         add,
         listing,
