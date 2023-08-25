@@ -132,3 +132,25 @@ GROUP_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+
+_ACCESS: tuple[ArgSpec, ...] = (
+    ("kind", "choice", audience.ACCESS_KINDS),
+    ("seats", "int", None),
+    ("companion_seats", "int", None),
+    NOTES,
+)
+
+ACCESS_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="access booking",
+    specs=_ACCESS,
+    creator=audience.create_access_booking,
+    lister=audience.list_access_bookings,
+    getter=audience.get_access_booking,
+    updater=audience.update_access_booking,
+    statuses=audience.ACCESS_STATUSES,
+    setter=audience.set_access_booking_status,
+    list_fields=("id", "kind", "seats", "companion_seats", "status"),
+    add_specs=(("patron_id", "int", None),),
+    add_required=("kind",),
+)
