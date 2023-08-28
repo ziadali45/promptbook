@@ -10,10 +10,10 @@ from promptbook.cli_core import (
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
+    child_leaves,
     id_report_leaf,
     plain_report_leaf,
     register_leaves,
-    status_leaf,
 )
 from promptbook.cli_specs import (
     CODE,
@@ -194,64 +194,45 @@ COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
     ),
 )
 
-FITTING_LEAVES: tuple[Leaf, ...] = (
-    (
-        "schedule",
-        "schedule a costume fitting",
-        record_handler(
-            lambda a, c: actor_call(
-                costumes.schedule_fitting,
-                c,
-                a.id,
-                a.person_id,
-                a.production_id,
-                fitting_on=a.fitting_on,
-                role_id=a.role_id,
-                due_on=a.due_on,
-                measurements=a.measurements,
-                alteration_notes=a.alteration_notes,
-                notes=a.notes,
-            )
-        ),
-        args_with(
+_FITTING: tuple[ArgSpec, ...] = (
+    ("measurements", "text", None),
+    ("alteration_notes", "text", None),
+    NOTES,
+)
+
+FITTING_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="costume fitting",
+    specs=_FITTING,
+    creator=costumes.schedule_fitting,
+    lister=costumes.list_fittings,
+    getter=costumes.get_fitting,
+    updater=costumes.update_fitting,
+    statuses=costumes.FITTING_STATUSES,
+    setter=costumes.set_fitting_status,
+    list_fields=("id", "costume_id", "person_id", "fitting_on", "status", "due_on"),
+    add_specs=(
+        ("person_id", "int", None),
+        ("production_id", "int", None),
+        ("role_id", "int", None),
+        ("fitting_on", "text", None),
+        ("due_on", "text", None),
+    ),
+    add_required=("person_id", "production_id", "fitting_on"),
+    add_name="schedule",
+    extra=(
+        id_report_leaf(
+            "plot",
+            "costume plot for a production",
+            costumes.costume_plot,
             (
-                ("person_id", "int", None),
-                ("production_id", "int", None),
-                ("role_id", "int", None),
-                ("fitting_on", "text", None),
-                ("due_on", "text", None),
-                ("measurements", "text", None),
-                ("alteration_notes", "text", None),
-                NOTES,
+                "fitting_id",
+                "costume_code",
+                "costume_name",
+                "person_name",
+                "role_name",
+                "fitting_on",
+                "status",
             ),
-            ID,
-            required=("id", "person_id", "production_id", "fitting_on"),
-        ),
-    ),
-    (
-        "list",
-        "list fittings for a production",
-        page_handler(
-            lambda a, c, limit, offset: costumes.list_fittings(
-                _conn(c), a.id, status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "costume_id", "person_id", "fitting_on", "status", "due_on"),
-        ),
-        id_choice_args("status", costumes.FITTING_STATUSES),
-    ),
-    status_leaf("fitting", costumes.set_fitting_status, costumes.FITTING_STATUSES),
-    id_report_leaf(
-        "plot",
-        "costume plot for a production",
-        costumes.costume_plot,
-        (
-            "fitting_id",
-            "costume_code",
-            "costume_name",
-            "person_name",
-            "role_name",
-            "fitting_on",
-            "status",
         ),
     ),
 )
