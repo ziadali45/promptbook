@@ -12,6 +12,7 @@ from promptbook.cli_core import (
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
+    child_leaves,
     plain_report_leaf,
     register_leaves,
     status_leaf,
@@ -141,56 +142,43 @@ PEOPLE_LEAVES: tuple[Leaf, ...] = register_leaves(
 )
 
 _REHEARSAL: tuple[ArgSpec, ...] = (
-    ("rehearsal_on", "text", None),
-    ("starts_at", "text", None),
-    ("ends_at", "text", None),
     ("venue", "text", None),
     ("called_by", "text", None),
     ("focus", "text", None),
     NOTES,
 )
 
-REHEARSAL_LEAVES: tuple[Leaf, ...] = (
-    (
-        "schedule",
-        "schedule a rehearsal",
-        record_handler(
-            lambda a, c: actor_call(
-                rehearsals.schedule_rehearsal,
-                c,
-                a.id,
-                **spec_values(a, _REHEARSAL),
-            )
-        ),
-        args_with(
-            _REHEARSAL,
-            ID,
-            required=("id", "rehearsal_on", "starts_at", "ends_at", "called_by"),
-        ),
+REHEARSAL_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="rehearsal",
+    specs=_REHEARSAL,
+    creator=rehearsals.schedule_rehearsal,
+    lister=rehearsals.list_rehearsals,
+    getter=rehearsals.get_rehearsal,
+    updater=rehearsals.update_rehearsal,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "rehearsal_on", "starts_at", "ends_at", "venue", "focus"),
+    add_specs=(
+        ("rehearsal_on", "text", None),
+        ("starts_at", "text", None),
+        ("ends_at", "text", None),
     ),
-    (
-        "list",
-        "list production rehearsals",
-        page_handler(
-            lambda a, c, limit, offset: rehearsals.list_rehearsals(
-                _conn(c), a.id, limit=limit, offset=offset
+    add_required=("rehearsal_on", "starts_at", "ends_at", "called_by"),
+    add_name="schedule",
+    extra=(
+        window_report_leaf(
+            "between",
+            "rehearsals in a window",
+            rehearsals.rehearsals_between,
+            (
+                "rehearsal_id",
+                "production_code",
+                "rehearsal_on",
+                "starts_at",
+                "ends_at",
+                "venue",
+                "focus",
             ),
-            ("id", "rehearsal_on", "starts_at", "ends_at", "venue", "focus"),
-        ),
-        id_paging,
-    ),
-    window_report_leaf(
-        "between",
-        "rehearsals in a window",
-        rehearsals.rehearsals_between,
-        (
-            "rehearsal_id",
-            "production_code",
-            "rehearsal_on",
-            "starts_at",
-            "ends_at",
-            "venue",
-            "focus",
         ),
     ),
 )
