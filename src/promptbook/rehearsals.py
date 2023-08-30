@@ -35,6 +35,7 @@ _SPECS: dict[str, FieldSpec] = {
 
 # fmt: off
 get_rehearsal = _REHEARSALS.get
+update_rehearsal = _REHEARSALS.updater(_SPECS)
 list_rehearsals = _REHEARSALS.child_lister(
     get_production, "production_id", "rehearsal_on")
 
