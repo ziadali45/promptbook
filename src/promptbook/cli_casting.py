@@ -3,24 +3,9 @@
 from __future__ import annotations
 
 from promptbook import castings, roles
-from promptbook.cli_core import (
-    active_leaf,
-    actor_call,
-    page_handler,
-    record_handler,
-    show_leaf,
-)
-from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import child_leaves, id_report_leaf, status_leaf
-from promptbook.cli_specs import (
-    NAME,
-    NOTES,
-    ArgSpec,
-    Leaf,
-    args_with,
-    id_choice_args,
-    spec_values,
-)
+from promptbook.cli_core import active_leaf
+from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_specs import NAME, NOTES, ArgSpec, Leaf
 
 _ROLE: tuple[ArgSpec, ...] = (
     ("code", "text", None),
@@ -56,39 +41,20 @@ _CASTING: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-CASTING_LEAVES: tuple[Leaf, ...] = (
-    (
-        "offer",
-        "offer a role to a person",
-        record_handler(
-            lambda a, c: actor_call(
-                castings.create_casting,
-                c,
-                a.role_id,
-                a.person_id,
-                **spec_values(a, _CASTING),
-            )
-        ),
-        args_with(
-            _CASTING,
-            ("role_id", "int", None),
-            ("person_id", "int", None),
-            required=("role_id", "person_id"),
-        ),
-    ),
-    (
-        "list",
-        "list castings for a role",
-        page_handler(
-            lambda a, c, limit, offset: castings.list_castings(
-                _conn(c), a.id, status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "role_id", "person_id", "status", "is_cover", "fee_cents"),
-        ),
-        id_choice_args("status", castings.STATUSES),
-    ),
-    show_leaf("show", "casting", castings.get_casting),
-    status_leaf("casting", castings.set_casting_status, castings.STATUSES),
+CASTING_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="casting",
+    specs=_CASTING,
+    creator=castings.create_casting,
+    lister=castings.list_castings,
+    getter=castings.get_casting,
+    updater=castings.update_casting,
+    statuses=castings.STATUSES,
+    setter=castings.set_casting_status,
+    list_fields=("id", "role_id", "person_id", "status", "is_cover", "fee_cents"),
+    add_specs=(("person_id", "int", None),),
+    add_required=("person_id",),
+    add_name="offer",
+    parent_field="role_id",
 )
 
 CASTING_REPORT_LEAVES: tuple[Leaf, ...] = (
