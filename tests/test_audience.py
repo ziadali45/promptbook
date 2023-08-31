@@ -104,3 +104,22 @@ def test_group_and_access_capacity(db: sqlite3.Connection) -> None:
             organiser="Late group",
             seats=8,
         )
+
+
+def test_audience_cli(cli: CliRunner) -> None:
+    patron = cli.ok(
+        "patrons", "add", "--code", "PAT-ADA", "--name", "Ada",
+        "--email", "ada@example.org", "--consent-email", "yes",
+    )
+    mailing = cli.ok("patrons", "mailing", "--channel", "email")
+    assert mailing["items"][0]["code"] == "PAT-ADA"
+    membership = cli.ok(
+        "memberships", "add", "--id", str(patron["id"]),
+        "--starts-on", "2027-01-01", "--ends-on", "2027-12-31",
+        "--tier", "friend", "--fee-cents", "50.00",
+    )
+    assert membership["status"] == "active"
+    expiring = cli.ok(
+        "memberships", "expiring", "--as-of", "2027-12-15", "--days", "30"
+    )
+    assert expiring["total"] == 1
