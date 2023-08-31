@@ -841,6 +841,43 @@ MIGRATION_26: tuple[str, ...] = (
     "CREATE INDEX group_booking_idx ON group_bookings (performance_id, status)",
 )
 
+MIGRATION_27: tuple[str, ...] = (
+    """
+    CREATE TABLE surveys (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL REFERENCES productions (id),
+        patron_id INTEGER REFERENCES patrons (id),
+        submitted_on TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 0,
+        recommend INTEGER NOT NULL DEFAULT 0,
+        comments TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE mailing_lists (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE list_subscriptions (
+        id INTEGER PRIMARY KEY,
+        list_id INTEGER NOT NULL REFERENCES mailing_lists (id),
+        patron_id INTEGER NOT NULL REFERENCES patrons (id),
+        status TEXT NOT NULL DEFAULT 'subscribed',
+        subscribed_on TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX survey_idx ON surveys (production_id, rating)",
+    "CREATE INDEX subscription_idx ON list_subscriptions (list_id, status)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -868,4 +905,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (24, "donors donations", MIGRATION_24),
     (25, "bank reconciliation", MIGRATION_25),
     (26, "patrons memberships group access", MIGRATION_26),
+    (27, "surveys mailing lists", MIGRATION_27),
 )
