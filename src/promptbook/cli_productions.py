@@ -21,14 +21,12 @@ from promptbook.cli_register import (
 from promptbook.cli_specs import (
     ACTIVE,
     CODE,
-    ID,
     NAME,
     NOTES,
     ArgSpec,
     Leaf,
     args_with,
     flag_value,
-    id_paging,
     list_args,
     spec_values,
 )
