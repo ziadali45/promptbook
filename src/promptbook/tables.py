@@ -204,5 +204,15 @@ TABLES: dict[str, tuple[str, ...]] = {
                         "kind", "seats", "companion_seats",
                         "status", "notes", "created_at",
                         "updated_at"),
+    "surveys": ("id", "production_id", "patron_id",
+                "submitted_on", "rating", "recommend",
+                "comments", "created_at", "updated_at"),
+    "mailing_lists": ("id", "code", "name", "description",
+                      "active", "notes", "created_at",
+                      "updated_at"),
+    "list_subscriptions": ("id", "list_id", "patron_id",
+                           "status", "subscribed_on",
+                           "notes", "created_at",
+                           "updated_at"),
 }
 # fmt: on
