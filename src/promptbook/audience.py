@@ -393,3 +393,27 @@ def create_survey(
         "recommend": cleaned.get("recommend") or 0,
     }
     return _SURVEYS.create(conn, row, actor, now)
+
+
+list_surveys = _SURVEYS.child_lister(get_production, "production_id", "submitted_on")
+
+
+def survey_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Response count, mean rating, and recommend share."""
+    get_production(conn, production_id)
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS responses,
+               COALESCE(AVG(rating), 0) AS mean_rating,
+               COALESCE(SUM(recommend), 0) AS recommends
+        FROM surveys WHERE production_id = ?
+        """,
+        (production_id,),
+    ).fetchone()
+    responses = int(row[0])
+    return {
+        "production_id": production_id,
+        "responses": responses,
+        "mean_rating": round(float(row[1]), 2),
+        "recommend_percent": round(100 * int(row[2]) / responses, 1) if responses else 0.0,
+    }
