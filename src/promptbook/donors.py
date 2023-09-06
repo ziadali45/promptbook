@@ -42,7 +42,7 @@ set_donor_active = _DONORS.active
 
 def donor_totals(conn: Conn) -> list[dict[str, object]]:
     """Received donation totals per donor, largest first."""
-    rows = query_dicts(
+    return query_dicts(
         conn,
         """
         SELECT d.id AS donor_id, d.name AS donor_name,
@@ -55,7 +55,6 @@ def donor_totals(conn: Conn) -> list[dict[str, object]]:
         ORDER BY total_cents DESC, d.name
         """,
     )
-    return [dict(row) for row in rows]
 
 
 DONATION_STATUSES = ("pledged", "received", "refunded", "void")
@@ -131,7 +130,7 @@ list_donations = _DONATIONS.lister(
 
 def campaign_totals(conn: Conn) -> list[dict[str, object]]:
     """Received totals per campaign, largest first."""
-    rows = query_dicts(
+    return query_dicts(
         conn,
         """
         SELECT campaign, COUNT(*) AS donations,
@@ -142,4 +141,3 @@ def campaign_totals(conn: Conn) -> list[dict[str, object]]:
         ORDER BY total_cents DESC, campaign
         """,
     )
-    return [dict(row) for row in rows]
