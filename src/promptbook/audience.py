@@ -14,6 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
+from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_window
 from promptbook.transitions import status_setter
@@ -347,3 +348,48 @@ def house_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         "seats_free": performance.capacity - taken,
         "status": performance.status,
     }
+
+
+@dataclass(frozen=True)
+class Survey(TimestampedRecord):
+    production_id: int
+    patron_id: int | None
+    submitted_on: str
+    rating: int
+    recommend: int
+    comments: str
+
+
+_SURVEYS = Family("surveys", Survey, "survey")
+_SURVEY_SPECS: dict[str, FieldSpec] = {
+    "rating": ("int", (1, 5, False)),
+    "recommend": ("flag", None),
+    "comments": ("optional_text", 1000),
+}
+get_survey = _SURVEYS.get
+update_survey = _SURVEYS.updater(_SURVEY_SPECS)
+
+
+def create_survey(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    submitted_on: str,
+    patron_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Survey:
+    get_production(conn, production_id)
+    if patron_id is not None:
+        get_patron(conn, patron_id)
+    cleaned = clean_fields(values, _SURVEY_SPECS, partial=False)
+    require_present(cleaned, "survey", "rating")
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "patron_id": patron_id,
+        "submitted_on": parse_date("submitted_on", submitted_on).isoformat(),
+        "recommend": cleaned.get("recommend") or 0,
+    }
+    return _SURVEYS.create(conn, row, actor, now)
