@@ -21,13 +21,16 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_specs import (
+    ACTIVE,
     ID,
     WINDOW_ARGS,
     ArgSpec,
     Configure,
     Handler,
     Leaf,
+    active_choice_args,
     args_with,
+    flag_value,
     id_choice_args,
     id_paging,
     list_args,
@@ -237,4 +240,57 @@ def stateful_leaves(
         update_leaf("update", f"a {entity}", specs, updater),
         status_leaf(entity, setter, statuses),
         *extra,
+    )
+
+
+def register_family_leaves(
+    *,
+    entity: str,
+    specs: tuple[ArgSpec, ...],
+    creator: Any,
+    lister: Any,
+    getter: Any,
+    updater: Any,
+    set_active: Any,
+    list_fields: tuple[str, ...],
+    add_required: tuple[str, ...] = (),
+    choice_field: str | None = None,
+    choice_values: tuple[str, ...] = (),
+    extra: tuple[Leaf, ...] = (),
+) -> tuple[Leaf, ...]:
+    """Register leaves for a family with the standard handlers.
+
+    The creator takes every spec value by name; the lister
+    takes ``active`` plus the optional choice filter. This
+    is the shape every register family already had, written
+    once instead of as two lambdas per family.
+    """
+
+    def list_handler(args: Any, conn: Any, limit: int, offset: int) -> Any:
+        filters = {choice_field: getattr(args, choice_field)} if choice_field else {}
+        return lister(
+            require_conn(conn),
+            active=flag_value(args.active),
+            limit=limit,
+            offset=offset,
+            **filters,
+        )
+
+    return register_leaves(
+        entity=entity,
+        specs=specs,
+        add_handler=record_handler(
+            lambda a, c: actor_call(creator, c, **spec_values(a, specs))
+        ),
+        add_configure=args_with(specs, required=add_required),
+        list_handler=page_handler(list_handler, list_fields),
+        list_configure=(
+            active_choice_args(choice_field, choice_values)
+            if choice_field
+            else list_args((ACTIVE,))
+        ),
+        getter=getter,
+        updater=updater,
+        set_active=set_active,
+        extra=extra,
     )
