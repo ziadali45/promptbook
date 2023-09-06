@@ -3,20 +3,10 @@
 from __future__ import annotations
 
 from promptbook import audience
-from promptbook.cli_core import actor_call, list_result, page_handler, record_handler
+from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import child_leaves, register_leaves
-from promptbook.cli_specs import (
-    CODE,
-    NAME,
-    NOTES,
-    ArgSpec,
-    Leaf,
-    active_choice_args,
-    args_with,
-    flag_value,
-    spec_values,
-)
+from promptbook.cli_register import child_leaves, register_family_leaves
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _PATRON: tuple[ArgSpec, ...] = (
     CODE,
@@ -30,27 +20,18 @@ _PATRON: tuple[ArgSpec, ...] = (
 )
 
 
-PATRON_LEAVES: tuple[Leaf, ...] = register_leaves(
+PATRON_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="patron",
     specs=_PATRON,
-    add_handler=record_handler(
-        lambda a, c: actor_call(audience.create_patron, c, **spec_values(a, _PATRON))
-    ),
-    add_configure=args_with(_PATRON, required=("code", "name")),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: audience.list_patrons(
-            _conn(c),
-            active=flag_value(a.active),
-            kind=a.kind,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "code", "name", "kind", "consent_email", "active"),
-    ),
-    list_configure=active_choice_args("kind", audience.PATRON_KINDS),
+    creator=audience.create_patron,
+    lister=audience.list_patrons,
     getter=audience.get_patron,
     updater=audience.update_patron,
     set_active=audience.set_patron_active,
+    list_fields=("id", "code", "name", "kind", "consent_email", "active"),
+    add_required=("code", "name"),
+    choice_field="kind",
+    choice_values=audience.PATRON_KINDS,
     extra=(
         (
             "mailing",
