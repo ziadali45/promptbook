@@ -13,7 +13,7 @@ from promptbook.cli_register import (
     child_leaves,
     id_report_leaf,
     plain_report_leaf,
-    register_leaves,
+    register_family_leaves,
 )
 from promptbook.cli_specs import (
     CODE,
@@ -22,11 +22,8 @@ from promptbook.cli_specs import (
     NOTES,
     ArgSpec,
     Leaf,
-    active_choice_args,
     args_with,
-    flag_value,
     id_choice_args,
-    spec_values,
 )
 from promptbook.inventory import ASSIGNMENT_STATUSES, CONDITIONS
 
@@ -42,27 +39,18 @@ _PROP: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-PROP_LEAVES: tuple[Leaf, ...] = register_leaves(
+PROP_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="prop",
     specs=_PROP,
-    add_handler=record_handler(
-        lambda a, c: actor_call(props.create_prop, c, **spec_values(a, _PROP))
-    ),
-    add_configure=args_with(_PROP, required=("code", "name")),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: props.list_props(
-            _conn(c),
-            active=flag_value(a.active),
-            condition=a.condition,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "code", "name", "category", "quantity", "condition", "location"),
-    ),
-    list_configure=active_choice_args("condition", CONDITIONS),
+    creator=props.create_prop,
+    lister=props.list_props,
     getter=props.get_prop,
     updater=props.update_prop,
     set_active=props.set_prop_active,
+    list_fields=("id", "code", "name", "category", "quantity", "condition", "location"),
+    add_required=("code", "name"),
+    choice_field="condition",
+    choice_values=CONDITIONS,
     extra=(
         (
             "assign",
@@ -163,27 +151,18 @@ _COSTUME: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-COSTUME_LEAVES: tuple[Leaf, ...] = register_leaves(
+COSTUME_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="costume",
     specs=_COSTUME,
-    add_handler=record_handler(
-        lambda a, c: actor_call(costumes.create_costume, c, **spec_values(a, _COSTUME))
-    ),
-    add_configure=args_with(_COSTUME, required=("code", "name")),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: costumes.list_costumes(
-            _conn(c),
-            active=flag_value(a.active),
-            condition=a.condition,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "code", "name", "size", "condition", "cleaning_state"),
-    ),
-    list_configure=active_choice_args("condition", CONDITIONS),
+    creator=costumes.create_costume,
+    lister=costumes.list_costumes,
     getter=costumes.get_costume,
     updater=costumes.update_costume,
     set_active=costumes.set_costume_active,
+    list_fields=("id", "code", "name", "size", "condition", "cleaning_state"),
+    add_required=("code", "name"),
+    choice_field="condition",
+    choice_values=CONDITIONS,
     extra=(
         plain_report_leaf(
             "cleaning-queue",
