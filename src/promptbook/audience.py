@@ -448,3 +448,62 @@ SUBSCRIPTION_TRANSITIONS = {
     "subscribed": ("unsubscribed",),
     "unsubscribed": ("subscribed",),
 }
+
+
+@dataclass(frozen=True)
+class ListSubscription(TimestampedRecord):
+    list_id: int
+    patron_id: int
+    status: str
+    subscribed_on: str
+    notes: str
+
+
+_SUBSCRIPTIONS = Family("list_subscriptions", ListSubscription, "list_subscription")
+_SUBSCRIPTION_SPECS: dict[str, FieldSpec] = {"notes": ("optional_text", 500)}
+get_subscription = _SUBSCRIPTIONS.get
+update_subscription = _SUBSCRIPTIONS.updater(_SUBSCRIPTION_SPECS)
+list_subscriptions = _SUBSCRIPTIONS.child_lister(
+    get_mailing_list, "list_id", "subscribed_on", status_choices=SUBSCRIPTION_STATUSES
+)
+set_subscription_status = status_setter(
+    "list_subscriptions",
+    "list_subscription",
+    get_subscription,
+    SUBSCRIPTION_STATUSES,
+    SUBSCRIPTION_TRANSITIONS,
+)
+
+
+def create_subscription(
+    conn: Conn,
+    list_id: int,
+    *,
+    actor: str,
+    patron_id: int,
+    subscribed_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> ListSubscription:
+    mailing = get_mailing_list(conn, list_id)
+    patron = get_patron(conn, patron_id)
+    if not mailing.active or not patron.active:
+        raise conflict("subscription_inactive", "list and patron must both be active")
+    if not patron.consent_email:
+        raise conflict("subscription_no_consent", "patron has not consented to email")
+    existing = conn.execute(
+        "SELECT id FROM list_subscriptions WHERE list_id = ? AND patron_id = ?"
+        " AND status = 'subscribed'",
+        (list_id, patron_id),
+    ).fetchone()
+    if existing is not None:
+        raise conflict("subscription_exists", "patron already subscribes to that list")
+    cleaned = clean_fields(values, _SUBSCRIPTION_SPECS, partial=False)
+    row = {
+        **cleaned,
+        "list_id": list_id,
+        "patron_id": patron_id,
+        "status": "subscribed",
+        "subscribed_on": parse_date("subscribed_on", subscribed_on).isoformat(),
+    }
+    return _SUBSCRIPTIONS.create(conn, row, actor, now)
