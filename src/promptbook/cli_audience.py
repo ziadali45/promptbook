@@ -135,3 +135,32 @@ ACCESS_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_specs=(("patron_id", "int", None),),
     add_required=("kind",),
 )
+
+
+_SURVEY: tuple[ArgSpec, ...] = (
+    ("rating", "int", None),
+    ("recommend", "flag", None),
+    ("comments", "text", None),
+)
+
+SURVEY_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="survey",
+    specs=_SURVEY,
+    creator=audience.create_survey,
+    lister=audience.list_surveys,
+    getter=audience.get_survey,
+    updater=audience.update_survey,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "submitted_on", "rating", "recommend"),
+    add_specs=(("submitted_on", "text", None), ("patron_id", "int", None)),
+    add_required=("submitted_on", "rating"),
+    extra=(
+        (
+            "summary",
+            "survey summary for a production",
+            lambda a, c: audience.survey_summary(_conn(c), a.id),
+            args_with((("id", "int", None),), required=("id",)),
+        ),
+    ),
+)
