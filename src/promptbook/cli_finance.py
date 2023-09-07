@@ -9,13 +9,12 @@ from promptbook import accounts, donors, finance_reports, grants, invoices, jour
 from promptbook.cli_core import (
     actor_call,
     list_result,
-    page_handler,
     record_handler,
     show_leaf,
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import plain_report_leaf, register_leaves, stateful_leaves
+from promptbook.cli_register import plain_report_leaf, register_family_leaves, stateful_leaves
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -24,9 +23,7 @@ from promptbook.cli_specs import (
     NOTES,
     ArgSpec,
     Leaf,
-    active_choice_args,
     args_with,
-    flag_value,
     spec_values,
 )
 
@@ -37,27 +34,18 @@ _ACCOUNT: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-ACCOUNT_LEAVES: tuple[Leaf, ...] = register_leaves(
+ACCOUNT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="account",
     specs=_ACCOUNT,
-    add_handler=record_handler(
-        lambda a, c: actor_call(accounts.create_account, c, **spec_values(a, _ACCOUNT))
-    ),
-    add_configure=args_with(_ACCOUNT, required=("code", "name")),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: accounts.list_accounts(
-            _conn(c),
-            active=flag_value(a.active),
-            kind=a.kind,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "code", "name", "kind", "active"),
-    ),
-    list_configure=active_choice_args("kind", accounts.KINDS),
+    creator=accounts.create_account,
+    lister=accounts.list_accounts,
     getter=accounts.get_account,
     updater=accounts.update_account,
     set_active=accounts.set_account_active,
+    list_fields=("id", "code", "name", "kind", "active"),
+    add_required=("code", "name"),
+    choice_field="kind",
+    choice_values=accounts.KINDS,
     extra=(
         plain_report_leaf(
             "summary", "accounts by kind", accounts.kind_summary, ("kind", "accounts")
@@ -283,27 +271,18 @@ _DONOR: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-DONOR_LEAVES: tuple[Leaf, ...] = register_leaves(
+DONOR_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="donor",
     specs=_DONOR,
-    add_handler=record_handler(
-        lambda a, c: actor_call(donors.create_donor, c, **spec_values(a, _DONOR))
-    ),
-    add_configure=args_with(_DONOR, required=("name",)),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: donors.list_donors(
-            _conn(c),
-            active=flag_value(a.active),
-            kind=a.kind,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "name", "email", "kind", "active"),
-    ),
-    list_configure=active_choice_args("kind", donors.KINDS),
+    creator=donors.create_donor,
+    lister=donors.list_donors,
     getter=donors.get_donor,
     updater=donors.update_donor,
     set_active=donors.set_donor_active,
+    list_fields=("id", "name", "email", "kind", "active"),
+    add_required=("name",),
+    choice_field="kind",
+    choice_values=donors.KINDS,
     extra=(
         plain_report_leaf(
             "totals",
