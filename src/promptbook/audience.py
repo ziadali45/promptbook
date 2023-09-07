@@ -417,3 +417,34 @@ def survey_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "mean_rating": round(float(row[1]), 2),
         "recommend_percent": round(100 * int(row[2]) / responses, 1) if responses else 0.0,
     }
+
+
+@dataclass(frozen=True)
+class MailingList(TimestampedRecord):
+    code: str
+    name: str
+    description: str
+    notes: str
+    active: int
+
+
+_LISTS = Family("mailing_lists", MailingList, "mailing_list")
+_LIST_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "description": ("optional_text", 500),
+    "notes": ("optional_text", 500),
+}
+create_mailing_list = _LISTS.creator(
+    _LIST_SPECS, "code", "name", unique_field="code"
+)
+get_mailing_list = _LISTS.get
+list_mailing_lists = _LISTS.lister("code")
+update_mailing_list = _LISTS.updater(_LIST_SPECS, unique_field="code")
+set_mailing_list_active = _LISTS.active
+
+SUBSCRIPTION_STATUSES = ("subscribed", "unsubscribed")
+SUBSCRIPTION_TRANSITIONS = {
+    "subscribed": ("unsubscribed",),
+    "unsubscribed": ("subscribed",),
+}
