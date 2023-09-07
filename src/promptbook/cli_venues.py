@@ -13,23 +13,10 @@ from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     child_leaves,
     plain_report_leaf,
-    register_leaves,
+    register_family_leaves,
     window_report_leaf,
 )
-from promptbook.cli_specs import (
-    ACTIVE,
-    CODE,
-    ID,
-    NAME,
-    NOTES,
-    ArgSpec,
-    Leaf,
-    args_with,
-    flag_value,
-    id_paging,
-    list_args,
-    spec_values,
-)
+from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with, id_paging
 
 _VENUE: tuple[ArgSpec, ...] = (
     CODE,
@@ -47,23 +34,16 @@ _VENUE: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-VENUE_LEAVES: tuple[Leaf, ...] = register_leaves(
+VENUE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="venue",
     specs=_VENUE,
-    add_handler=record_handler(
-        lambda a, c: actor_call(venues.create_venue, c, **spec_values(a, _VENUE))
-    ),
-    add_configure=args_with(_VENUE, required=("code", "name")),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: venues.list_venues(
-            _conn(c), active=flag_value(a.active), limit=limit, offset=offset
-        ),
-        ("id", "code", "name", "city", "capacity", "active"),
-    ),
-    list_configure=list_args((ACTIVE,)),
+    creator=venues.create_venue,
+    lister=venues.list_venues,
     getter=venues.get_venue,
     updater=venues.update_venue,
     set_active=venues.set_venue_active,
+    list_fields=("id", "code", "name", "city", "capacity", "active"),
+    add_required=("code", "name"),
     extra=(
         plain_report_leaf(
             "capacity",
