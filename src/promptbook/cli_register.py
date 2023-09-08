@@ -254,6 +254,7 @@ def register_family_leaves(
     set_active: Any,
     list_fields: tuple[str, ...],
     add_required: tuple[str, ...] = (),
+    add_specs: tuple[ArgSpec, ...] = (),
     choice_field: str | None = None,
     choice_values: tuple[str, ...] = (),
     extra: tuple[Leaf, ...] = (),
@@ -280,9 +281,9 @@ def register_family_leaves(
         entity=entity,
         specs=specs,
         add_handler=record_handler(
-            lambda a, c: actor_call(creator, c, **spec_values(a, specs))
+            lambda a, c: actor_call(creator, c, **spec_values(a, (*specs, *add_specs)))
         ),
-        add_configure=args_with(specs, required=add_required),
+        add_configure=args_with((*specs, *add_specs), required=add_required),
         list_handler=page_handler(list_handler, list_fields),
         list_configure=(
             active_choice_args(choice_field, choice_values)
