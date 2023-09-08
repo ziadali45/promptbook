@@ -164,3 +164,37 @@ SURVEY_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+
+_LIST: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("description", "text", None),
+    NOTES,
+)
+
+MAILING_LIST_LEAVES: tuple[Leaf, ...] = register_family_leaves(
+    entity="mailing list",
+    specs=_LIST,
+    creator=audience.create_mailing_list,
+    lister=audience.list_mailing_lists,
+    getter=audience.get_mailing_list,
+    updater=audience.update_mailing_list,
+    set_active=audience.set_mailing_list_active,
+    list_fields=("id", "code", "name", "active"),
+    add_required=("code", "name"),
+)
+
+SUBSCRIPTION_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="list subscription",
+    specs=(NOTES,),
+    creator=audience.create_subscription,
+    lister=audience.list_subscriptions,
+    getter=audience.get_subscription,
+    updater=audience.update_subscription,
+    statuses=audience.SUBSCRIPTION_STATUSES,
+    setter=audience.set_subscription_status,
+    list_fields=("id", "patron_id", "status", "subscribed_on"),
+    add_specs=(("patron_id", "int", None), ("subscribed_on", "text", None)),
+    add_required=("patron_id", "subscribed_on"),
+)
