@@ -2,34 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from promptbook import people, productions, rehearsals
-from promptbook.cli_core import (
-    actor_call,
-    page_handler,
-    record_handler,
-)
-from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     child_leaves,
     plain_report_leaf,
-    register_leaves,
+    register_family_leaves,
     status_leaf,
     window_report_leaf,
 )
-from promptbook.cli_specs import (
-    ACTIVE,
-    CODE,
-    NAME,
-    NOTES,
-    ArgSpec,
-    Leaf,
-    args_with,
-    flag_value,
-    list_args,
-    spec_values,
-)
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 
 _PRODUCTION: tuple[ArgSpec, ...] = (
     CODE,
@@ -39,43 +20,19 @@ _PRODUCTION: tuple[ArgSpec, ...] = (
 )
 
 
-def _production_list_args(parser: Any) -> None:
-    list_args((ACTIVE,))(parser)
-    parser.add_argument("--status", choices=productions.STATUSES)
-
-
-_production_list = page_handler(
-    lambda a, c, limit, offset: productions.list_productions(
-        _conn(c),
-        active=flag_value(a.active),
-        status=a.status,
-        limit=limit,
-        offset=offset,
-    ),
-    ("id", "code", "title", "status", "opens_on", "closes_on", "active"),
-)
-
-PRODUCTION_LEAVES: tuple[Leaf, ...] = register_leaves(
+PRODUCTION_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="production",
     specs=_PRODUCTION,
-    add_handler=record_handler(
-        lambda a, c: actor_call(
-            productions.create_production,
-            c,
-            opens_on=a.opens_on,
-            closes_on=a.closes_on,
-            **spec_values(a, _PRODUCTION),
-        )
-    ),
-    add_configure=args_with(
-        (*_PRODUCTION, ("opens_on", "text", None), ("closes_on", "text", None)),
-        required=("code", "title"),
-    ),
-    list_handler=_production_list,
-    list_configure=_production_list_args,
+    creator=productions.create_production,
+    lister=productions.list_productions,
     getter=productions.get_production,
     updater=productions.update_production,
     set_active=productions.set_production_active,
+    list_fields=("id", "code", "title", "status", "opens_on", "closes_on", "active"),
+    add_required=("code", "title"),
+    add_specs=(("opens_on", "text", None), ("closes_on", "text", None)),
+    choice_field="status",
+    choice_values=productions.STATUSES,
     extra=(
         status_leaf("production", productions.set_production_status, productions.STATUSES),
         window_report_leaf(
@@ -103,35 +60,18 @@ _PERSON: tuple[ArgSpec, ...] = (
 )
 
 
-def _person_list_args(parser: Any) -> None:
-    list_args((ACTIVE,))(parser)
-    parser.add_argument("--kind", choices=people.KINDS)
-
-
-_person_list = page_handler(
-    lambda a, c, limit, offset: people.list_people(
-        _conn(c),
-        active=flag_value(a.active),
-        kind=a.kind,
-        limit=limit,
-        offset=offset,
-    ),
-    ("id", "code", "name", "kind", "email", "active"),
-)
-
-PEOPLE_LEAVES: tuple[Leaf, ...] = register_leaves(
+PEOPLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="person",
     specs=_PERSON,
-    add_handler=record_handler(
-        lambda a, c: actor_call(people.create_person, c, **spec_values(a, _PERSON))
-    ),
-    add_configure=args_with(_PERSON, required=("code", "name")),
-    list_handler=_person_list,
-    list_configure=_person_list_args,
-    list_label="list people",
+    creator=people.create_person,
+    lister=people.list_people,
     getter=people.get_person,
     updater=people.update_person,
     set_active=people.set_person_active,
+    list_fields=("id", "code", "name", "kind", "email", "active"),
+    add_required=("code", "name"),
+    choice_field="kind",
+    choice_values=people.KINDS,
     extra=(
         plain_report_leaf(
             "summary", "people summary by kind", people.kind_summary, ("kind", "people")
