@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import CliRunner, act, make_performance, raises_code
+from conftest import CliRunner, act, make_performance, make_production, raises_code
 from promptbook.audience import (
     create_access_booking,
     create_group_booking,
+    create_mailing_list,
     create_membership,
     create_patron,
+    create_subscription,
+    create_survey,
     expiring_memberships,
     house_summary,
     mailing_list,
+    survey_summary,
 )
 
 
@@ -123,3 +127,47 @@ def test_audience_cli(cli: CliRunner) -> None:
         "memberships", "expiring", "--as-of", "2027-12-15", "--days", "30"
     )
     assert expiring["total"] == 1
+
+
+def test_survey_and_subscription(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    patron = act(
+        create_patron, db, code="PAT-ADA", name="Ada", consent_email=True
+    )
+    act(
+        create_survey,
+        db,
+        production.id,
+        submitted_on="2027-03-10",
+        patron_id=patron.id,
+        rating=5,
+        recommend=True,
+    )
+    act(
+        create_survey,
+        db,
+        production.id,
+        submitted_on="2027-03-11",
+        rating=3,
+        recommend=False,
+    )
+    summary = survey_summary(db, production.id)
+    assert summary["responses"] == 2
+    assert summary["mean_rating"] == 4.0
+    assert summary["recommend_percent"] == 50.0
+    mailing = act(create_mailing_list, db, code="NEWS", name="Newsletter")
+    act(
+        create_subscription,
+        db,
+        mailing.id,
+        patron_id=patron.id,
+        subscribed_on="2027-03-12",
+    )
+    with raises_code("subscription_exists"):
+        act(
+            create_subscription,
+            db,
+            mailing.id,
+            patron_id=patron.id,
+            subscribed_on="2027-03-13",
+        )
