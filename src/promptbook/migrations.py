@@ -878,6 +878,60 @@ MIGRATION_27: tuple[str, ...] = (
     "CREATE INDEX subscription_idx ON list_subscriptions (list_id, status)",
 )
 
+MIGRATION_28: tuple[str, ...] = (
+    """
+    CREATE TABLE usher_shifts (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL REFERENCES performances (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        role TEXT NOT NULL DEFAULT 'usher',
+        starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE house_incidents (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER REFERENCES performances (id),
+        reported_on TEXT NOT NULL, kind TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'minor',
+        description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE lost_property (
+        id INTEGER PRIMARY KEY,
+        found_on TEXT NOT NULL, description TEXT NOT NULL,
+        location TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'held',
+        claimed_by TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE merchandise (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        price_cents INTEGER NOT NULL DEFAULT 0, stock INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE merch_sales (
+        id INTEGER PRIMARY KEY,
+        merchandise_id INTEGER NOT NULL REFERENCES merchandise (id),
+        performance_id INTEGER REFERENCES performances (id),
+        sold_on TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
+        unit_price_cents INTEGER NOT NULL DEFAULT 0, total_cents INTEGER NOT NULL DEFAULT 0,
+        channel TEXT NOT NULL DEFAULT 'foyer',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX usher_idx ON usher_shifts (performance_id, person_id)",
+    "CREATE INDEX merch_sale_idx ON merch_sales (merchandise_id, sold_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -906,4 +960,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (25, "bank reconciliation", MIGRATION_25),
     (26, "patrons memberships group access", MIGRATION_26),
     (27, "surveys mailing lists", MIGRATION_27),
+    (28, "front of house", MIGRATION_28),
 )
