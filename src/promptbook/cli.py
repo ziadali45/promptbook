@@ -9,8 +9,11 @@ from promptbook import __version__
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
     GROUP_LEAVES,
+    MAILING_LIST_LEAVES,
     MEMBERSHIP_LEAVES,
     PATRON_LEAVES,
+    SUBSCRIPTION_LEAVES,
+    SURVEY_LEAVES,
 )
 from promptbook.cli_bank import BANK_ACCOUNT_LEAVES, BANK_LINE_LEAVES, BANK_STATEMENT_LEAVES
 from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
@@ -134,6 +137,9 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("memberships", "patron memberships", MEMBERSHIP_LEAVES),
     ("group-bookings", "group bookings", GROUP_LEAVES),
     ("access-bookings", "access bookings", ACCESS_LEAVES),
+    ("surveys", "audience surveys", SURVEY_LEAVES),
+    ("mailing-lists", "mailing lists", MAILING_LIST_LEAVES),
+    ("subscriptions", "list subscriptions", SUBSCRIPTION_LEAVES),
 )
 
 
