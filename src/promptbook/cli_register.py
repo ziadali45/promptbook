@@ -127,6 +127,7 @@ def child_leaves(
     extra: tuple[Leaf, ...] = (),
     add_name: str = "add",
     parent_field: str = "id",
+    list_name: str = "list",
 ) -> tuple[Leaf, ...]:
     """Add/list/show/update/status leaves for a child family.
 
@@ -147,7 +148,7 @@ def child_leaves(
     )
     if statuses:
         listing = (
-            "list",
+            list_name,
             f"list {entity} records",
             page_handler(
                 lambda a, c, limit, offset: lister(
@@ -159,7 +160,7 @@ def child_leaves(
         )
     else:
         listing = (
-            "list",
+            list_name,
             f"list {entity} records",
             page_handler(
                 lambda a, c, limit, offset: lister(
