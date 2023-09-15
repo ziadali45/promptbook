@@ -128,6 +128,9 @@ def child_leaves(
     add_name: str = "add",
     parent_field: str = "id",
     list_name: str = "list",
+    show_name: str = "show",
+    update_name: str = "update",
+    status_name: str = "status",
 ) -> tuple[Leaf, ...]:
     """Add/list/show/update/status leaves for a child family.
 
@@ -173,13 +176,13 @@ def child_leaves(
     leaves: tuple[Leaf, ...] = (
         add,
         listing,
-        show_leaf("show", entity, getter),
-        update_leaf("update", f"a {entity}", specs, updater),
+        show_leaf(show_name, entity, getter),
+        update_leaf(update_name, f"a {entity}", specs, updater),
     )
     if setter is not None:
         leaves += (
             (
-                "status",
+                status_name,
                 f"set {entity} status",
                 record_handler(
                     lambda a, c: actor_call(
