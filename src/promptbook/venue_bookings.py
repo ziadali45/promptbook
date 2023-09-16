@@ -51,6 +51,8 @@ list_bookings = _BOOKINGS.child_lister(
     get_venue, "venue_id", "booking_on", status_choices=BOOKING_STATUSES
 )
 list_blackouts = _BLACKOUTS.child_lister(get_venue, "venue_id", "starts_on")
+get_blackout = _BLACKOUTS.get
+update_blackout = _BLACKOUTS.updater({"reason": ("optional_text", 500)})
 
 
 def _check_window(conn: Conn, venue_id: int, day: str, start: str, end: str) -> None:
