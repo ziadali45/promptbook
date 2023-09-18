@@ -3,12 +3,7 @@
 from __future__ import annotations
 
 from promptbook import venue_bookings, venues
-from promptbook.cli_core import (
-    actor_call,
-    list_result,
-    page_handler,
-    record_handler,
-)
+from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     child_leaves,
@@ -16,7 +11,7 @@ from promptbook.cli_register import (
     register_family_leaves,
     window_report_leaf,
 )
-from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with, id_paging
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _VENUE: tuple[ArgSpec, ...] = (
     CODE,
@@ -94,39 +89,22 @@ BOOKING_LEAVES: tuple[Leaf, ...] = child_leaves(
 )
 
 BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "blackout",
-        "add a venue blackout",
-        record_handler(
-            lambda a, c: actor_call(
-                venue_bookings.add_blackout,
-                c,
-                a.id,
-                starts_on=a.starts_on,
-                ends_on=a.ends_on,
-                reason=a.reason or "",
-            )
-        ),
-        args_with(
-            (
-                ("starts_on", "text", None),
-                ("ends_on", "text", None),
-                ("reason", "text", None),
-            ),
-            ID,
-            required=("id", "starts_on", "ends_on"),
-        ),
-    ),
-    (
-        "blackouts",
-        "list venue blackouts",
-        page_handler(
-            lambda a, c, limit, offset: venue_bookings.list_blackouts(
-                _conn(c), a.id, limit=limit, offset=offset
-            ),
-            ("id", "starts_on", "ends_on", "reason"),
-        ),
-        id_paging,
+    *child_leaves(
+        entity="venue blackout",
+        specs=(("reason", "text", None),),
+        creator=venue_bookings.add_blackout,
+        lister=venue_bookings.list_blackouts,
+        getter=venue_bookings.get_blackout,
+        updater=venue_bookings.update_blackout,
+        statuses=(),
+        setter=None,
+        list_fields=("id", "starts_on", "ends_on", "reason"),
+        add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
+        add_required=("starts_on", "ends_on"),
+        add_name="blackout",
+        list_name="blackouts",
+        show_name="blackout-show",
+        update_name="blackout-update",
     ),
     window_report_leaf(
         "between",

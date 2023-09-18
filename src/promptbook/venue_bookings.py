@@ -145,7 +145,7 @@ def add_blackout(
     actor: str,
     starts_on: str,
     ends_on: str,
-    reason: str = "",
+    reason: str | None = None,
     now: Stamp = None,
 ) -> VenueBlackout:
     get_venue(conn, venue_id)
@@ -154,7 +154,7 @@ def add_blackout(
         "venue_id": venue_id,
         "starts_on": start.isoformat(),
         "ends_on": end.isoformat(),
-        "reason": reason.strip(),
+        "reason": (reason or "").strip(),
     }
     return _BLACKOUTS.create(conn, row, actor, now)
 
