@@ -54,3 +54,43 @@ list_shifts = _SHIFTS.child_lister(
 set_shift_status = status_setter(
     "usher_shifts", "usher_shift", get_shift, SHIFT_STATUSES, SHIFT_TRANSITIONS
 )
+
+
+def create_shift(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    person_id: int,
+    starts_at: str,
+    ends_at: str,
+    now: Stamp = None,
+    **values: Any,
+) -> UsherShift:
+    performance = get_performance(conn, performance_id)
+    person = get_person(conn, person_id)
+    if performance.status in ("cancelled", "completed"):
+        raise conflict("performance_closed", "that performance takes no usher shifts")
+    if not person.active:
+        raise conflict("person_inactive", "an inactive person takes no shifts")
+    start, end = parse_time("starts_at", starts_at), parse_time("ends_at", ends_at)
+    if end <= start:
+        raise conflict("shift_times_inverted", "ends_at must follow starts_at")
+    clash = conn.execute(
+        "SELECT id FROM usher_shifts WHERE performance_id = ? AND person_id = ?"
+        " AND status IN ('scheduled', 'confirmed') AND starts_at < ? AND ends_at > ?",
+        (performance_id, person_id, end, start),
+    ).fetchone()
+    if clash is not None:
+        raise conflict("shift_overlap", "person already holds a shift then")
+    cleaned = clean_fields(values, _SHIFT_SPECS, partial=False)
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "person_id": person_id,
+        "role": cleaned.get("role") or "usher",
+        "starts_at": start,
+        "ends_at": end,
+        "status": "scheduled",
+    }
+    return _SHIFTS.create(conn, row, actor, now)
