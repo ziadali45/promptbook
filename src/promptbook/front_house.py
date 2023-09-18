@@ -179,3 +179,36 @@ def open_incidents(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
+
+
+LOST_STATUSES = ("held", "claimed", "disposed", "donated")
+LOST_TRANSITIONS = {
+    "held": ("claimed", "disposed", "donated"),
+    "claimed": (),
+    "disposed": (),
+    "donated": (),
+}
+
+
+@dataclass(frozen=True)
+class LostProperty(TimestampedRecord):
+    found_on: str
+    description: str
+    location: str
+    status: str
+    claimed_by: str
+    notes: str
+
+
+_LOST = Family("lost_property", LostProperty, "lost_property")
+_LOST_SPECS: dict[str, FieldSpec] = {
+    "description": ("text", 500),
+    "location": ("optional_text", 160),
+    "claimed_by": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+get_lost_property = _LOST.get
+update_lost_property = _LOST.updater(_LOST_SPECS)
+list_lost_property = _LOST.lister(
+    "found_on", {"status": LOST_STATUSES}, active=False
+)
