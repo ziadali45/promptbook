@@ -136,3 +136,46 @@ set_incident_status = status_setter(
     INCIDENT_STATUSES,
     INCIDENT_TRANSITIONS,
 )
+
+
+def create_incident(
+    conn: Conn,
+    *,
+    actor: str,
+    reported_on: str,
+    performance_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> HouseIncident:
+    if performance_id is not None:
+        get_performance(conn, performance_id)
+    cleaned = clean_fields(values, _INCIDENT_SPECS, partial=False)
+    require_present(cleaned, "house_incident", "kind", "description")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "reported_on": parse_date("reported_on", reported_on).isoformat(),
+        "severity": cleaned.get("severity") or "minor",
+        "status": "open",
+    }
+    return _INCIDENTS.create(conn, row, actor, now)
+
+
+def open_incidents(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Unclosed incidents aged against a date, serious first."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS incident_id, reported_on, kind, severity,
+               description, status,
+               CAST(julianday(?) - julianday(reported_on) AS INTEGER)
+                   AS days_open
+        FROM house_incidents
+        WHERE status != 'closed'
+        ORDER BY CASE severity WHEN 'serious' THEN 0
+                 WHEN 'moderate' THEN 1 ELSE 2 END,
+                 reported_on, id
+        """,
+        (day,),
+    )
