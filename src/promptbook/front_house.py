@@ -94,3 +94,45 @@ def create_shift(
         "status": "scheduled",
     }
     return _SHIFTS.create(conn, row, actor, now)
+
+
+INCIDENT_KINDS = ("medical", "disruption", "technical", "security", "other")
+SEVERITIES = ("minor", "moderate", "serious")
+INCIDENT_STATUSES = ("open", "reviewing", "closed")
+INCIDENT_TRANSITIONS = {
+    "open": ("reviewing", "closed"),
+    "reviewing": ("open", "closed"),
+    "closed": (),
+}
+
+
+@dataclass(frozen=True)
+class HouseIncident(TimestampedRecord):
+    performance_id: int | None
+    reported_on: str
+    kind: str
+    severity: str
+    description: str
+    status: str
+    notes: str
+
+
+_INCIDENTS = Family("house_incidents", HouseIncident, "house_incident")
+_INCIDENT_SPECS: dict[str, FieldSpec] = {
+    "kind": ("choice", INCIDENT_KINDS),
+    "severity": ("choice", SEVERITIES),
+    "description": ("text", 1000),
+    "notes": ("optional_text", 500),
+}
+get_incident = _INCIDENTS.get
+update_incident = _INCIDENTS.updater(_INCIDENT_SPECS)
+list_incidents = _INCIDENTS.lister(
+    "reported_on", {"status": INCIDENT_STATUSES}, active=False
+)
+set_incident_status = status_setter(
+    "house_incidents",
+    "house_incident",
+    get_incident,
+    INCIDENT_STATUSES,
+    INCIDENT_TRANSITIONS,
+)
