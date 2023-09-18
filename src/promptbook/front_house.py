@@ -28,3 +28,29 @@ SHIFT_TRANSITIONS = {
     "no_show": (),
     "cancelled": (),
 }
+
+
+@dataclass(frozen=True)
+class UsherShift(TimestampedRecord):
+    performance_id: int
+    person_id: int
+    role: str
+    starts_at: str
+    ends_at: str
+    status: str
+    notes: str
+
+
+_SHIFTS = Family("usher_shifts", UsherShift, "usher_shift")
+_SHIFT_SPECS: dict[str, FieldSpec] = {
+    "role": ("choice", USHER_ROLES),
+    "notes": ("optional_text", 500),
+}
+get_shift = _SHIFTS.get
+update_shift = _SHIFTS.updater(_SHIFT_SPECS)
+list_shifts = _SHIFTS.child_lister(
+    get_performance, "performance_id", "starts_at", status_choices=SHIFT_STATUSES
+)
+set_shift_status = status_setter(
+    "usher_shifts", "usher_shift", get_shift, SHIFT_STATUSES, SHIFT_TRANSITIONS
+)
