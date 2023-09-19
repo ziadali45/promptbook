@@ -212,3 +212,58 @@ update_lost_property = _LOST.updater(_LOST_SPECS)
 list_lost_property = _LOST.lister(
     "found_on", {"status": LOST_STATUSES}, active=False
 )
+
+
+def create_lost_property(
+    conn: Conn,
+    *,
+    actor: str,
+    found_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> LostProperty:
+    cleaned = clean_fields(values, _LOST_SPECS, partial=False)
+    require_present(cleaned, "lost_property", "description")
+    row = {
+        **cleaned,
+        "found_on": parse_date("found_on", found_on).isoformat(),
+        "status": "held",
+    }
+    return _LOST.create(conn, row, actor, now)
+
+
+def _claim_guard(
+    conn: Conn, item: LostProperty, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "claimed" and not str(extra.get("claimed_by") or "").strip():
+        raise conflict("lost_claimant_required", "a claim names who claimed the item")
+
+
+set_lost_property_status = status_setter(
+    "lost_property",
+    "lost_property",
+    get_lost_property,
+    LOST_STATUSES,
+    LOST_TRANSITIONS,
+    guard=_claim_guard,
+)
+
+
+def stale_lost_property(conn: Conn, *, as_of: str, days: int = 90) -> list[dict[str, Any]]:
+    """Held items older than a threshold, oldest first."""
+    if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= 3650:
+        raise conflict("stale_window_invalid", "days must be between 0 and 3650")
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS item_id, found_on, description, location,
+               CAST(julianday(?) - julianday(found_on) AS INTEGER)
+                   AS days_held
+        FROM lost_property
+        WHERE status = 'held'
+          AND julianday(?) - julianday(found_on) >= ?
+        ORDER BY found_on, id
+        """,
+        (day, day, days),
+    )
