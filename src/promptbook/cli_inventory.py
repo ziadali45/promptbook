@@ -3,28 +3,13 @@
 from __future__ import annotations
 
 from promptbook import costumes, props
-from promptbook.cli_core import (
-    actor_call,
-    page_handler,
-    record_handler,
-)
-from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     child_leaves,
     id_report_leaf,
     plain_report_leaf,
     register_family_leaves,
 )
-from promptbook.cli_specs import (
-    CODE,
-    ID,
-    NAME,
-    NOTES,
-    ArgSpec,
-    Leaf,
-    args_with,
-    id_choice_args,
-)
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 from promptbook.inventory import ASSIGNMENT_STATUSES, CONDITIONS
 
 _PROP: tuple[ArgSpec, ...] = (
@@ -51,69 +36,33 @@ PROP_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     add_required=("code", "name"),
     choice_field="condition",
     choice_values=CONDITIONS,
-    extra=(
-        (
-            "assign",
-            "assign a prop to a production",
-            record_handler(
-                lambda a, c: actor_call(
-                    props.assign_prop,
-                    c,
-                    a.id,
-                    a.production_id,
-                    scene=a.scene,
-                    quantity=a.quantity,
-                    needed_on=a.needed_on,
-                    notes=a.notes,
-                )
-            ),
-            args_with(
-                (
-                    ("production_id", "int", None),
-                    ("scene", "text", None),
-                    ("quantity", "int", None),
-                    ("needed_on", "text", None),
-                    NOTES,
-                ),
-                ID,
-                required=("id", "production_id"),
-            ),
-        ),
-    ),
+)
+
+_ASSIGNMENT: tuple[ArgSpec, ...] = (
+    ("scene", "text", None),
+    ("quantity", "int", None),
+    NOTES,
 )
 
 PROP_REPORT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "assignments",
-        "prop assignments for a production",
-        page_handler(
-            lambda a, c, limit, offset: props.list_assignments(
-                _conn(c), a.id, status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "prop_id", "scene", "quantity", "status", "needed_on"),
-        ),
-        id_choice_args("status", ASSIGNMENT_STATUSES),
-    ),
-    (
-        "assignment-status",
-        "set prop assignment status",
-        record_handler(
-            lambda a, c: actor_call(
-                props.set_assignment_status,
-                c,
-                a.id,
-                status=a.status,
-                returned_on=a.returned_on,
-            )
-        ),
-        args_with(
-            (
-                ("status", "choice", ASSIGNMENT_STATUSES),
-                ("returned_on", "text", None),
-            ),
-            ID,
-            required=("id", "status"),
-        ),
+    *child_leaves(
+        entity="prop assignment",
+        specs=_ASSIGNMENT,
+        creator=props.assign_prop,
+        lister=props.list_assignments,
+        getter=props.get_assignment,
+        updater=props.update_assignment,
+        statuses=ASSIGNMENT_STATUSES,
+        setter=props.set_assignment_status,
+        list_fields=("id", "prop_id", "scene", "quantity", "status", "needed_on"),
+        add_specs=(("production_id", "int", None), ("needed_on", "text", None)),
+        add_required=("production_id",),
+        status_specs=(("returned_on", "text", None),),
+        add_name="assign",
+        list_name="assignments",
+        show_name="assignment-show",
+        update_name="assignment-update",
+        status_name="assignment-status",
     ),
     id_report_leaf(
         "readiness",
