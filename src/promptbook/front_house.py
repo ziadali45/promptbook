@@ -300,3 +300,26 @@ update_merchandise = _MERCH.updater(_MERCH_SPECS, unique_field="code")
 set_merchandise_active = _MERCH.active
 
 MERCH_CHANNELS = ("foyer", "online", "tour", "other")
+
+
+@dataclass(frozen=True)
+class MerchSale(TimestampedRecord):
+    merchandise_id: int
+    performance_id: int | None
+    sold_on: str
+    quantity: int
+    unit_price_cents: int
+    total_cents: int
+    channel: str
+    notes: str
+
+
+_SALES = Family("merch_sales", MerchSale, "merch_sale")
+_SALE_SPECS: dict[str, FieldSpec] = {
+    "quantity": ("int", (1, 100000, False)),
+    "channel": ("choice", MERCH_CHANNELS),
+    "notes": ("optional_text", 500),
+}
+get_merch_sale = _SALES.get
+update_merch_sale = _SALES.updater(_SALE_SPECS)
+list_merch_sales = _SALES.child_lister(get_merchandise, "merchandise_id", "sold_on")
