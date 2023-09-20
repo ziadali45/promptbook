@@ -267,3 +267,36 @@ def stale_lost_property(conn: Conn, *, as_of: str, days: int = 90) -> list[dict[
         """,
         (day, day, days),
     )
+
+
+@dataclass(frozen=True)
+class Merchandise(TimestampedRecord):
+    code: str
+    name: str
+    price_cents: int
+    stock: int
+    notes: str
+    active: int
+
+
+_MERCH = Family("merchandise", Merchandise, "merchandise")
+_MERCH_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "price_cents": ("money_cents", (0, 10_000_000, False)),
+    "stock": ("int", (0, 1_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+create_merchandise = _MERCH.creator(
+    _MERCH_SPECS,
+    "code",
+    "name",
+    defaults={"price_cents": 0, "stock": 0},
+    unique_field="code",
+)
+get_merchandise = _MERCH.get
+list_merchandise = _MERCH.lister("code")
+update_merchandise = _MERCH.updater(_MERCH_SPECS, unique_field="code")
+set_merchandise_active = _MERCH.active
+
+MERCH_CHANNELS = ("foyer", "online", "tour", "other")
