@@ -35,3 +35,36 @@ SHIFT_LEAVES: tuple[Leaf, ...] = child_leaves(
     ),
     add_required=("person_id", "starts_at", "ends_at"),
 )
+
+
+_INCIDENT: tuple[ArgSpec, ...] = (
+    ("kind", "choice", front_house.INCIDENT_KINDS),
+    ("severity", "choice", front_house.SEVERITIES),
+    ("description", "text", None),
+    NOTES,
+)
+
+INCIDENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="house incident",
+    specs=_INCIDENT,
+    creator=front_house.create_incident,
+    lister=front_house.list_incidents,
+    getter=front_house.get_incident,
+    updater=front_house.update_incident,
+    statuses=front_house.INCIDENT_STATUSES,
+    setter=front_house.set_incident_status,
+    list_fields=("id", "reported_on", "kind", "severity", "status"),
+    add_specs=(("reported_on", "text", None), ("performance_id", "int", None)),
+    add_required=("reported_on", "kind", "description"),
+    extra=(
+        (
+            "open",
+            "open incidents by severity and age",
+            lambda a, c: list_result(
+                front_house.open_incidents(_conn(c), as_of=a.as_of),
+                ("incident_id", "reported_on", "kind", "severity", "days_open"),
+            ),
+            args_with((("as_of", "text", None),), required=("as_of",)),
+        ),
+    ),
+)
