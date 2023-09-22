@@ -325,3 +325,58 @@ update_merch_sale = _SALES.updater(
     {"channel": ("choice", MERCH_CHANNELS), "notes": ("optional_text", 500)}
 )
 list_merch_sales = _SALES.child_lister(get_merchandise, "merchandise_id", "sold_on")
+
+
+def sell_merchandise(
+    conn: Conn,
+    merchandise_id: int,
+    *,
+    actor: str,
+    sold_on: str,
+    performance_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> MerchSale:
+    if performance_id is not None:
+        get_performance(conn, performance_id)
+    cleaned = clean_fields(values, _SALE_SPECS, partial=False)
+    quantity = cleaned.get("quantity") or 1
+    with mutation(conn, actor, now) as (_actor, stamp):
+        item = get_merchandise(conn, merchandise_id)
+        if not item.active:
+            raise conflict("merchandise_inactive", "inactive merchandise cannot be sold")
+        if quantity > item.stock:
+            raise conflict("merchandise_out_of_stock", "sale exceeds stock on hand")
+        update_row(
+            conn, "merchandise", merchandise_id,
+            {"stock": item.stock - quantity, "updated_at": stamp},
+        )
+        return _SALES.create(
+            conn,
+            {
+                **cleaned,
+                "merchandise_id": merchandise_id,
+                "performance_id": performance_id,
+                "sold_on": parse_date("sold_on", sold_on).isoformat(),
+                "quantity": quantity,
+                "unit_price_cents": item.price_cents,
+                "total_cents": item.price_cents * quantity,
+                "channel": cleaned.get("channel") or "foyer",
+            },
+            actor,
+            now,
+        )
+
+
+def merch_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Units and revenue per merchandise line, best first."""
+    return query_dicts(
+        conn,
+        """
+        SELECT m.code, m.name, m.stock,
+               COALESCE(SUM(s.quantity), 0) AS units_sold,
+               COALESCE(SUM(s.total_cents), 0) AS revenue_cents
+        FROM merchandise m LEFT JOIN merch_sales s ON s.merchandise_id = m.id
+        GROUP BY m.id, m.code, m.name, m.stock ORDER BY revenue_cents DESC, m.code
+        """,
+    )
