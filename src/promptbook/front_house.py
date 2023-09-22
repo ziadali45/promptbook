@@ -321,5 +321,7 @@ _SALE_SPECS: dict[str, FieldSpec] = {
     "notes": ("optional_text", 500),
 }
 get_merch_sale = _SALES.get
-update_merch_sale = _SALES.updater(_SALE_SPECS)
+update_merch_sale = _SALES.updater(
+    {"channel": ("choice", MERCH_CHANNELS), "notes": ("optional_text", 500)}
+)
 list_merch_sales = _SALES.child_lister(get_merchandise, "merchandise_id", "sold_on")
