@@ -68,3 +68,41 @@ INCIDENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+
+_LOST: tuple[ArgSpec, ...] = (
+    ("description", "text", None),
+    ("location", "text", None),
+    ("claimed_by", "text", None),
+    NOTES,
+)
+
+LOST_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="lost property item",
+    specs=_LOST,
+    creator=front_house.create_lost_property,
+    lister=front_house.list_lost_property,
+    getter=front_house.get_lost_property,
+    updater=front_house.update_lost_property,
+    statuses=front_house.LOST_STATUSES,
+    setter=front_house.set_lost_property_status,
+    list_fields=("id", "found_on", "description", "location", "status"),
+    add_specs=(("found_on", "text", None),),
+    add_required=("found_on", "description"),
+    extra=(
+        (
+            "stale",
+            "held items past a threshold",
+            lambda a, c: list_result(
+                front_house.stale_lost_property(
+                    _conn(c), as_of=a.as_of, days=a.days or 90
+                ),
+                ("item_id", "found_on", "description", "days_held"),
+            ),
+            args_with(
+                (("as_of", "text", None), ("days", "int", None)),
+                required=("as_of",),
+            ),
+        ),
+    ),
+)
