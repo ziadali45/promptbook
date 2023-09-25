@@ -96,14 +96,24 @@ def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...
     )
 
 
-def status_leaf(entity: str, setter: Any, statuses: tuple[str, ...], name: str = "status") -> Leaf:
-    """Status leaf taking ``--id`` and ``--status``."""
+def status_leaf(
+    entity: str,
+    setter: Any,
+    statuses: tuple[str, ...],
+    name: str = "status",
+    specs: tuple[ArgSpec, ...] = (),
+) -> Leaf:
+    """Status leaf taking ``--id``, ``--status``, and extras."""
     return (
         name,
         f"set {entity} status",
-        record_handler(lambda a, c: actor_call(setter, c, a.id, status=a.status)),
+        record_handler(
+            lambda a, c: actor_call(
+                setter, c, a.id, status=a.status, **spec_values(a, specs)
+            )
+        ),
         args_with(
-            (("status", "choice", statuses),),
+            (("status", "choice", statuses), *specs),
             ID,
             required=("id", "status"),
         ),
@@ -212,6 +222,7 @@ def stateful_leaves(
     list_fields: tuple[str, ...],
     add_specs: tuple[ArgSpec, ...] = (),
     add_required: tuple[str, ...] = (),
+    status_specs: tuple[ArgSpec, ...] = (),
     extra: tuple[Leaf, ...] = (),
 ) -> tuple[Leaf, ...]:
     """Add/list/show/update/status leaves for a stateful family.
@@ -242,7 +253,7 @@ def stateful_leaves(
         ),
         show_leaf("show", entity, getter),
         update_leaf("update", f"a {entity}", specs, updater),
-        status_leaf(entity, setter, statuses),
+        status_leaf(entity, setter, statuses, specs=status_specs),
         *extra,
     )
 
