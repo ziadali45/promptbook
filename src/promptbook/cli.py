@@ -36,6 +36,13 @@ from promptbook.cli_finance import (
     PAYMENT_LEAVES,
     REPORT_LEAVES,
 )
+from promptbook.cli_front import (
+    INCIDENT_LEAVES,
+    LOST_LEAVES,
+    MERCH_LEAVES,
+    MERCH_SALE_LEAVES,
+    SHIFT_LEAVES,
+)
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
@@ -140,6 +147,11 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("surveys", "audience surveys", SURVEY_LEAVES),
     ("mailing-lists", "mailing lists", MAILING_LIST_LEAVES),
     ("subscriptions", "list subscriptions", SUBSCRIPTION_LEAVES),
+    ("usher-shifts", "usher shifts", SHIFT_LEAVES),
+    ("house-incidents", "house incidents", INCIDENT_LEAVES),
+    ("lost-property", "lost property", LOST_LEAVES),
+    ("merchandise", "merchandise", MERCH_LEAVES),
+    ("merch-sales", "merchandise sales", MERCH_SALE_LEAVES),
 )
 
 
