@@ -49,3 +49,42 @@ def test_usher_shift_overlap(db: sqlite3.Connection) -> None:
             starts_at="23:00",
             ends_at="22:00",
         )
+
+
+def test_incidents_and_lost_property(db: sqlite3.Connection) -> None:
+    act(
+        create_incident,
+        db,
+        reported_on="2027-03-01",
+        kind="medical",
+        severity="serious",
+        description="Patron fainted in the foyer",
+    )
+    act(
+        create_incident,
+        db,
+        reported_on="2027-03-02",
+        kind="disruption",
+        description="Latecomer argument",
+    )
+    open_rows = open_incidents(db, as_of="2027-03-11")
+    assert open_rows[0]["severity"] == "serious"
+    assert open_rows[0]["days_open"] == 10
+    item = act(
+        create_lost_property,
+        db,
+        found_on="2027-01-01",
+        description="Blue umbrella",
+        location="cloakroom",
+    )
+    assert stale_lost_property(db, as_of="2027-04-01")[0]["days_held"] == 90
+    with raises_code("lost_claimant_required"):
+        act(set_lost_property_status, db, item.id, status="claimed")
+    claimed = act(
+        set_lost_property_status,
+        db,
+        item.id,
+        status="claimed",
+        claimed_by="Ada",
+    )
+    assert claimed.claimed_by == "Ada"
