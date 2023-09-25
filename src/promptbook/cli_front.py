@@ -107,3 +107,56 @@ LOST_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+
+_MERCH: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("price_cents", "text", None),
+    ("stock", "int", None),
+    NOTES,
+)
+
+MERCH_LEAVES: tuple[Leaf, ...] = register_family_leaves(
+    entity="merchandise line",
+    specs=_MERCH,
+    creator=front_house.create_merchandise,
+    lister=front_house.list_merchandise,
+    getter=front_house.get_merchandise,
+    updater=front_house.update_merchandise,
+    set_active=front_house.set_merchandise_active,
+    list_fields=("id", "code", "name", "price_cents", "stock", "active"),
+    add_required=("code", "name"),
+    extra=(
+        plain_report_leaf(
+            "summary",
+            "merchandise units and revenue",
+            front_house.merch_summary,
+            ("code", "name", "stock", "units_sold", "revenue_cents"),
+        ),
+    ),
+)
+
+_SALE: tuple[ArgSpec, ...] = (
+    ("channel", "choice", front_house.MERCH_CHANNELS),
+    NOTES,
+)
+
+MERCH_SALE_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="merchandise sale",
+    specs=_SALE,
+    creator=front_house.sell_merchandise,
+    lister=front_house.list_merch_sales,
+    getter=front_house.get_merch_sale,
+    updater=front_house.update_merch_sale,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "sold_on", "quantity", "total_cents", "channel"),
+    add_specs=(
+        ("sold_on", "text", None),
+        ("performance_id", "int", None),
+        ("quantity", "int", None),
+    ),
+    add_required=("sold_on",),
+    add_name="sell",
+)
