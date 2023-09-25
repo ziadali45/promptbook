@@ -235,8 +235,11 @@ def create_lost_property(
 def _claim_guard(
     conn: Conn, item: LostProperty, target: str, extra: dict[str, Any]
 ) -> None:
-    if target == "claimed" and not str(extra.get("claimed_by") or "").strip():
-        raise conflict("lost_claimant_required", "a claim names who claimed the item")
+    claimant = str(extra.pop("claimed_by", None) or "").strip()
+    if target == "claimed":
+        if not claimant:
+            raise conflict("lost_claimant_required", "a claim names who claimed the item")
+        extra["claimed_by"] = claimant
 
 
 set_lost_property_status = status_setter(

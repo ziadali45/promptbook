@@ -89,6 +89,7 @@ LOST_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     list_fields=("id", "found_on", "description", "location", "status"),
     add_specs=(("found_on", "text", None),),
     add_required=("found_on", "description"),
+    status_specs=(("claimed_by", "text", None),),
     extra=(
         (
             "stale",
