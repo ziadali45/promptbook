@@ -88,3 +88,30 @@ def test_incidents_and_lost_property(db: sqlite3.Connection) -> None:
         claimed_by="Ada",
     )
     assert claimed.claimed_by == "Ada"
+
+
+def test_merchandise_stock_and_cli(db: sqlite3.Connection, cli: CliRunner) -> None:
+    item = act(
+        create_merchandise,
+        db,
+        code="MERCH-PROG",
+        name="Programme",
+        price_cents="5.00",
+        stock=10,
+    )
+    sale = act(sell_merchandise, db, item.id, sold_on="2027-03-01", quantity=3)
+    assert sale.total_cents == 1500
+    assert get_merchandise(db, item.id).stock == 7
+    with raises_code("merchandise_out_of_stock"):
+        act(sell_merchandise, db, item.id, sold_on="2027-03-01", quantity=8)
+    assert merch_summary(db)[0]["revenue_cents"] == 1500
+    created = cli.ok(
+        "merchandise", "add", "--code", "MERCH-MUG", "--name", "Mug",
+        "--price-cents", "12.00", "--stock", "4",
+    )
+    sold = cli.ok(
+        "merch-sales", "sell", "--id", str(created["id"]),
+        "--sold-on", "2027-03-01", "--quantity", "2",
+    )
+    assert sold["total_cents"] == 2400
+    assert cli.ok("merchandise", "summary")["items"][0]["units_sold"] == 2
