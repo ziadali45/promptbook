@@ -978,6 +978,40 @@ MIGRATION_29: tuple[str, ...] = (
     "CREATE INDEX cue_idx ON cues (production_id, kind, number)",
 )
 
+MIGRATION_30: tuple[str, ...] = (
+    """
+    CREATE TABLE safety_checks (
+        id INTEGER PRIMARY KEY,
+        equipment_id INTEGER NOT NULL REFERENCES equipment (id),
+        checked_on TEXT NOT NULL, result TEXT NOT NULL,
+        next_due_on TEXT, checked_by TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE consumables (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        stock INTEGER NOT NULL DEFAULT 0,
+        reorder_level INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE risk_assessments (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER REFERENCES productions (id),
+        activity TEXT NOT NULL, hazard TEXT NOT NULL,
+        likelihood INTEGER NOT NULL DEFAULT 1, impact INTEGER NOT NULL DEFAULT 1,
+        controls TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'draft', assessed_on TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX safety_idx ON safety_checks (equipment_id, checked_on)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -1008,4 +1042,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (27, "surveys mailing lists", MIGRATION_27),
     (28, "front of house", MIGRATION_28),
     (29, "set pieces cues show reports equipment", MIGRATION_29),
+    (30, "safety consumables risk assessments", MIGRATION_30),
 )
