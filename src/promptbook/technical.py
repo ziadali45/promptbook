@@ -192,3 +192,34 @@ set_show_report_status = status_setter(
     REPORT_STATUSES,
     REPORT_TRANSITIONS,
 )
+
+
+def create_show_report(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    started_at: str | None = None,
+    ended_at: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> ShowReport:
+    performance = get_performance(conn, performance_id)
+    cleaned = clean_fields(values, _REPORT_SPECS, partial=False)
+    require_present(cleaned, "show_report", "reported_by")
+    house = cleaned.get("house_count") or 0
+    if house > performance.capacity:
+        raise conflict("house_over_capacity", "house count exceeds venue capacity")
+    start = parse_time("started_at", started_at) if started_at else ""
+    end = parse_time("ended_at", ended_at) if ended_at else ""
+    if start and end and end <= start:
+        raise conflict("show_times_inverted", "ended_at must follow started_at")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "house_count": house,
+        "started_at": start,
+        "ended_at": end,
+        "status": "draft",
+    }
+    return _REPORTS.create(conn, row, actor, now)
