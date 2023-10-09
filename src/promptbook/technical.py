@@ -119,3 +119,41 @@ list_cues = _CUES.child_lister(
 set_cue_status = status_setter(
     "cues", "cue", get_cue, CUE_STATUSES, CUE_TRANSITIONS
 )
+
+
+def create_cue(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> Cue:
+    get_production(conn, production_id)
+    cleaned = clean_fields(values, _CUE_SPECS, partial=False)
+    require_present(cleaned, "cue", "kind", "number")
+    clash = conn.execute(
+        "SELECT id FROM cues WHERE production_id = ? AND kind = ?"
+        " AND number = ? AND status != 'cut'",
+        (production_id, cleaned["kind"], cleaned["number"]),
+    ).fetchone()
+    if clash is not None:
+        raise conflict("cue_exists", "that cue number already exists for the kind")
+    row = {**cleaned, "production_id": production_id, "status": "draft"}
+    return _CUES.create(conn, row, actor, now)
+
+
+def cue_sheet(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Live cues in kind and number order for the prompt copy."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS cue_id, kind, number, description,
+               standby_at, status
+        FROM cues
+        WHERE production_id = ? AND status != 'cut'
+        ORDER BY kind, CAST(number AS REAL), number
+        """,
+        (production_id,),
+    )
