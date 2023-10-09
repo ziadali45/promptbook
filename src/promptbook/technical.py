@@ -223,3 +223,36 @@ def create_show_report(
         "status": "draft",
     }
     return _REPORTS.create(conn, row, actor, now)
+
+
+EQUIPMENT_CATEGORIES = (
+    "lighting", "sound", "rigging", "pyro", "av", "tools", "other",
+)
+EQUIPMENT_CONDITIONS = ("good", "worn", "faulty", "out_of_service")
+
+
+@dataclass(frozen=True)
+class Equipment(TimestampedRecord):
+    code: str
+    name: str
+    category: str
+    condition: str
+    location: str
+    active: int
+    notes: str
+
+
+_EQUIPMENT = Family("equipment", Equipment, "equipment")
+_EQUIPMENT_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "category": ("choice", EQUIPMENT_CATEGORIES),
+    "condition": ("choice", EQUIPMENT_CONDITIONS),
+    "location": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+create_equipment = _EQUIPMENT.creator(_EQUIPMENT_SPECS, "code", "name")
+get_equipment = _EQUIPMENT.get
+list_equipment = _EQUIPMENT.lister("code")
+update_equipment = _EQUIPMENT.updater(_EQUIPMENT_SPECS, unique_field="code")
+set_equipment_active = _EQUIPMENT.active
