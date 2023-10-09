@@ -256,3 +256,29 @@ get_equipment = _EQUIPMENT.get
 list_equipment = _EQUIPMENT.lister("code")
 update_equipment = _EQUIPMENT.updater(_EQUIPMENT_SPECS, unique_field="code")
 set_equipment_active = _EQUIPMENT.active
+
+
+CHECK_RESULTS = ("pass", "fail", "advisory")
+
+
+@dataclass(frozen=True)
+class SafetyCheck(TimestampedRecord):
+    equipment_id: int
+    checked_on: str
+    result: str
+    next_due_on: str | None
+    checked_by: str
+    notes: str
+
+
+_CHECKS = Family("safety_checks", SafetyCheck, "safety_check")
+_CHECK_SPECS: dict[str, FieldSpec] = {
+    "result": ("choice", CHECK_RESULTS),
+    "checked_by": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+get_safety_check = _CHECKS.get
+update_safety_check = _CHECKS.updater(_CHECK_SPECS)
+list_safety_checks = _CHECKS.child_lister(
+    get_equipment, "equipment_id", "checked_on"
+)
