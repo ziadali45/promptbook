@@ -157,3 +157,38 @@ def cue_sheet(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+REPORT_STATUSES = ("draft", "filed")
+REPORT_TRANSITIONS = {"draft": ("filed",), "filed": ()}
+
+
+@dataclass(frozen=True)
+class ShowReport(TimestampedRecord):
+    performance_id: int
+    reported_by: str
+    house_count: int
+    started_at: str
+    ended_at: str
+    status: str
+    notes: str
+
+
+_REPORTS = Family("show_reports", ShowReport, "show_report")
+_REPORT_SPECS: dict[str, FieldSpec] = {
+    "reported_by": ("text", 120),
+    "house_count": ("int", (0, 100000, False)),
+    "notes": ("optional_text", 2000),
+}
+get_show_report = _REPORTS.get
+update_show_report = _REPORTS.updater(_REPORT_SPECS)
+list_show_reports = _REPORTS.child_lister(
+    get_performance, "performance_id", "id", status_choices=REPORT_STATUSES
+)
+set_show_report_status = status_setter(
+    "show_reports",
+    "show_report",
+    get_show_report,
+    REPORT_STATUSES,
+    REPORT_TRANSITIONS,
+)
