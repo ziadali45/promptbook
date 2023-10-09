@@ -80,3 +80,42 @@ def create_set_piece(
         unique_field="code",
         unique_scope={"production_id": production_id},
     )
+
+
+CUE_KINDS = ("LX", "SQ", "FLY", "PYRO", "AV", "SM")
+CUE_STATUSES = ("draft", "plotted", "checked", "cut")
+CUE_TRANSITIONS = {
+    "draft": ("plotted", "cut"),
+    "plotted": ("checked", "draft", "cut"),
+    "checked": ("plotted", "cut"),
+    "cut": ("draft",),
+}
+
+
+@dataclass(frozen=True)
+class Cue(TimestampedRecord):
+    production_id: int
+    kind: str
+    number: str
+    description: str
+    standby_at: str
+    status: str
+    notes: str
+
+
+_CUES = Family("cues", Cue, "cue")
+_CUE_SPECS: dict[str, FieldSpec] = {
+    "kind": ("choice", CUE_KINDS),
+    "number": ("text", 16),
+    "description": ("optional_text", 500),
+    "standby_at": ("optional_text", 40),
+    "notes": ("optional_text", 500),
+}
+get_cue = _CUES.get
+update_cue = _CUES.updater(_CUE_SPECS)
+list_cues = _CUES.child_lister(
+    get_production, "production_id", "number", status_choices=CUE_STATUSES
+)
+set_cue_status = status_setter(
+    "cues", "cue", get_cue, CUE_STATUSES, CUE_TRANSITIONS
+)
