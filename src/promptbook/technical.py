@@ -330,3 +330,27 @@ def record_safety_check(
                 now=now,
             )
     return check
+
+
+def overdue_checks(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Active equipment whose latest check is past due."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS equipment_id, e.code, e.name, e.condition,
+               c.checked_on, c.result, c.next_due_on,
+               CAST(julianday(?) - julianday(c.next_due_on) AS INTEGER)
+                   AS days_overdue
+        FROM equipment e
+        JOIN safety_checks c ON c.equipment_id = e.id
+        WHERE e.active = 1 AND c.next_due_on IS NOT NULL
+          AND c.next_due_on < ?
+          AND c.id = (
+              SELECT MAX(id) FROM safety_checks
+              WHERE equipment_id = e.id
+          )
+        ORDER BY c.next_due_on, e.code
+        """,
+        (day, day),
+    )
