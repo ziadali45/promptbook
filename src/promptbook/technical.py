@@ -282,3 +282,51 @@ update_safety_check = _CHECKS.updater(_CHECK_SPECS)
 list_safety_checks = _CHECKS.child_lister(
     get_equipment, "equipment_id", "checked_on"
 )
+
+
+def record_safety_check(
+    conn: Conn,
+    equipment_id: int,
+    *,
+    actor: str,
+    checked_on: str,
+    next_due_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> SafetyCheck:
+    item = get_equipment(conn, equipment_id)
+    if not item.active:
+        raise conflict("equipment_inactive", "inactive equipment is not checked")
+    cleaned = clean_fields(values, _CHECK_SPECS, partial=False)
+    require_present(cleaned, "safety_check", "result")
+    checked = parse_date("checked_on", checked_on)
+    due = parse_date("next_due_on", next_due_on) if next_due_on else None
+    if due is not None and due <= checked:
+        raise conflict("check_due_inverted", "next_due_on must follow checked_on")
+    row = {
+        **cleaned,
+        "equipment_id": equipment_id,
+        "checked_on": checked.isoformat(),
+        "next_due_on": due.isoformat() if due else None,
+    }
+    with mutation(conn):
+        check = _CHECKS.create(conn, row, actor, now)
+        if cleaned["result"] == "fail":
+            update_row(
+                conn,
+                "equipment",
+                equipment_id,
+                {"condition": "out_of_service"},
+                actor=actor,
+                now=now,
+            )
+        elif cleaned["result"] == "pass" and item.condition == "out_of_service":
+            update_row(
+                conn,
+                "equipment",
+                equipment_id,
+                {"condition": "good"},
+                actor=actor,
+                now=now,
+            )
+    return check
