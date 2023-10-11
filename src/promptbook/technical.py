@@ -354,3 +354,42 @@ def overdue_checks(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day),
     )
+
+
+@dataclass(frozen=True)
+class Consumable(TimestampedRecord):
+    code: str
+    name: str
+    stock: int
+    reorder_level: int
+    active: int
+    notes: str
+
+
+_CONSUMABLES = Family("consumables", Consumable, "consumable")
+_CONSUMABLE_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "stock": ("int", (0, 1000000, False)),
+    "reorder_level": ("int", (0, 1000000, False)),
+    "notes": ("optional_text", 500),
+}
+create_consumable = _CONSUMABLES.creator(_CONSUMABLE_SPECS, "code", "name")
+get_consumable = _CONSUMABLES.get
+list_consumables = _CONSUMABLES.lister("code")
+update_consumable = _CONSUMABLES.updater(_CONSUMABLE_SPECS, unique_field="code")
+set_consumable_active = _CONSUMABLES.active
+
+
+def low_stock(conn: Conn) -> list[dict[str, Any]]:
+    """Active consumables at or below reorder level."""
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS consumable_id, code, name, stock, reorder_level
+        FROM consumables
+        WHERE active = 1 AND stock <= reorder_level
+        ORDER BY stock, code
+        """,
+        (),
+    )
