@@ -393,3 +393,30 @@ def low_stock(conn: Conn) -> list[dict[str, Any]]:
         """,
         (),
     )
+
+
+def adjust_stock(
+    conn: Conn,
+    consumable_id: int,
+    *,
+    actor: str,
+    delta: int,
+    now: Stamp = None,
+) -> Consumable:
+    """Move stock by a signed delta, never below zero."""
+    item = get_consumable(conn, consumable_id)
+    if not item.active:
+        raise conflict("consumable_inactive", "inactive consumable stock is frozen")
+    if delta == 0:
+        raise conflict("stock_delta_zero", "a stock adjustment moves something")
+    if item.stock + delta < 0:
+        raise conflict("stock_negative", "stock cannot go below zero")
+    update_row(
+        conn,
+        "consumables",
+        consumable_id,
+        {"stock": item.stock + delta},
+        actor=actor,
+        now=now,
+    )
+    return get_consumable(conn, consumable_id)
