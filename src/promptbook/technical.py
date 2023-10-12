@@ -474,3 +474,41 @@ set_risk_assessment_status = status_setter(
     RISK_TRANSITIONS,
     guard=_risk_guard,
 )
+
+
+def create_risk_assessment(
+    conn: Conn,
+    *,
+    actor: str,
+    assessed_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> RiskAssessment:
+    if production_id is not None:
+        get_production(conn, production_id)
+    cleaned = clean_fields(values, _RISK_SPECS, partial=False)
+    require_present(cleaned, "risk_assessment", "activity", "hazard")
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "assessed_on": parse_date("assessed_on", assessed_on).isoformat(),
+        "status": "draft",
+    }
+    return _RISKS.create(conn, row, actor, now)
+
+
+def high_risks(conn: Conn) -> list[dict[str, Any]]:
+    """Approved assessments scoring twelve or more."""
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS risk_assessment_id, production_id, activity,
+               hazard, likelihood, impact,
+               likelihood * impact AS score, assessed_on
+        FROM risk_assessments
+        WHERE status = 'approved' AND likelihood * impact >= 12
+        ORDER BY score DESC, activity
+        """,
+        (),
+    )
