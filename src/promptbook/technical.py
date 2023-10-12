@@ -420,3 +420,57 @@ def adjust_stock(
         now=now,
     )
     return get_consumable(conn, consumable_id)
+
+
+RISK_STATUSES = ("draft", "approved", "superseded")
+RISK_TRANSITIONS = {
+    "draft": ("approved",),
+    "approved": ("superseded",),
+    "superseded": (),
+}
+
+
+@dataclass(frozen=True)
+class RiskAssessment(TimestampedRecord):
+    production_id: int | None
+    activity: str
+    hazard: str
+    likelihood: int
+    impact: int
+    controls: str
+    status: str
+    assessed_on: str
+    notes: str
+
+
+_RISKS = Family("risk_assessments", RiskAssessment, "risk_assessment")
+_RISK_SPECS: dict[str, FieldSpec] = {
+    "activity": ("text", 200),
+    "hazard": ("text", 500),
+    "likelihood": ("int", (1, 5, False)),
+    "impact": ("int", (1, 5, False)),
+    "controls": ("optional_text", 1000),
+    "notes": ("optional_text", 500),
+}
+get_risk_assessment = _RISKS.get
+update_risk_assessment = _RISKS.updater(_RISK_SPECS)
+list_risk_assessments = _RISKS.lister(
+    "assessed_on", choices={"status": RISK_STATUSES}, active=False
+)
+
+
+def _risk_guard(
+    conn: Conn, item: RiskAssessment, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "approved" and not item.controls.strip():
+        raise conflict("risk_controls_required", "approval needs recorded controls")
+
+
+set_risk_assessment_status = status_setter(
+    "risk_assessments",
+    "risk_assessment",
+    get_risk_assessment,
+    RISK_STATUSES,
+    RISK_TRANSITIONS,
+    guard=_risk_guard,
+)
