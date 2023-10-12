@@ -38,3 +38,44 @@ _CUE: tuple[ArgSpec, ...] = (
     ("standby_at", "text", None),
     NOTES,
 )
+
+CUE_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="cue",
+    specs=_CUE,
+    creator=technical.create_cue,
+    lister=technical.list_cues,
+    getter=technical.get_cue,
+    updater=technical.update_cue,
+    statuses=technical.CUE_STATUSES,
+    setter=technical.set_cue_status,
+    list_fields=("id", "kind", "number", "description", "status"),
+    add_required=("kind", "number"),
+    extra=(
+        id_report_leaf(
+            "sheet",
+            "cue sheet",
+            technical.cue_sheet,
+            ("cue_id", "kind", "number", "description", "status"),
+        ),
+    ),
+)
+
+_REPORT: tuple[ArgSpec, ...] = (
+    ("reported_by", "text", None),
+    ("house_count", "int", None),
+    NOTES,
+)
+
+SHOW_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="show report",
+    specs=_REPORT,
+    creator=technical.create_show_report,
+    lister=technical.list_show_reports,
+    getter=technical.get_show_report,
+    updater=technical.update_show_report,
+    statuses=technical.REPORT_STATUSES,
+    setter=technical.set_show_report_status,
+    list_fields=("id", "reported_by", "house_count", "status"),
+    add_specs=(("started_at", "text", None), ("ended_at", "text", None)),
+    add_required=("reported_by",),
+)
