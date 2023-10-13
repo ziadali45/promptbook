@@ -79,3 +79,54 @@ SHOW_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_specs=(("started_at", "text", None), ("ended_at", "text", None)),
     add_required=("reported_by",),
 )
+
+
+_EQUIPMENT: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("category", "choice", technical.EQUIPMENT_CATEGORIES),
+    ("condition", "choice", technical.EQUIPMENT_CONDITIONS),
+    ("location", "text", None),
+    NOTES,
+)
+
+EQUIPMENT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
+    entity="equipment",
+    specs=_EQUIPMENT,
+    creator=technical.create_equipment,
+    lister=technical.list_equipment,
+    getter=technical.get_equipment,
+    updater=technical.update_equipment,
+    set_active=technical.set_equipment_active,
+    list_fields=("id", "code", "name", "category", "condition", "active"),
+    add_required=("code", "name"),
+    extra=(
+        window_report_leaf(
+            "overdue-checks",
+            "equipment past its safety check date",
+            technical.overdue_checks,
+            ("equipment_id", "code", "name", "next_due_on", "days_overdue"),
+        ),
+    ),
+)
+
+_CHECK: tuple[ArgSpec, ...] = (
+    ("result", "choice", technical.CHECK_RESULTS),
+    ("checked_by", "text", None),
+    NOTES,
+)
+
+CHECK_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="safety check",
+    specs=_CHECK,
+    creator=technical.record_safety_check,
+    lister=technical.list_safety_checks,
+    getter=technical.get_safety_check,
+    updater=technical.update_safety_check,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "checked_on", "result", "next_due_on"),
+    add_specs=(("checked_on", "text", None), ("next_due_on", "text", None)),
+    add_required=("checked_on", "result"),
+    add_name="record",
+)
