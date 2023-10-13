@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from promptbook import technical
-from promptbook.cli_core import ArgSpec, Leaf
+from promptbook.cli_core import ArgSpec, Leaf, require_conn as _conn
 from promptbook.cli_register import (
     CODE,
     NAME,
     NOTES,
+    as_of_report_leaf,
     child_leaves,
     id_report_leaf,
     plain_report_leaf,
     register_family_leaves,
     stateful_leaves,
-    window_report_leaf,
 )
+from promptbook.cli_specs import args_with
 
 _SET: tuple[ArgSpec, ...] = (CODE, NAME, ("location", "text", None), NOTES)
 
@@ -101,7 +102,7 @@ EQUIPMENT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     list_fields=("id", "code", "name", "category", "condition", "active"),
     add_required=("code", "name"),
     extra=(
-        window_report_leaf(
+        as_of_report_leaf(
             "overdue-checks",
             "equipment past its safety check date",
             technical.overdue_checks,
@@ -129,4 +130,44 @@ CHECK_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_specs=(("checked_on", "text", None), ("next_due_on", "text", None)),
     add_required=("checked_on", "result"),
     add_name="record",
+)
+
+
+_CONSUMABLE: tuple[ArgSpec, ...] = (
+    CODE,
+    NAME,
+    ("stock", "int", None),
+    ("reorder_level", "int", None),
+    NOTES,
+)
+
+CONSUMABLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
+    entity="consumable",
+    specs=_CONSUMABLE,
+    creator=technical.create_consumable,
+    lister=technical.list_consumables,
+    getter=technical.get_consumable,
+    updater=technical.update_consumable,
+    set_active=technical.set_consumable_active,
+    list_fields=("id", "code", "name", "stock", "reorder_level", "active"),
+    add_required=("code", "name"),
+    extra=(
+        plain_report_leaf(
+            "low-stock",
+            "consumables at reorder level",
+            technical.low_stock,
+            ("consumable_id", "code", "name", "stock", "reorder_level"),
+        ),
+        (
+            "adjust",
+            "adjust consumable stock",
+            lambda a, c: technical.adjust_stock(
+                _conn(c), a.id, actor="cli", delta=a.delta
+            ),
+            args_with(
+                (("id", "int", None), ("delta", "int", None)),
+                required=("id", "delta"),
+            ),
+        ),
+    ),
 )
