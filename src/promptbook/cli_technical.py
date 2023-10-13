@@ -171,3 +171,38 @@ CONSUMABLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
         ),
     ),
 )
+
+
+_RISK: tuple[ArgSpec, ...] = (
+    ("activity", "text", None),
+    ("hazard", "text", None),
+    ("likelihood", "int", None),
+    ("impact", "int", None),
+    ("controls", "text", None),
+    NOTES,
+)
+
+RISK_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="risk assessment",
+    specs=_RISK,
+    creator=technical.create_risk_assessment,
+    lister=technical.list_risk_assessments,
+    getter=technical.get_risk_assessment,
+    updater=technical.update_risk_assessment,
+    setter=technical.set_risk_assessment_status,
+    statuses=technical.RISK_STATUSES,
+    list_fields=("id", "activity", "likelihood", "impact", "status"),
+    add_specs=(
+        ("assessed_on", "text", None),
+        ("production_id", "int", None),
+    ),
+    add_required=("assessed_on", "activity", "hazard"),
+    extra=(
+        plain_report_leaf(
+            "high",
+            "approved high-scoring risk assessments",
+            technical.high_risks,
+            ("risk_assessment_id", "activity", "score", "assessed_on"),
+        ),
+    ),
+)
