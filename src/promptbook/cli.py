@@ -68,6 +68,15 @@ from promptbook.cli_planning import (
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_specs import Leaf
+from promptbook.cli_technical import (
+    CHECK_LEAVES,
+    CONSUMABLE_LEAVES,
+    CUE_LEAVES,
+    EQUIPMENT_LEAVES,
+    RISK_LEAVES,
+    SET_LEAVES,
+    SHOW_REPORT_LEAVES,
+)
 from promptbook.cli_ticketing import (
     PERFORMANCE_LEAVES,
     PERFORMANCE_REPORT_LEAVES,
@@ -152,6 +161,13 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("lost-property", "lost property", LOST_LEAVES),
     ("merchandise", "merchandise", MERCH_LEAVES),
     ("merch-sales", "merchandise sales", MERCH_SALE_LEAVES),
+    ("set-pieces", "set pieces", SET_LEAVES),
+    ("cues", "cues", CUE_LEAVES),
+    ("show-reports", "show reports", SHOW_REPORT_LEAVES),
+    ("equipment", "equipment", EQUIPMENT_LEAVES),
+    ("safety-checks", "safety checks", CHECK_LEAVES),
+    ("consumables", "consumables", CONSUMABLE_LEAVES),
+    ("risk-assessments", "risk assessments", RISK_LEAVES),
 )
 
 
