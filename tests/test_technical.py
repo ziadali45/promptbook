@@ -44,3 +44,30 @@ def test_cues_unique_per_kind(db: sqlite3.Connection) -> None:
             reported_by="Sam",
             house_count=11,
         )
+
+
+def test_safety_failure_and_overdue(db: sqlite3.Connection) -> None:
+    item = act(
+        create_equipment, db, code="EQ-LX1", name="Lantern", category="lighting"
+    )
+    act(
+        record_safety_check,
+        db,
+        item.id,
+        checked_on="2027-01-01",
+        next_due_on="2027-07-01",
+        result="fail",
+    )
+    assert get_equipment(db, item.id).condition == "out_of_service"
+    overdue = overdue_checks(db, as_of="2027-07-11")
+    assert overdue[0]["days_overdue"] == 10
+    act(
+        record_safety_check,
+        db,
+        item.id,
+        checked_on="2027-07-12",
+        next_due_on="2028-01-12",
+        result="pass",
+    )
+    assert get_equipment(db, item.id).condition == "good"
+    assert overdue_checks(db, as_of="2027-07-13") == []
