@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from promptbook import technical
-from promptbook.cli_core import ArgSpec, Leaf, require_conn as _conn
+from promptbook.cli_core import ArgSpec, Leaf
+from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
     CODE,
     NAME,
@@ -182,7 +183,7 @@ _RISK: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-RISK_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+RISK_ASSESSMENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     entity="risk assessment",
     specs=_RISK,
     creator=technical.create_risk_assessment,

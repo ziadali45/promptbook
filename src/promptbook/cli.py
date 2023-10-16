@@ -73,7 +73,7 @@ from promptbook.cli_technical import (
     CONSUMABLE_LEAVES,
     CUE_LEAVES,
     EQUIPMENT_LEAVES,
-    RISK_LEAVES,
+    RISK_ASSESSMENT_LEAVES,
     SET_LEAVES,
     SHOW_REPORT_LEAVES,
 )
@@ -167,7 +167,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("equipment", "equipment", EQUIPMENT_LEAVES),
     ("safety-checks", "safety checks", CHECK_LEAVES),
     ("consumables", "consumables", CONSUMABLE_LEAVES),
-    ("risk-assessments", "risk assessments", RISK_LEAVES),
+    ("risk-assessments", "risk assessments", RISK_ASSESSMENT_LEAVES),
 )
 
 
