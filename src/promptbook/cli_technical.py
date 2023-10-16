@@ -6,9 +6,6 @@ from promptbook import technical
 from promptbook.cli_core import ArgSpec, Leaf
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
-    CODE,
-    NAME,
-    NOTES,
     as_of_report_leaf,
     child_leaves,
     id_report_leaf,
@@ -16,7 +13,7 @@ from promptbook.cli_register import (
     register_family_leaves,
     stateful_leaves,
 )
-from promptbook.cli_specs import args_with
+from promptbook.cli_specs import CODE, NAME, NOTES, args_with
 
 _SET: tuple[ArgSpec, ...] = (CODE, NAME, ("location", "text", None), NOTES)
 
