@@ -71,3 +71,32 @@ def test_safety_failure_and_overdue(db: sqlite3.Connection) -> None:
     )
     assert get_equipment(db, item.id).condition == "good"
     assert overdue_checks(db, as_of="2027-07-13") == []
+
+
+def test_stock_and_risk(db: sqlite3.Connection, cli: CliRunner) -> None:
+    tape = act(
+        create_consumable,
+        db,
+        code="CONS-TAPE",
+        name="Gaffa tape",
+        stock=3,
+        reorder_level=2,
+    )
+    assert low_stock(db) == []
+    act(adjust_stock, db, tape.id, delta=-1)
+    assert low_stock(db)[0]["code"] == "CONS-TAPE"
+    with raises_code("stock_negative"):
+        act(adjust_stock, db, tape.id, delta=-5)
+    risk = act(
+        create_risk_assessment,
+        db,
+        assessed_on="2027-03-01",
+        activity="Flying scenery",
+        hazard="Falling flat",
+        likelihood=3,
+        impact=5,
+    )
+    with raises_code("risk_controls_required"):
+        act(set_risk_assessment_status, db, risk.id, status="approved")
+    created = cli.ok("equipment", "add", "--code", "EQ-SQ1", "--name", "Speaker")
+    assert created["condition"] == "good"
