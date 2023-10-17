@@ -251,7 +251,13 @@ _EQUIPMENT_SPECS: dict[str, FieldSpec] = {
     "location": ("optional_text", 160),
     "notes": ("optional_text", 500),
 }
-create_equipment = _EQUIPMENT.creator(_EQUIPMENT_SPECS, "code", "name")
+create_equipment = _EQUIPMENT.creator(
+    _EQUIPMENT_SPECS,
+    "code",
+    "name",
+    defaults={"category": "other", "condition": "good"},
+    unique_field="code",
+)
 get_equipment = _EQUIPMENT.get
 list_equipment = _EQUIPMENT.lister("code")
 update_equipment = _EQUIPMENT.updater(_EQUIPMENT_SPECS, unique_field="code")
@@ -309,25 +315,21 @@ def record_safety_check(
         "checked_on": checked.isoformat(),
         "next_due_on": due.isoformat() if due else None,
     }
-    with mutation(conn):
+    with mutation(conn, actor, now) as (_actor, stamp):
         check = _CHECKS.create(conn, row, actor, now)
         if cleaned["result"] == "fail":
             update_row(
                 conn,
                 "equipment",
                 equipment_id,
-                {"condition": "out_of_service"},
-                actor=actor,
-                now=now,
+                {"condition": "out_of_service", "updated_at": stamp},
             )
         elif cleaned["result"] == "pass" and item.condition == "out_of_service":
             update_row(
                 conn,
                 "equipment",
                 equipment_id,
-                {"condition": "good"},
-                actor=actor,
-                now=now,
+                {"condition": "good", "updated_at": stamp},
             )
     return check
 
@@ -374,7 +376,13 @@ _CONSUMABLE_SPECS: dict[str, FieldSpec] = {
     "reorder_level": ("int", (0, 1000000, False)),
     "notes": ("optional_text", 500),
 }
-create_consumable = _CONSUMABLES.creator(_CONSUMABLE_SPECS, "code", "name")
+create_consumable = _CONSUMABLES.creator(
+    _CONSUMABLE_SPECS,
+    "code",
+    "name",
+    defaults={"stock": 0, "reorder_level": 0},
+    unique_field="code",
+)
 get_consumable = _CONSUMABLES.get
 list_consumables = _CONSUMABLES.lister("code")
 update_consumable = _CONSUMABLES.updater(_CONSUMABLE_SPECS, unique_field="code")
@@ -411,14 +419,13 @@ def adjust_stock(
         raise conflict("stock_delta_zero", "a stock adjustment moves something")
     if item.stock + delta < 0:
         raise conflict("stock_negative", "stock cannot go below zero")
-    update_row(
-        conn,
-        "consumables",
-        consumable_id,
-        {"stock": item.stock + delta},
-        actor=actor,
-        now=now,
-    )
+    with mutation(conn, actor, now) as (_actor, stamp):
+        update_row(
+            conn,
+            "consumables",
+            consumable_id,
+            {"stock": item.stock + delta, "updated_at": stamp},
+        )
     return get_consumable(conn, consumable_id)
 
 
