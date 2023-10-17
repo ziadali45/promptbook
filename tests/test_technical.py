@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import CliRunner, act, make_performance, make_production, raises_code
+from conftest import CliRunner, act, make_performance, raises_code
 from promptbook.technical import (
     adjust_stock,
     create_consumable,
@@ -24,18 +24,17 @@ from promptbook.technical import (
 
 
 def test_cues_unique_per_kind(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    act(create_cue, db, production.id, kind="LX", number="12")
-    act(create_cue, db, production.id, kind="SQ", number="12")
+    production_id, performance_id = make_performance(db)
+    act(create_cue, db, production_id, kind="LX", number="12")
+    act(create_cue, db, production_id, kind="SQ", number="12")
     with raises_code("cue_exists"):
-        act(create_cue, db, production.id, kind="LX", number="12")
-    sheet = cue_sheet(db, production.id)
+        act(create_cue, db, production_id, kind="LX", number="12")
+    sheet = cue_sheet(db, production_id)
     assert [row["kind"] for row in sheet] == ["LX", "SQ"]
     piece = act(
-        create_set_piece, db, production.id, code="SET-WALL", name="Wall"
+        create_set_piece, db, production_id, code="SET-WALL", name="Wall"
     )
     assert piece.status == "planned"
-    _production_id, performance_id = make_performance(db)
     with raises_code("house_over_capacity"):
         act(
             create_show_report,
