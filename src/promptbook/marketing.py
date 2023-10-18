@@ -179,3 +179,46 @@ def campaign_summary(conn: Conn, campaign_id: int) -> dict[str, Any]:
         "attributed_cents": attributed,
         "channels": len(rows),
     }
+
+
+PRESS_STATUSES = ("invited", "confirmed", "attended", "declined", "no_show")
+PRESS_TRANSITIONS = {
+    "invited": ("confirmed", "declined"),
+    "confirmed": ("attended", "no_show", "declined"),
+    "attended": (),
+    "declined": ("invited",),
+    "no_show": (),
+}
+
+
+@dataclass(frozen=True)
+class PressInvitation(TimestampedRecord):
+    performance_id: int
+    outlet: str
+    reviewer: str
+    seats: int
+    status: str
+    quote: str
+    notes: str
+
+
+_PRESS = Family("press_invitations", PressInvitation, "press_invitation")
+_PRESS_SPECS: dict[str, FieldSpec] = {
+    "outlet": ("text", 160),
+    "reviewer": ("optional_text", 120),
+    "seats": ("int", (1, 10, False)),
+    "quote": ("optional_text", 500),
+    "notes": ("optional_text", 500),
+}
+get_press_invitation = _PRESS.get
+update_press_invitation = _PRESS.updater(_PRESS_SPECS)
+list_press_invitations = _PRESS.child_lister(
+    get_performance, "performance_id", "outlet", status_choices=PRESS_STATUSES
+)
+set_press_invitation_status = status_setter(
+    "press_invitations",
+    "press_invitation",
+    get_press_invitation,
+    PRESS_STATUSES,
+    PRESS_TRANSITIONS,
+)
