@@ -87,3 +87,27 @@ def create_campaign(
         "status": "planned",
     }
     return _CAMPAIGNS.create(conn, row, actor, now, unique_field="code")
+
+
+@dataclass(frozen=True)
+class CampaignSpend(TimestampedRecord):
+    campaign_id: int
+    channel: str
+    spent_on: str
+    amount_cents: int
+    attributed_cents: int
+    notes: str
+
+
+_SPEND = Family("campaign_spend", CampaignSpend, "campaign_spend")
+_SPEND_SPECS: dict[str, FieldSpec] = {
+    "channel": ("choice", CHANNELS),
+    "amount_cents": ("money_cents", (1, 2_000_000_000, False)),
+    "attributed_cents": ("money_cents", (0, 2_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_campaign_spend = _SPEND.get
+update_campaign_spend = _SPEND.updater(_SPEND_SPECS)
+list_campaign_spend = _SPEND.child_lister(
+    get_campaign, "campaign_id", "spent_on"
+)
