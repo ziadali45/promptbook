@@ -1012,6 +1012,51 @@ MIGRATION_30: tuple[str, ...] = (
     "CREATE INDEX safety_idx ON safety_checks (equipment_id, checked_on)",
 )
 
+MIGRATION_31: tuple[str, ...] = (
+    """
+    CREATE TABLE campaigns (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER REFERENCES productions (id),
+        code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'planned',
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        budget_cents INTEGER NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE campaign_spend (
+        id INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns (id),
+        channel TEXT NOT NULL, spent_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        attributed_cents INTEGER NOT NULL DEFAULT 0,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE press_invitations (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL REFERENCES performances (id),
+        outlet TEXT NOT NULL, reviewer TEXT NOT NULL DEFAULT '',
+        seats INTEGER NOT NULL DEFAULT 2,
+        status TEXT NOT NULL DEFAULT 'invited',
+        quote TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE assets (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER REFERENCES productions (id),
+        code TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+        title TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+        approved_by TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -1043,4 +1088,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (28, "front of house", MIGRATION_28),
     (29, "set pieces cues show reports equipment", MIGRATION_29),
     (30, "safety consumables risk assessments", MIGRATION_30),
+    (31, "campaigns press assets", MIGRATION_31),
 )
