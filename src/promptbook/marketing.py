@@ -144,3 +144,38 @@ def record_spend(
         "attributed_cents": cleaned.get("attributed_cents") or 0,
     }
     return _SPEND.create(conn, row, actor, now)
+
+
+def channel_report(conn: Conn, campaign_id: int) -> list[dict[str, Any]]:
+    """Spend and attributed sales per channel."""
+    get_campaign(conn, campaign_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT channel, COUNT(*) AS entries,
+               SUM(amount_cents) AS spent_cents,
+               SUM(attributed_cents) AS attributed_cents
+        FROM campaign_spend
+        WHERE campaign_id = ?
+        GROUP BY channel
+        ORDER BY spent_cents DESC, channel
+        """,
+        (campaign_id,),
+    )
+
+
+def campaign_summary(conn: Conn, campaign_id: int) -> dict[str, Any]:
+    campaign = get_campaign(conn, campaign_id)
+    rows = channel_report(conn, campaign_id)
+    spent = sum(int(row["spent_cents"]) for row in rows)
+    attributed = sum(int(row["attributed_cents"]) for row in rows)
+    return {
+        "campaign_id": campaign_id,
+        "code": campaign.code,
+        "status": campaign.status,
+        "budget_cents": campaign.budget_cents,
+        "spent_cents": spent,
+        "remaining_cents": campaign.budget_cents - spent,
+        "attributed_cents": attributed,
+        "channels": len(rows),
+    }
