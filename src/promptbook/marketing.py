@@ -61,3 +61,29 @@ set_campaign_status = status_setter(
     CAMPAIGN_STATUSES,
     CAMPAIGN_TRANSITIONS,
 )
+
+
+def create_campaign(
+    conn: Conn,
+    *,
+    actor: str,
+    starts_on: str,
+    ends_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Campaign:
+    if production_id is not None:
+        get_production(conn, production_id)
+    cleaned = clean_fields(values, _CAMPAIGN_SPECS, partial=False)
+    require_present(cleaned, "campaign", "code", "name")
+    start, end = parse_window("starts_on", starts_on, "ends_on", ends_on)
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "starts_on": start.isoformat(),
+        "ends_on": end.isoformat(),
+        "budget_cents": cleaned.get("budget_cents") or 0,
+        "status": "planned",
+    }
+    return _CAMPAIGNS.create(conn, row, actor, now, unique_field="code")
