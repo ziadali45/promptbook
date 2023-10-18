@@ -111,3 +111,36 @@ update_campaign_spend = _SPEND.updater(_SPEND_SPECS)
 list_campaign_spend = _SPEND.child_lister(
     get_campaign, "campaign_id", "spent_on"
 )
+
+
+def record_spend(
+    conn: Conn,
+    campaign_id: int,
+    *,
+    actor: str,
+    spent_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> CampaignSpend:
+    campaign = get_campaign(conn, campaign_id)
+    if campaign.status not in ("live", "paused"):
+        raise conflict("campaign_not_live", "spend needs a live campaign")
+    cleaned = clean_fields(values, _SPEND_SPECS, partial=False)
+    require_present(cleaned, "campaign_spend", "channel", "amount_cents")
+    day = parse_date("spent_on", spent_on)
+    if not campaign.starts_on <= day.isoformat() <= campaign.ends_on:
+        raise conflict("spend_outside_campaign", "spent_on is outside the campaign")
+    spent = conn.execute(
+        "SELECT COALESCE(SUM(amount_cents), 0) FROM campaign_spend"
+        " WHERE campaign_id = ?",
+        (campaign_id,),
+    ).fetchone()[0]
+    if int(spent) + int(cleaned["amount_cents"]) > campaign.budget_cents:
+        raise conflict("campaign_over_budget", "spend exceeds the campaign budget")
+    row = {
+        **cleaned,
+        "campaign_id": campaign_id,
+        "spent_on": day.isoformat(),
+        "attributed_cents": cleaned.get("attributed_cents") or 0,
+    }
+    return _SPEND.create(conn, row, actor, now)
