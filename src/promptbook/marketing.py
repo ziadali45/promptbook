@@ -222,3 +222,47 @@ set_press_invitation_status = status_setter(
     PRESS_STATUSES,
     PRESS_TRANSITIONS,
 )
+
+
+def invite_press(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> PressInvitation:
+    get_performance(conn, performance_id)
+    cleaned = clean_fields(values, _PRESS_SPECS, partial=False)
+    require_present(cleaned, "press_invitation", "outlet")
+    clash = conn.execute(
+        "SELECT id FROM press_invitations WHERE performance_id = ?"
+        " AND outlet = ? AND status NOT IN ('declined', 'no_show')",
+        (performance_id, cleaned["outlet"]),
+    ).fetchone()
+    if clash is not None:
+        raise conflict("press_already_invited", "that outlet is already invited")
+    row = {
+        **cleaned,
+        "performance_id": performance_id,
+        "seats": cleaned.get("seats") or 2,
+        "status": "invited",
+    }
+    return _PRESS.create(conn, row, actor, now)
+
+
+def press_quotes(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Attended reviewers' quotes for a production."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT p.outlet, p.reviewer, p.quote
+        FROM press_invitations p
+        JOIN performances f ON f.id = p.performance_id
+        WHERE f.production_id = ? AND p.status = 'attended'
+          AND p.quote != ''
+        ORDER BY p.outlet
+        """,
+        (production_id,),
+    )
