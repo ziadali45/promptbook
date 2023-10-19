@@ -303,3 +303,40 @@ update_asset = _ASSETS.updater(_ASSET_SPECS, unique_field="code")
 list_assets = _ASSETS.lister(
     "code", choices={"status": ASSET_STATUSES}, active=False
 )
+
+
+def create_asset(
+    conn: Conn,
+    *,
+    actor: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Asset:
+    if production_id is not None:
+        get_production(conn, production_id)
+    cleaned = clean_fields(values, _ASSET_SPECS, partial=False)
+    require_present(cleaned, "asset", "code", "kind", "title")
+    row = {**cleaned, "production_id": production_id, "status": "draft"}
+    return _ASSETS.create(conn, row, actor, now, unique_field="code")
+
+
+def _asset_guard(
+    conn: Conn, item: Asset, target: str, extra: dict[str, Any]
+) -> None:
+    approver = str(extra.pop("approved_by", None) or "").strip()
+    if target == "approved":
+        if not approver and not item.approved_by.strip():
+            raise conflict("asset_approver_required", "approval names the approver")
+        if approver:
+            extra["approved_by"] = approver
+
+
+set_asset_status = status_setter(
+    "assets",
+    "asset",
+    get_asset,
+    ASSET_STATUSES,
+    ASSET_TRANSITIONS,
+    guard=_asset_guard,
+)
