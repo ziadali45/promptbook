@@ -266,3 +266,40 @@ def press_quotes(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+ASSET_KINDS = ("poster", "programme", "photo", "video", "copy", "listing")
+ASSET_STATUSES = ("draft", "in_review", "approved", "published", "retired")
+ASSET_TRANSITIONS = {
+    "draft": ("in_review", "retired"),
+    "in_review": ("approved", "draft"),
+    "approved": ("published", "in_review"),
+    "published": ("retired",),
+    "retired": (),
+}
+
+
+@dataclass(frozen=True)
+class Asset(TimestampedRecord):
+    production_id: int | None
+    code: str
+    kind: str
+    title: str
+    status: str
+    approved_by: str
+    notes: str
+
+
+_ASSETS = Family("assets", Asset, "asset")
+_ASSET_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "kind": ("choice", ASSET_KINDS),
+    "title": ("text", 200),
+    "approved_by": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+get_asset = _ASSETS.get
+update_asset = _ASSETS.updater(_ASSET_SPECS, unique_field="code")
+list_assets = _ASSETS.lister(
+    "code", choices={"status": ASSET_STATUSES}, active=False
+)
