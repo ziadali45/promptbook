@@ -50,3 +50,57 @@ CAMPAIGN_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+
+_SPEND: tuple[ArgSpec, ...] = (
+    ("channel", "choice", marketing.CHANNELS),
+    ("amount_cents", "text", None),
+    ("attributed_cents", "text", None),
+    NOTES,
+)
+SPEND_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="campaign spend",
+    specs=_SPEND,
+    creator=marketing.record_spend,
+    lister=marketing.list_campaign_spend,
+    getter=marketing.get_campaign_spend,
+    updater=marketing.update_campaign_spend,
+    statuses=(),
+    setter=None,
+    list_fields=("id", "channel", "spent_on", "amount_cents"),
+    add_specs=(("spent_on", "text", None),),
+    add_required=("spent_on", "channel", "amount_cents"),
+    add_name="record",
+)
+
+_PRESS: tuple[ArgSpec, ...] = (
+    ("outlet", "text", None),
+    ("reviewer", "text", None),
+    ("seats", "int", None),
+    ("quote", "text", None),
+    NOTES,
+)
+PRESS_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="press invitation",
+    specs=_PRESS,
+    creator=marketing.invite_press,
+    lister=marketing.list_press_invitations,
+    getter=marketing.get_press_invitation,
+    updater=marketing.update_press_invitation,
+    statuses=marketing.PRESS_STATUSES,
+    setter=marketing.set_press_invitation_status,
+    list_fields=("id", "outlet", "reviewer", "seats", "status"),
+    add_required=("outlet",),
+    add_name="invite",
+    extra=(
+        (
+            "quotes",
+            "press quotes for a production",
+            lambda a, c: list_result(
+                marketing.press_quotes(_conn(c), a.id),
+                ("outlet", "reviewer", "quote"),
+            ),
+            args_with((("id", "int", None),), required=("id",)),
+        ),
+    ),
+)
