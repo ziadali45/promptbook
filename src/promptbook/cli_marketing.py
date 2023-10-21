@@ -104,3 +104,27 @@ PRESS_LEAVES: tuple[Leaf, ...] = child_leaves(
         ),
     ),
 )
+
+
+_ASSET: tuple[ArgSpec, ...] = (
+    CODE,
+    ("kind", "choice", marketing.ASSET_KINDS),
+    ("title", "text", None),
+    ("approved_by", "text", None),
+    NOTES,
+)
+
+ASSET_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="asset",
+    specs=_ASSET,
+    creator=marketing.create_asset,
+    lister=marketing.list_assets,
+    getter=marketing.get_asset,
+    updater=marketing.update_asset,
+    setter=marketing.set_asset_status,
+    statuses=marketing.ASSET_STATUSES,
+    list_fields=("id", "code", "kind", "title", "status"),
+    add_specs=(("production_id", "int", None),),
+    add_required=("code", "kind", "title"),
+    status_specs=(("approved_by", "text", None),),
+)
