@@ -77,7 +77,7 @@ def create_campaign(
         get_production(conn, production_id)
     cleaned = clean_fields(values, _CAMPAIGN_SPECS, partial=False)
     require_present(cleaned, "campaign", "code", "name")
-    start, end = parse_window("starts_on", starts_on, "ends_on", ends_on)
+    start, end = parse_window(starts_on, ends_on)
     row = {
         **cleaned,
         "production_id": production_id,
