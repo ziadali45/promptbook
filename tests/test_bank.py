@@ -148,3 +148,36 @@ def test_bank_cli(cli: CliRunner) -> None:
     )
     assert closed["status"] == "closed"
     assert cli.ok("bank-lines", "unmatched", "--as-of", "2027-04-01")["total"] == 0
+
+
+def test_match_guards(db: sqlite3.Connection) -> None:
+    account_id = _account(db)
+    act(set_bank_account_active, db, account_id, active=False)
+    with raises_code("bank_account_inactive"):
+        act(
+            create_statement, db, account_id,
+            period_start="2027-03-01", period_end="2027-03-31",
+        )
+    act(set_bank_account_active, db, account_id, active=True)
+    statement = act(
+        create_statement, db, account_id,
+        period_start="2027-03-01", period_end="2027-03-31",
+        opening_cents="0.00", closing_cents="20.00",
+    )
+    line = act(
+        create_bank_line, db, statement.id, line_on="2027-03-02",
+        description="Fee reversal", amount_cents="10.00",
+    )
+    with raises_code("bank_match_kind_invalid"):
+        act(match_bank_line, db, line.id, matched_kind="cheque")
+    with raises_code("bank_match_id_required"):
+        act(match_bank_line, db, line.id, matched_kind="payment")
+    with raises_code("bank_match_not_found"):
+        act(match_bank_line, db, line.id, matched_kind="payment", matched_id=99)
+    with raises_code("bank_match_not_found"):
+        act(match_bank_line, db, line.id, matched_kind="grant", matched_id=99)
+    with raises_code("bank_line_status_invalid"):
+        act(set_bank_line_status, db, line.id, status="matched")
+    with raises_code("statement_difference"):
+        act(set_bank_line_status, db, line.id, status="ignored")
+        act(set_statement_status, db, statement.id, status="closed")
