@@ -99,3 +99,33 @@ def test_stock_and_risk(db: sqlite3.Connection, cli: CliRunner) -> None:
         act(set_risk_assessment_status, db, risk.id, status="approved")
     created = cli.ok("equipment", "add", "--code", "EQ-SQ1", "--name", "Speaker")
     assert created["condition"] == "good"
+
+
+def test_show_report_and_guards(db: sqlite3.Connection) -> None:
+    _production_id, performance_id = make_performance(db)
+    report = act(
+        create_show_report, db, performance_id, reported_by="Sam",
+        house_count=9, started_at="19:30", ended_at="21:45",
+    )
+    assert report.status == "draft"
+    with raises_code("show_times_inverted"):
+        act(
+            create_show_report, db, performance_id, reported_by="Sam",
+            started_at="21:45", ended_at="19:30",
+        )
+    item = act(create_equipment, db, code="EQ-OLD", name="Old lantern")
+    with raises_code("check_due_inverted"):
+        act(
+            record_safety_check, db, item.id, checked_on="2027-01-01",
+            next_due_on="2026-01-01", result="pass",
+        )
+    tape = act(create_consumable, db, code="CONS-GEL", name="Gel", stock=1)
+    with raises_code("stock_delta_zero"):
+        act(adjust_stock, db, tape.id, delta=0)
+    risk = act(
+        create_risk_assessment, db, assessed_on="2027-03-01",
+        activity="Pyro", hazard="Flash", likelihood=3, impact=4,
+        controls="Exclusion zone",
+    )
+    act(set_risk_assessment_status, db, risk.id, status="approved")
+    assert high_risks(db)[0]["score"] == 12
