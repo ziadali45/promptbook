@@ -95,9 +95,7 @@ LOST_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             "stale",
             "held items past a threshold",
             lambda a, c: list_result(
-                front_house.stale_lost_property(
-                    _conn(c), as_of=a.as_of, days=a.days or 90
-                ),
+                front_house.stale_lost_property(_conn(c), as_of=a.as_of, days=a.days or 90),
                 ("item_id", "found_on", "description", "days_held"),
             ),
             args_with(

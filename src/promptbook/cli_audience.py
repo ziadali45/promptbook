@@ -40,9 +40,7 @@ PATRON_LEAVES: tuple[Leaf, ...] = register_family_leaves(
                 audience.mailing_list(_conn(c), channel=a.channel),
                 ("patron_id", "code", "name", "email", "phone"),
             ),
-            args_with(
-                (("channel", "choice", ("email", "post")),), required=("channel",)
-            ),
+            args_with((("channel", "choice", ("email", "post")),), required=("channel",)),
         ),
     ),
 )
@@ -71,9 +69,7 @@ MEMBERSHIP_LEAVES: tuple[Leaf, ...] = child_leaves(
             "expiring",
             "memberships expiring soon",
             lambda a, c: list_result(
-                audience.expiring_memberships(
-                    _conn(c), as_of=a.as_of, days=a.days or 30
-                ),
+                audience.expiring_memberships(_conn(c), as_of=a.as_of, days=a.days or 30),
                 ("membership_id", "patron_name", "tier", "ends_on", "days_left"),
             ),
             args_with(

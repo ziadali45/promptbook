@@ -123,9 +123,7 @@ def create_donation(
     return _DONATIONS.create(conn, row, actor, now)
 
 
-list_donations = _DONATIONS.lister(
-    "donated_on", {"status": DONATION_STATUSES}, active=False
-)
+list_donations = _DONATIONS.lister("donated_on", {"status": DONATION_STATUSES}, active=False)
 
 
 def campaign_totals(conn: Conn) -> list[dict[str, object]]:

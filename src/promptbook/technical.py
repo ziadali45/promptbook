@@ -60,6 +60,8 @@ list_set_pieces = _SET_PIECES.child_lister(
 set_set_piece_status = status_setter(
     "set_pieces", "set_piece", get_set_piece, SET_STATUSES, SET_TRANSITIONS
 )
+
+
 def create_set_piece(
     conn: Conn,
     production_id: int,
@@ -116,9 +118,7 @@ update_cue = _CUES.updater(_CUE_SPECS)
 list_cues = _CUES.child_lister(
     get_production, "production_id", "number", status_choices=CUE_STATUSES
 )
-set_cue_status = status_setter(
-    "cues", "cue", get_cue, CUE_STATUSES, CUE_TRANSITIONS
-)
+set_cue_status = status_setter("cues", "cue", get_cue, CUE_STATUSES, CUE_TRANSITIONS)
 
 
 def create_cue(
@@ -226,7 +226,13 @@ def create_show_report(
 
 
 EQUIPMENT_CATEGORIES = (
-    "lighting", "sound", "rigging", "pyro", "av", "tools", "other",
+    "lighting",
+    "sound",
+    "rigging",
+    "pyro",
+    "av",
+    "tools",
+    "other",
 )
 EQUIPMENT_CONDITIONS = ("good", "worn", "faulty", "out_of_service")
 
@@ -285,9 +291,7 @@ _CHECK_SPECS: dict[str, FieldSpec] = {
 }
 get_safety_check = _CHECKS.get
 update_safety_check = _CHECKS.updater(_CHECK_SPECS)
-list_safety_checks = _CHECKS.child_lister(
-    get_equipment, "equipment_id", "checked_on"
-)
+list_safety_checks = _CHECKS.child_lister(get_equipment, "equipment_id", "checked_on")
 
 
 def record_safety_check(
@@ -466,9 +470,7 @@ list_risk_assessments = _RISKS.lister(
 )
 
 
-def _risk_guard(
-    conn: Conn, item: RiskAssessment, target: str, extra: dict[str, Any]
-) -> None:
+def _risk_guard(conn: Conn, item: RiskAssessment, target: str, extra: dict[str, Any]) -> None:
     if target == "approved" and not item.controls.strip():
         raise conflict("risk_controls_required", "approval needs recorded controls")
 

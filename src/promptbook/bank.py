@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.errors import conflict
-from promptbook.family import Family, Page, TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date, parse_window
 from promptbook.transitions import status_setter
@@ -205,9 +205,7 @@ def _expected_cents(conn: Conn, kind: str, matched_id: int) -> int:
         if row is None or row[1] != "received":
             raise conflict("bank_match_not_found", "no received donation to match")
         return int(row[0])
-    row = conn.execute(
-        "SELECT received_cents FROM grants WHERE id = ?", (matched_id,)
-    ).fetchone()
+    row = conn.execute("SELECT received_cents FROM grants WHERE id = ?", (matched_id,)).fetchone()
     if row is None or not row[0]:
         raise conflict("bank_match_not_found", "no received grant money to match")
     return int(row[0])
@@ -303,18 +301,14 @@ def statement_summary(conn: Conn, statement_id: int) -> dict[str, Any]:
     }
 
 
-def _close_guard(
-    conn: Conn, statement: BankStatement, target: str, _extra: dict[str, Any]
-) -> None:
+def _close_guard(conn: Conn, statement: BankStatement, target: str, _extra: dict[str, Any]) -> None:
     if target != "closed":
         return
     summary = statement_summary(conn, statement.id)
     if summary["unmatched_lines"]:
         raise conflict("statement_unmatched", "unmatched lines remain on the statement")
     if summary["difference_cents"]:
-        raise conflict(
-            "statement_difference", "closing balance does not follow from the lines"
-        )
+        raise conflict("statement_difference", "closing balance does not follow from the lines")
 
 
 set_statement_status = status_setter(

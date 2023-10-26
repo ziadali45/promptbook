@@ -111,8 +111,11 @@ _SALE_SPECS: dict[str, FieldSpec] = {
 
 get_sale = _SALES.get
 update_sale = _SALES.updater(
-    {"buyer_name": ("optional_text", 160), "buyer_email": ("optional_text", 160),
-     "notes": ("optional_text", 500)}
+    {
+        "buyer_name": ("optional_text", 160),
+        "buyer_email": ("optional_text", 160),
+        "notes": ("optional_text", 500),
+    }
 )
 list_sales = _SALES.child_lister(
     get_performance, "performance_id", "id", status_choices=SALE_STATUSES

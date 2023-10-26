@@ -106,9 +106,7 @@ def cli(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> CliRunner:
     return CliRunner(tmp_path / "promptbook.db", capsys)
 
 
-def make_performance(
-    conn: sqlite3.Connection, *, capacity: int = 10
-) -> tuple[int, int]:
+def make_performance(conn: sqlite3.Connection, *, capacity: int = 10) -> tuple[int, int]:
     """A production, a venue, and one scheduled performance."""
     production = make_production(conn)
     venue = create_venue(

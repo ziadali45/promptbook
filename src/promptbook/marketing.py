@@ -51,9 +51,7 @@ _CAMPAIGN_SPECS: dict[str, FieldSpec] = {
 }
 get_campaign = _CAMPAIGNS.get
 update_campaign = _CAMPAIGNS.updater(_CAMPAIGN_SPECS, unique_field="code")
-list_campaigns = _CAMPAIGNS.lister(
-    "starts_on", choices={"status": CAMPAIGN_STATUSES}, active=False
-)
+list_campaigns = _CAMPAIGNS.lister("starts_on", choices={"status": CAMPAIGN_STATUSES}, active=False)
 set_campaign_status = status_setter(
     "campaigns",
     "campaign",
@@ -108,9 +106,7 @@ _SPEND_SPECS: dict[str, FieldSpec] = {
 }
 get_campaign_spend = _SPEND.get
 update_campaign_spend = _SPEND.updater(_SPEND_SPECS)
-list_campaign_spend = _SPEND.child_lister(
-    get_campaign, "campaign_id", "spent_on"
-)
+list_campaign_spend = _SPEND.child_lister(get_campaign, "campaign_id", "spent_on")
 
 
 def record_spend(
@@ -131,8 +127,7 @@ def record_spend(
     if not campaign.starts_on <= day.isoformat() <= campaign.ends_on:
         raise conflict("spend_outside_campaign", "spent_on is outside the campaign")
     spent = conn.execute(
-        "SELECT COALESCE(SUM(amount_cents), 0) FROM campaign_spend"
-        " WHERE campaign_id = ?",
+        "SELECT COALESCE(SUM(amount_cents), 0) FROM campaign_spend WHERE campaign_id = ?",
         (campaign_id,),
     ).fetchone()[0]
     if int(spent) + int(cleaned["amount_cents"]) > campaign.budget_cents:
@@ -300,9 +295,7 @@ _ASSET_SPECS: dict[str, FieldSpec] = {
 }
 get_asset = _ASSETS.get
 update_asset = _ASSETS.updater(_ASSET_SPECS, unique_field="code")
-list_assets = _ASSETS.lister(
-    "code", choices={"status": ASSET_STATUSES}, active=False
-)
+list_assets = _ASSETS.lister("code", choices={"status": ASSET_STATUSES}, active=False)
 
 
 def create_asset(
@@ -321,9 +314,7 @@ def create_asset(
     return _ASSETS.create(conn, row, actor, now, unique_field="code")
 
 
-def _asset_guard(
-    conn: Conn, item: Asset, target: str, extra: dict[str, Any]
-) -> None:
+def _asset_guard(conn: Conn, item: Asset, target: str, extra: dict[str, Any]) -> None:
     approver = str(extra.pop("approved_by", None) or "").strip()
     if target == "approved":
         if not approver and not item.approved_by.strip():

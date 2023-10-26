@@ -159,9 +159,7 @@ CONSUMABLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
         (
             "adjust",
             "adjust consumable stock",
-            lambda a, c: technical.adjust_stock(
-                _conn(c), a.id, actor="cli", delta=a.delta
-            ),
+            lambda a, c: technical.adjust_stock(_conn(c), a.id, actor="cli", delta=a.delta),
             args_with(
                 (("id", "int", None), ("delta", "int", None)),
                 required=("id", "delta"),

@@ -29,9 +29,7 @@ ROLE_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_required=("code", "name"),
     extra=(
         active_leaf("set-active", "a role", roles.set_role_active),
-        id_report_leaf(
-            "summary", "role summary by kind", roles.role_summary, ("kind", "roles")
-        ),
+        id_report_leaf("summary", "role summary by kind", roles.role_summary, ("kind", "roles")),
     ),
 )
 

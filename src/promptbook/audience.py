@@ -321,9 +321,7 @@ def create_access_booking(
     seats = cleaned.get("seats") or 1
     companions = cleaned.get("companion_seats") or 0
     if companions > seats:
-        raise conflict(
-            "access_companions", "companion seats cannot outnumber access seats"
-        )
+        raise conflict("access_companions", "companion seats cannot outnumber access seats")
     if _seats_taken(conn, performance_id) + seats + companions > performance.capacity:
         raise conflict("access_over_capacity", "access seats exceed remaining capacity")
     row = {
@@ -435,9 +433,7 @@ _LIST_SPECS: dict[str, FieldSpec] = {
     "description": ("optional_text", 500),
     "notes": ("optional_text", 500),
 }
-create_mailing_list = _LISTS.creator(
-    _LIST_SPECS, "code", "name", unique_field="code"
-)
+create_mailing_list = _LISTS.creator(_LIST_SPECS, "code", "name", unique_field="code")
 get_mailing_list = _LISTS.get
 list_mailing_lists = _LISTS.lister("code")
 update_mailing_list = _LISTS.updater(_LIST_SPECS, unique_field="code")

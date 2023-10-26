@@ -112,28 +112,41 @@ def test_group_and_access_capacity(db: sqlite3.Connection) -> None:
 
 def test_audience_cli(cli: CliRunner) -> None:
     patron = cli.ok(
-        "patrons", "add", "--code", "PAT-ADA", "--name", "Ada",
-        "--email", "ada@example.org", "--consent-email", "yes",
+        "patrons",
+        "add",
+        "--code",
+        "PAT-ADA",
+        "--name",
+        "Ada",
+        "--email",
+        "ada@example.org",
+        "--consent-email",
+        "yes",
     )
     mailing = cli.ok("patrons", "mailing", "--channel", "email")
     assert mailing["items"][0]["code"] == "PAT-ADA"
     membership = cli.ok(
-        "memberships", "add", "--id", str(patron["id"]),
-        "--starts-on", "2027-01-01", "--ends-on", "2027-12-31",
-        "--tier", "friend", "--fee-cents", "50.00",
+        "memberships",
+        "add",
+        "--id",
+        str(patron["id"]),
+        "--starts-on",
+        "2027-01-01",
+        "--ends-on",
+        "2027-12-31",
+        "--tier",
+        "friend",
+        "--fee-cents",
+        "50.00",
     )
     assert membership["status"] == "active"
-    expiring = cli.ok(
-        "memberships", "expiring", "--as-of", "2027-12-15", "--days", "30"
-    )
+    expiring = cli.ok("memberships", "expiring", "--as-of", "2027-12-15", "--days", "30")
     assert expiring["total"] == 1
 
 
 def test_survey_and_subscription(db: sqlite3.Connection) -> None:
     production = make_production(db)
-    patron = act(
-        create_patron, db, code="PAT-ADA", name="Ada", consent_email=True
-    )
+    patron = act(create_patron, db, code="PAT-ADA", name="Ada", consent_email=True)
     act(
         create_survey,
         db,

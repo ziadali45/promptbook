@@ -118,9 +118,7 @@ def status_leaf(
         name,
         f"set {entity} status",
         record_handler(
-            lambda a, c: actor_call(
-                setter, c, a.id, status=a.status, **spec_values(a, specs)
-            )
+            lambda a, c: actor_call(setter, c, a.id, status=a.status, **spec_values(a, specs))
         ),
         args_with(
             (("status", "choice", statuses), *specs),
