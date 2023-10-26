@@ -126,9 +126,7 @@ _INCIDENT_SPECS: dict[str, FieldSpec] = {
 }
 get_incident = _INCIDENTS.get
 update_incident = _INCIDENTS.updater(_INCIDENT_SPECS)
-list_incidents = _INCIDENTS.lister(
-    "reported_on", {"status": INCIDENT_STATUSES}, active=False
-)
+list_incidents = _INCIDENTS.lister("reported_on", {"status": INCIDENT_STATUSES}, active=False)
 set_incident_status = status_setter(
     "house_incidents",
     "house_incident",
@@ -209,9 +207,7 @@ _LOST_SPECS: dict[str, FieldSpec] = {
 }
 get_lost_property = _LOST.get
 update_lost_property = _LOST.updater(_LOST_SPECS)
-list_lost_property = _LOST.lister(
-    "found_on", {"status": LOST_STATUSES}, active=False
-)
+list_lost_property = _LOST.lister("found_on", {"status": LOST_STATUSES}, active=False)
 
 
 def create_lost_property(
@@ -232,9 +228,7 @@ def create_lost_property(
     return _LOST.create(conn, row, actor, now)
 
 
-def _claim_guard(
-    conn: Conn, item: LostProperty, target: str, extra: dict[str, Any]
-) -> None:
+def _claim_guard(conn: Conn, item: LostProperty, target: str, extra: dict[str, Any]) -> None:
     claimant = str(extra.pop("claimed_by", None) or "").strip()
     if target == "claimed":
         if not claimant:
@@ -351,7 +345,9 @@ def sell_merchandise(
         if quantity > item.stock:
             raise conflict("merchandise_out_of_stock", "sale exceeds stock on hand")
         update_row(
-            conn, "merchandise", merchandise_id,
+            conn,
+            "merchandise",
+            merchandise_id,
             {"stock": item.stock - quantity, "updated_at": stamp},
         )
         return _SALES.create(

@@ -65,28 +65,31 @@ def test_campaign_spend_budget(db: sqlite3.Connection) -> None:
 
 def test_press_and_assets(db: sqlite3.Connection, cli: CliRunner) -> None:
     production_id, performance_id = make_performance(db)
-    invite = act(
-        invite_press, db, performance_id, outlet="Daily Stage", reviewer="Jo"
-    )
+    invite = act(invite_press, db, performance_id, outlet="Daily Stage", reviewer="Jo")
     with raises_code("press_already_invited"):
         act(invite_press, db, performance_id, outlet="Daily Stage")
     act(set_press_invitation_status, db, invite.id, status="confirmed")
     act(set_press_invitation_status, db, invite.id, status="attended")
     act(update_press_invitation, db, invite.id, quote="A triumph")
     assert press_quotes(db, production_id)[0]["quote"] == "A triumph"
-    asset = act(
-        create_asset, db, code="AST-POSTER", kind="poster", title="Poster"
-    )
+    asset = act(create_asset, db, code="AST-POSTER", kind="poster", title="Poster")
     act(set_asset_status, db, asset.id, status="in_review")
     with raises_code("asset_approver_required"):
         act(set_asset_status, db, asset.id, status="approved")
-    approved = act(
-        set_asset_status, db, asset.id, status="approved", approved_by="Sam"
-    )
+    approved = act(set_asset_status, db, asset.id, status="approved", approved_by="Sam")
     assert approved.approved_by == "Sam"
     created = cli.ok(
-        "campaigns", "add", "--code", "CAMP-CLI", "--name", "CLI",
-        "--starts-on", "2027-02-01", "--ends-on", "2027-03-01",
-        "--budget-cents", "500.00",
+        "campaigns",
+        "add",
+        "--code",
+        "CAMP-CLI",
+        "--name",
+        "CLI",
+        "--starts-on",
+        "2027-02-01",
+        "--ends-on",
+        "2027-03-01",
+        "--budget-cents",
+        "500.00",
     )
     assert created["status"] == "planned"

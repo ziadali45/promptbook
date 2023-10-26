@@ -84,9 +84,7 @@ def test_statement_period_rules(db: sqlite3.Connection) -> None:
 
 def test_match_and_close_statement(db: sqlite3.Connection) -> None:
     donor = act(create_donor, db, name="Pat Friend")
-    gift = act(
-        create_donation, db, donor.id, donated_on="2027-03-05", amount_cents="250.00"
-    )
+    gift = act(create_donation, db, donor.id, donated_on="2027-03-05", amount_cents="250.00")
     statement = act(
         create_statement,
         db,
@@ -109,9 +107,7 @@ def test_match_and_close_statement(db: sqlite3.Connection) -> None:
         act(set_statement_status, db, statement.id, status="closed")
     with raises_code("bank_match_manual_id"):
         act(match_bank_line, db, line.id, matched_kind="manual", matched_id=3)
-    matched = act(
-        match_bank_line, db, line.id, matched_kind="donation", matched_id=gift.id
-    )
+    matched = act(match_bank_line, db, line.id, matched_kind="donation", matched_id=gift.id)
     assert matched.status == "matched"
     summary = statement_summary(db, statement.id)
     assert summary["difference_cents"] == 0
@@ -124,28 +120,46 @@ def test_match_and_close_statement(db: sqlite3.Connection) -> None:
 
 def test_bank_cli(cli: CliRunner) -> None:
     account = cli.ok(
-        "bank-accounts", "add", "--code", "BANK-MAIN", "--name", "Main",
-        "--opening-cents", "1000.00",
+        "bank-accounts",
+        "add",
+        "--code",
+        "BANK-MAIN",
+        "--name",
+        "Main",
+        "--opening-cents",
+        "1000.00",
     )
     statement = cli.ok(
-        "bank-statements", "add", "--id", str(account["id"]),
-        "--period-start", "2027-03-01", "--period-end", "2027-03-31",
-        "--opening-cents", "1000.00", "--closing-cents", "990.00",
+        "bank-statements",
+        "add",
+        "--id",
+        str(account["id"]),
+        "--period-start",
+        "2027-03-01",
+        "--period-end",
+        "2027-03-31",
+        "--opening-cents",
+        "1000.00",
+        "--closing-cents",
+        "990.00",
     )
     line = cli.ok(
-        "bank-lines", "add", "--id", str(statement["id"]),
-        "--line-on", "2027-03-10", "--description", "Bank fee",
-        "--amount-cents", "-10.00",
+        "bank-lines",
+        "add",
+        "--id",
+        str(statement["id"]),
+        "--line-on",
+        "2027-03-10",
+        "--description",
+        "Bank fee",
+        "--amount-cents",
+        "-10.00",
     )
-    matched = cli.ok(
-        "bank-lines", "match", "--id", str(line["id"]), "--matched-kind", "manual"
-    )
+    matched = cli.ok("bank-lines", "match", "--id", str(line["id"]), "--matched-kind", "manual")
     assert matched["status"] == "matched"
     summary = cli.ok("bank-statements", "summary", "--id", str(statement["id"]))
     assert summary["difference_cents"] == 0
-    closed = cli.ok(
-        "bank-statements", "status", "--id", str(statement["id"]), "--status", "closed"
-    )
+    closed = cli.ok("bank-statements", "status", "--id", str(statement["id"]), "--status", "closed")
     assert closed["status"] == "closed"
     assert cli.ok("bank-lines", "unmatched", "--as-of", "2027-04-01")["total"] == 0
 
@@ -155,18 +169,29 @@ def test_match_guards(db: sqlite3.Connection) -> None:
     act(set_bank_account_active, db, account_id, active=False)
     with raises_code("bank_account_inactive"):
         act(
-            create_statement, db, account_id,
-            period_start="2027-03-01", period_end="2027-03-31",
+            create_statement,
+            db,
+            account_id,
+            period_start="2027-03-01",
+            period_end="2027-03-31",
         )
     act(set_bank_account_active, db, account_id, active=True)
     statement = act(
-        create_statement, db, account_id,
-        period_start="2027-03-01", period_end="2027-03-31",
-        opening_cents="0.00", closing_cents="20.00",
+        create_statement,
+        db,
+        account_id,
+        period_start="2027-03-01",
+        period_end="2027-03-31",
+        opening_cents="0.00",
+        closing_cents="20.00",
     )
     line = act(
-        create_bank_line, db, statement.id, line_on="2027-03-02",
-        description="Fee reversal", amount_cents="10.00",
+        create_bank_line,
+        db,
+        statement.id,
+        line_on="2027-03-02",
+        description="Fee reversal",
+        amount_cents="10.00",
     )
     with raises_code("bank_match_kind_invalid"):
         act(match_bank_line, db, line.id, matched_kind="cheque")
