@@ -52,6 +52,7 @@ _SPECS: dict[str, FieldSpec] = {
 }
 
 get_performance = _PERFORMANCES.get
+update_performance = _PERFORMANCES.updater(_SPECS)
 list_performances = _PERFORMANCES.child_lister(
     get_production,
     "production_id",

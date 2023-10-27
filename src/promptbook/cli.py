@@ -6,6 +6,16 @@ import argparse
 from typing import Any
 
 from promptbook import __version__
+from promptbook.cli_audience import (
+    ACCESS_LEAVES,
+    GROUP_LEAVES,
+    MAILING_LIST_LEAVES,
+    MEMBERSHIP_LEAVES,
+    PATRON_LEAVES,
+    SUBSCRIPTION_LEAVES,
+    SURVEY_LEAVES,
+)
+from promptbook.cli_bank import BANK_ACCOUNT_LEAVES, BANK_LINE_LEAVES, BANK_STATEMENT_LEAVES
 from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_core import register_group, run
@@ -26,11 +36,24 @@ from promptbook.cli_finance import (
     PAYMENT_LEAVES,
     REPORT_LEAVES,
 )
+from promptbook.cli_front import (
+    INCIDENT_LEAVES,
+    LOST_LEAVES,
+    MERCH_LEAVES,
+    MERCH_SALE_LEAVES,
+    SHIFT_LEAVES,
+)
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
     PROP_LEAVES,
     PROP_REPORT_LEAVES,
+)
+from promptbook.cli_marketing import (
+    ASSET_LEAVES,
+    CAMPAIGN_LEAVES,
+    PRESS_LEAVES,
+    SPEND_LEAVES,
 )
 from promptbook.cli_people import (
     AVAILABILITY_LEAVES,
@@ -51,6 +74,15 @@ from promptbook.cli_planning import (
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_specs import Leaf
+from promptbook.cli_technical import (
+    CHECK_LEAVES,
+    CONSUMABLE_LEAVES,
+    CUE_LEAVES,
+    EQUIPMENT_LEAVES,
+    RISK_ASSESSMENT_LEAVES,
+    SET_LEAVES,
+    SHOW_REPORT_LEAVES,
+)
 from promptbook.cli_ticketing import (
     PERFORMANCE_LEAVES,
     PERFORMANCE_REPORT_LEAVES,
@@ -120,6 +152,32 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("donors", "donors", DONOR_LEAVES),
     ("donations", "donations", DONATION_LEAVES),
     ("reports", "finance reports", REPORT_LEAVES),
+    ("bank-accounts", "bank accounts", BANK_ACCOUNT_LEAVES),
+    ("bank-statements", "bank statements", BANK_STATEMENT_LEAVES),
+    ("bank-lines", "bank statement lines", BANK_LINE_LEAVES),
+    ("patrons", "patrons and consent", PATRON_LEAVES),
+    ("memberships", "patron memberships", MEMBERSHIP_LEAVES),
+    ("group-bookings", "group bookings", GROUP_LEAVES),
+    ("access-bookings", "access bookings", ACCESS_LEAVES),
+    ("surveys", "audience surveys", SURVEY_LEAVES),
+    ("mailing-lists", "mailing lists", MAILING_LIST_LEAVES),
+    ("subscriptions", "list subscriptions", SUBSCRIPTION_LEAVES),
+    ("usher-shifts", "usher shifts", SHIFT_LEAVES),
+    ("house-incidents", "house incidents", INCIDENT_LEAVES),
+    ("lost-property", "lost property", LOST_LEAVES),
+    ("merchandise", "merchandise", MERCH_LEAVES),
+    ("merch-sales", "merchandise sales", MERCH_SALE_LEAVES),
+    ("set-pieces", "set pieces", SET_LEAVES),
+    ("cues", "cues", CUE_LEAVES),
+    ("show-reports", "show reports", SHOW_REPORT_LEAVES),
+    ("equipment", "equipment", EQUIPMENT_LEAVES),
+    ("safety-checks", "safety checks", CHECK_LEAVES),
+    ("consumables", "consumables", CONSUMABLE_LEAVES),
+    ("risk-assessments", "risk assessments", RISK_ASSESSMENT_LEAVES),
+    ("campaigns", "marketing campaigns", CAMPAIGN_LEAVES),
+    ("campaign-spend", "campaign spend", SPEND_LEAVES),
+    ("press", "press invitations", PRESS_LEAVES),
+    ("assets", "marketing assets", ASSET_LEAVES),
 )
 
 

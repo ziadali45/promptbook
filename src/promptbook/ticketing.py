@@ -51,6 +51,11 @@ _TYPE_SPECS: dict[str, FieldSpec] = {
 get_ticket_type = _TYPES.get
 list_ticket_types = _TYPES.child_lister(get_performance, "performance_id", "code")
 set_ticket_type_active = _TYPES.active
+update_ticket_type = _TYPES.updater(
+    _TYPE_SPECS,
+    unique_field="code",
+    unique_scope=lambda ticket_type: {"performance_id": ticket_type.performance_id},
+)
 
 
 def create_ticket_type(
@@ -105,6 +110,13 @@ _SALE_SPECS: dict[str, FieldSpec] = {
 }
 
 get_sale = _SALES.get
+update_sale = _SALES.updater(
+    {
+        "buyer_name": ("optional_text", 160),
+        "buyer_email": ("optional_text", 160),
+        "notes": ("optional_text", 500),
+    }
+)
 list_sales = _SALES.child_lister(
     get_performance, "performance_id", "id", status_choices=SALE_STATUSES
 )

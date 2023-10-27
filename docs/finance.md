@@ -96,3 +96,28 @@ against budget actuals and paid bills.
 promptbook reports cashflow --as-of 2027-03-08 --weeks 8
 promptbook reports pnl --id 1
 ```
+
+## Bank reconciliation
+
+Statement lines carry signed amounts: money in is
+positive, money out is negative. Matching ties a line to
+the payment, donation, or grant that explains it, and
+the signed amounts must agree to the cent, so an invoice
+payment never matches a bill payment. A statement closes
+only when no unmatched lines remain and the closing
+balance follows from the opening balance plus its lines.
+
+```bash
+promptbook bank-accounts add --code BANK-MAIN \
+  --name Main --opening-cents 1000.00
+promptbook bank-statements add --id 1 \
+  --period-start 2027-03-01 --period-end 2027-03-31 \
+  --opening-cents 1000.00 --closing-cents 1250.00
+promptbook bank-lines add --id 1 --line-on 2027-03-05 \
+  --description Donation --amount-cents 250.00
+promptbook bank-lines match --id 1 \
+  --matched-kind donation --matched-id 1
+promptbook bank-statements summary --id 1
+promptbook bank-statements status --id 1 --status closed
+promptbook bank-lines unmatched --as-of 2027-04-01
+```
