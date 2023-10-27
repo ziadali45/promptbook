@@ -169,3 +169,43 @@ def verify_bundle(bundle: Any) -> dict[str, Any]:
         "sha256": digest,
         "verified": True,
     }
+
+
+def restore_bundle(
+    conn: Conn, bundle: Any, *, actor: str, now: Stamp = None
+) -> dict[str, Any]:
+    """Import a verified bundle table by table, in name order."""
+    verify_bundle(bundle)
+    results: dict[str, Any] = {}
+    for name in sorted(bundle["tables"]):
+        rows = bundle["tables"][name]
+        if not isinstance(rows, list):
+            raise validation("backup_invalid", f"table {name} is not a row list")
+        results[name] = import_rows(conn, name, rows, actor=actor, now=now)
+    return {"tables": results}
+
+
+def audit_trail(
+    conn: Conn,
+    *,
+    actor: str | None = None,
+    entity: str | None = None,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    if limit < 1 or limit > 500:
+        raise validation("paging_invalid", "limit must be 1..500")
+    clauses: list[str] = []
+    params: list[Any] = []
+    if actor is not None:
+        clauses.append("actor = ?")
+        params.append(actor)
+    if entity is not None:
+        clauses.append("entity = ?")
+        params.append(entity)
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    return query_dicts(
+        conn,
+        "SELECT id, actor, action, entity, entity_id, detail, created_at"
+        f" FROM audit_log{where} ORDER BY id DESC LIMIT ?",
+        (*params, limit),
+    )
