@@ -134,3 +134,38 @@ def parse_csv(table: str, text: str) -> list[dict[str, Any]]:
             {key: value for key, value in raw.items() if value not in ("", None)}
         )
     return rows
+
+
+def backup_bundle(conn: Conn) -> dict[str, Any]:
+    """Every exportable table plus a checksum manifest."""
+    tables = {name: export_rows(conn, name) for name in EXPORTABLE}
+    canonical = json.dumps(tables, sort_keys=True, separators=(",", ":"))
+    return {
+        "schema_version": schema_version(conn),
+        "integrity_ok": integrity_ok(conn),
+        "counts": {name: len(rows) for name, rows in tables.items()},
+        "sha256": hashlib.sha256(canonical.encode()).hexdigest(),
+        "tables": tables,
+    }
+
+
+def verify_bundle(bundle: Any) -> dict[str, Any]:
+    """Recompute a bundle checksum; refuse anything malformed."""
+    if not isinstance(bundle, dict) or not isinstance(bundle.get("tables"), dict):
+        raise validation("backup_invalid", "a backup bundle carries tables")
+    tables = bundle["tables"]
+    unknown = sorted(set(tables) - set(EXPORTABLE))
+    if unknown:
+        raise validation("backup_invalid", f"unknown tables in bundle: {unknown}")
+    canonical = json.dumps(tables, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    if digest != bundle.get("sha256"):
+        raise conflict("backup_checksum", "bundle contents fail their checksum")
+    return {
+        "schema_version": bundle.get("schema_version"),
+        "counts": {
+            name: len(rows) for name, rows in tables.items() if isinstance(rows, list)
+        },
+        "sha256": digest,
+        "verified": True,
+    }
