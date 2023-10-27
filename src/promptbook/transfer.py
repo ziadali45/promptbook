@@ -92,3 +92,45 @@ def import_rows(
             f"imported={len(imported)} errors={len(errors)}",
         )
     return {"table": table, "imported": imported, "errors": errors}
+
+
+def render_json(rows: list[dict[str, Any]]) -> str:
+    return json.dumps(rows, indent=2, sort_keys=True) + "\n"
+
+
+def parse_json(text: str) -> list[Any]:
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise validation("import_json_invalid", f"invalid JSON: {exc.msg}") from exc
+    if not isinstance(data, list):
+        raise validation("import_json_invalid", "import JSON is a list of rows")
+    return data
+
+
+def render_csv(table: str, rows: list[dict[str, Any]]) -> str:
+    columns = _table(table)
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=list(columns))
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({column: row.get(column, "") for column in columns})
+    return buffer.getvalue()
+
+
+def parse_csv(table: str, text: str) -> list[dict[str, Any]]:
+    columns = _table(table)
+    reader = csv.DictReader(io.StringIO(text))
+    if reader.fieldnames is None:
+        raise validation("import_csv_invalid", "import CSV needs a header row")
+    unknown = sorted(set(reader.fieldnames) - set(columns))
+    if unknown:
+        raise validation(
+            "import_column_unknown", f"unknown columns for {table}: {unknown}"
+        )
+    rows: list[dict[str, Any]] = []
+    for raw in reader:
+        rows.append(
+            {key: value for key, value in raw.items() if value not in ("", None)}
+        )
+    return rows
