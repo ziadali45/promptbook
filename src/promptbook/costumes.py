@@ -103,6 +103,7 @@ _FITTING_SPECS: dict[str, FieldSpec] = {
 }
 
 get_fitting = _FITTINGS.get
+update_fitting = _FITTINGS.updater(_FITTING_SPECS)
 list_fittings = _FITTINGS.child_lister(
     get_production,
     "production_id",

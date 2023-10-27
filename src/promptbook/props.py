@@ -89,6 +89,7 @@ _ASSIGNMENT_SPECS: dict[str, FieldSpec] = {
 }
 
 get_assignment = _ASSIGNMENTS.get
+update_assignment = _ASSIGNMENTS.updater(_ASSIGNMENT_SPECS)
 list_assignments = _ASSIGNMENTS.child_lister(
     get_production, "production_id", "id", status_choices=ASSIGNMENT_STATUSES
 )

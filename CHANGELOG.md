@@ -6,6 +6,24 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- Bank reconciliation: accounts, statements, signed lines
+  matched to payments, donations, and grants to the cent;
+  statements close only when fully explained.
+- Audience: patrons with per-channel consent, memberships,
+  group and access bookings bounded by house capacity,
+  surveys, mailing lists, and subscriptions.
+- Front of house: usher shifts, house incidents, lost
+  property with named claimants, merchandise stock.
+- Technical: set pieces, cues unique per kind, show
+  reports, equipment safety checks, consumables, and
+  risk assessments.
+- Marketing: campaigns with budget-bounded channel spend,
+  press invitations and quotes, approved assets.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

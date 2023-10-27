@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import conflict, validation
-from promptbook.family import Family, Page, TimestampedRecord
+from promptbook.errors import conflict
+from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
@@ -85,16 +85,7 @@ def create_grant(
     return _GRANTS.create(conn, row, actor, now, unique_field="code")
 
 
-def list_grants(
-    conn: Conn,
-    *,
-    status: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> Page[Grant]:
-    if status is not None and status not in STATUSES:
-        raise validation("status_invalid", f"status must be one of {STATUSES}")
-    return _GRANTS.page(conn, "code", limit, offset, equals={"status": status})
+list_grants = _GRANTS.lister("code", {"status": STATUSES}, active=False)
 
 
 def receive_grant(

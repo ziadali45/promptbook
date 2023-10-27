@@ -9,14 +9,12 @@ from promptbook import accounts, donors, finance_reports, grants, invoices, jour
 from promptbook.cli_core import (
     actor_call,
     list_result,
-    page_handler,
     record_handler,
     show_leaf,
-    status_leaf,
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import plain_report_leaf, register_leaves
+from promptbook.cli_register import plain_report_leaf, register_family_leaves, stateful_leaves
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -25,10 +23,7 @@ from promptbook.cli_specs import (
     NOTES,
     ArgSpec,
     Leaf,
-    active_choice_args,
     args_with,
-    flag_value,
-    list_args,
     spec_values,
 )
 
@@ -39,27 +34,18 @@ _ACCOUNT: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-ACCOUNT_LEAVES: tuple[Leaf, ...] = register_leaves(
+ACCOUNT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="account",
     specs=_ACCOUNT,
-    add_handler=record_handler(
-        lambda a, c: actor_call(accounts.create_account, c, **spec_values(a, _ACCOUNT))
-    ),
-    add_configure=args_with(_ACCOUNT, required=("code", "name")),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: accounts.list_accounts(
-            _conn(c),
-            active=flag_value(a.active),
-            kind=a.kind,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "code", "name", "kind", "active"),
-    ),
-    list_configure=active_choice_args("kind", accounts.KINDS),
+    creator=accounts.create_account,
+    lister=accounts.list_accounts,
     getter=accounts.get_account,
     updater=accounts.update_account,
     set_active=accounts.set_account_active,
+    list_fields=("id", "code", "name", "kind", "active"),
+    add_required=("code", "name"),
+    choice_field="kind",
+    choice_values=accounts.KINDS,
     extra=(
         plain_report_leaf(
             "summary", "accounts by kind", accounts.kind_summary, ("kind", "accounts")
@@ -69,45 +55,25 @@ ACCOUNT_LEAVES: tuple[Leaf, ...] = register_leaves(
 
 _ENTRY: tuple[ArgSpec, ...] = (("memo", "text", None), NOTES)
 
-ENTRY_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a journal entry",
-        record_handler(
-            lambda a, c: actor_call(
-                journals.create_entry,
-                c,
-                entry_on=a.entry_on,
-                production_id=a.production_id,
-                **spec_values(a, _ENTRY),
-            )
+ENTRY_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="journal entry",
+    specs=_ENTRY,
+    creator=journals.create_entry,
+    lister=journals.list_entries,
+    getter=journals.get_entry,
+    updater=journals.update_entry,
+    statuses=journals.STATUSES,
+    setter=journals.set_entry_status,
+    list_fields=("id", "entry_on", "memo", "production_id", "status"),
+    add_specs=(("entry_on", "text", None), ("production_id", "int", None)),
+    add_required=("entry_on",),
+    extra=(
+        (
+            "totals",
+            "journal entry totals",
+            lambda a, c: journals.entry_totals(_conn(c), a.id),
+            ID_ARGS,
         ),
-        args_with(
-            _ENTRY,
-            ("entry_on", "text", None),
-            ("production_id", "int", None),
-            required=("entry_on",),
-        ),
-    ),
-    (
-        "list",
-        "list journal entries",
-        page_handler(
-            lambda a, c, limit, offset: journals.list_entries(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "entry_on", "memo", "production_id", "status"),
-        ),
-        list_args((("status", "choice", journals.STATUSES),)),
-    ),
-    show_leaf("show", "journal entry", journals.get_entry),
-    update_leaf("update", "a journal entry", _ENTRY, journals.update_entry),
-    status_leaf("journal entry", journals.STATUSES, journals.set_entry_status),
-    (
-        "totals",
-        "journal entry totals",
-        lambda a, c: journals.entry_totals(_conn(c), a.id),
-        ID_ARGS,
     ),
 )
 
@@ -161,40 +127,22 @@ _INVOICE: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-INVOICE_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add an invoice",
-        record_handler(
-            lambda a, c: actor_call(
-                invoices.create_invoice,
-                c,
-                issued_on=a.issued_on,
-                due_on=a.due_on,
-                production_id=a.production_id,
-                **spec_values(a, _INVOICE),
-            )
-        ),
-        args_with(
-            _INVOICE,
-            ("issued_on", "text", None),
-            ("due_on", "text", None),
-            ("production_id", "int", None),
-            required=("code", "customer", "issued_on", "due_on"),
-        ),
+INVOICE_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="invoice",
+    specs=_INVOICE,
+    creator=invoices.create_invoice,
+    lister=invoices.list_invoices,
+    getter=invoices.get_invoice,
+    updater=invoices.update_invoice,
+    statuses=invoices.INVOICE_STATUSES,
+    setter=invoices.set_invoice_status,
+    list_fields=("id", "code", "customer", "due_on", "amount_cents", "paid_cents", "status"),
+    add_specs=(
+        ("issued_on", "text", None),
+        ("due_on", "text", None),
+        ("production_id", "int", None),
     ),
-    (
-        "list",
-        "list invoices",
-        page_handler(
-            lambda a, c, limit, offset: invoices.list_invoices(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "code", "customer", "due_on", "amount_cents", "paid_cents", "status"),
-        ),
-        list_args((("status", "choice", invoices.INVOICE_STATUSES),)),
-    ),
-    show_leaf("show", "invoice", invoices.get_invoice),
+    add_required=("code", "customer", "issued_on", "due_on"),
 )
 
 
@@ -209,8 +157,6 @@ def _aged_leaf(help_text: str, report: Callable[..., Any], head: tuple[str, str]
 
 
 INVOICE_REPORT_LEAVES: tuple[Leaf, ...] = (
-    update_leaf("update", "an invoice", _INVOICE, invoices.update_invoice),
-    status_leaf("invoice", invoices.INVOICE_STATUSES, invoices.set_invoice_status),
     _aged_leaf("aged debtors", invoices.aged_debtors, ("code", "customer")),
 )
 
@@ -221,42 +167,22 @@ _BILL: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-BILL_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a bill",
-        record_handler(
-            lambda a, c: actor_call(
-                invoices.create_bill,
-                c,
-                received_on=a.received_on,
-                due_on=a.due_on,
-                production_id=a.production_id,
-                **spec_values(a, _BILL),
-            )
-        ),
-        args_with(
-            _BILL,
-            ("received_on", "text", None),
-            ("due_on", "text", None),
-            ("production_id", "int", None),
-            required=("supplier", "received_on", "due_on"),
-        ),
+BILL_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="bill",
+    specs=_BILL,
+    creator=invoices.create_bill,
+    lister=invoices.list_bills,
+    getter=invoices.get_bill,
+    updater=invoices.update_bill,
+    statuses=invoices.BILL_STATUSES,
+    setter=invoices.set_bill_status,
+    list_fields=("id", "supplier", "due_on", "amount_cents", "paid_cents", "status"),
+    add_specs=(
+        ("received_on", "text", None),
+        ("due_on", "text", None),
+        ("production_id", "int", None),
     ),
-    (
-        "list",
-        "list bills",
-        page_handler(
-            lambda a, c, limit, offset: invoices.list_bills(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "supplier", "due_on", "amount_cents", "paid_cents", "status"),
-        ),
-        list_args((("status", "choice", invoices.BILL_STATUSES),)),
-    ),
-    show_leaf("show", "bill", invoices.get_bill),
-    update_leaf("update", "a bill", _BILL, invoices.update_bill),
-    status_leaf("bill", invoices.BILL_STATUSES, invoices.set_bill_status),
+    add_required=("supplier", "received_on", "due_on"),
 )
 
 BILL_REPORT_LEAVES: tuple[Leaf, ...] = (
@@ -303,42 +229,22 @@ _GRANT: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-GRANT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a grant",
-        record_handler(
-            lambda a, c: actor_call(
-                grants.create_grant,
-                c,
-                production_id=a.production_id,
-                restricted=a.restricted == "yes",
-                applied_on=a.applied_on,
-                **spec_values(a, _GRANT),
-            )
-        ),
-        args_with(
-            _GRANT,
-            ("production_id", "int", None),
-            ("restricted", "choice", ("yes", "no")),
-            ("applied_on", "text", None),
-            required=("code", "funder"),
-        ),
+GRANT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="grant",
+    specs=_GRANT,
+    creator=grants.create_grant,
+    lister=grants.list_grants,
+    getter=grants.get_grant,
+    updater=grants.update_grant,
+    statuses=grants.STATUSES,
+    setter=grants.set_grant_status,
+    list_fields=("id", "code", "funder", "amount_cents", "received_cents", "status"),
+    add_specs=(
+        ("production_id", "int", None),
+        ("restricted", "flag", None),
+        ("applied_on", "text", None),
     ),
-    (
-        "list",
-        "list grants",
-        page_handler(
-            lambda a, c, limit, offset: grants.list_grants(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "code", "funder", "amount_cents", "received_cents", "status"),
-        ),
-        list_args((("status", "choice", grants.STATUSES),)),
-    ),
-    show_leaf("show", "grant", grants.get_grant),
-    update_leaf("update", "a grant", _GRANT, grants.update_grant),
-    status_leaf("grant", grants.STATUSES, grants.set_grant_status),
+    add_required=("code", "funder"),
 )
 
 GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
@@ -365,27 +271,18 @@ _DONOR: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-DONOR_LEAVES: tuple[Leaf, ...] = register_leaves(
+DONOR_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="donor",
     specs=_DONOR,
-    add_handler=record_handler(
-        lambda a, c: actor_call(donors.create_donor, c, **spec_values(a, _DONOR))
-    ),
-    add_configure=args_with(_DONOR, required=("name",)),
-    list_handler=page_handler(
-        lambda a, c, limit, offset: donors.list_donors(
-            _conn(c),
-            active=flag_value(a.active),
-            kind=a.kind,
-            limit=limit,
-            offset=offset,
-        ),
-        ("id", "name", "email", "kind", "active"),
-    ),
-    list_configure=active_choice_args("kind", donors.KINDS),
+    creator=donors.create_donor,
+    lister=donors.list_donors,
     getter=donors.get_donor,
     updater=donors.update_donor,
     set_active=donors.set_donor_active,
+    list_fields=("id", "name", "email", "kind", "active"),
+    add_required=("name",),
+    choice_field="kind",
+    choice_values=donors.KINDS,
     extra=(
         plain_report_leaf(
             "totals",
@@ -403,47 +300,29 @@ _DONATION: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-DONATION_LEAVES: tuple[Leaf, ...] = (
-    (
-        "add",
-        "add a donation",
-        record_handler(
-            lambda a, c: actor_call(
-                donors.create_donation,
-                c,
-                a.donor_id,
-                donated_on=a.donated_on,
-                production_id=a.production_id,
-                **spec_values(a, _DONATION),
-            )
-        ),
-        args_with(
-            _DONATION,
-            ("donor_id", "int", None),
-            ("donated_on", "text", None),
-            ("production_id", "int", None),
-            required=("donor_id", "donated_on", "amount_cents"),
-        ),
+DONATION_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="donation",
+    specs=_DONATION,
+    creator=donors.create_donation,
+    lister=donors.list_donations,
+    getter=donors.get_donation,
+    updater=donors.update_donation,
+    statuses=donors.DONATION_STATUSES,
+    setter=donors.set_donation_status,
+    list_fields=("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+    add_specs=(
+        ("donor_id", "int", None),
+        ("donated_on", "text", None),
+        ("production_id", "int", None),
     ),
-    (
-        "list",
-        "list donations",
-        page_handler(
-            lambda a, c, limit, offset: donors.list_donations(
-                _conn(c), status=a.status, limit=limit, offset=offset
-            ),
-            ("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+    add_required=("donor_id", "donated_on", "amount_cents"),
+    extra=(
+        plain_report_leaf(
+            "campaigns",
+            "campaign totals",
+            donors.campaign_totals,
+            ("campaign", "donations", "total_cents"),
         ),
-        list_args((("status", "choice", donors.DONATION_STATUSES),)),
-    ),
-    show_leaf("show", "donation", donors.get_donation),
-    update_leaf("update", "a donation", _DONATION, donors.update_donation),
-    status_leaf("donation", donors.DONATION_STATUSES, donors.set_donation_status),
-    plain_report_leaf(
-        "campaigns",
-        "campaign totals",
-        donors.campaign_totals,
-        ("campaign", "donations", "total_cents"),
     ),
 )
 

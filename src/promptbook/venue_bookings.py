@@ -44,10 +44,15 @@ _SPECS: dict[str, FieldSpec] = {
 }
 
 get_booking = _BOOKINGS.get
+update_booking = _BOOKINGS.updater(
+    {"purpose": ("choice", PURPOSES), "notes": ("optional_text", 500)}
+)
 list_bookings = _BOOKINGS.child_lister(
     get_venue, "venue_id", "booking_on", status_choices=BOOKING_STATUSES
 )
 list_blackouts = _BLACKOUTS.child_lister(get_venue, "venue_id", "starts_on")
+get_blackout = _BLACKOUTS.get
+update_blackout = _BLACKOUTS.updater({"reason": ("optional_text", 500)})
 
 
 def _check_window(conn: Conn, venue_id: int, day: str, start: str, end: str) -> None:
@@ -140,7 +145,7 @@ def add_blackout(
     actor: str,
     starts_on: str,
     ends_on: str,
-    reason: str = "",
+    reason: str | None = None,
     now: Stamp = None,
 ) -> VenueBlackout:
     get_venue(conn, venue_id)
@@ -149,7 +154,7 @@ def add_blackout(
         "venue_id": venue_id,
         "starts_on": start.isoformat(),
         "ends_on": end.isoformat(),
-        "reason": reason.strip(),
+        "reason": (reason or "").strip(),
     }
     return _BLACKOUTS.create(conn, row, actor, now)
 
