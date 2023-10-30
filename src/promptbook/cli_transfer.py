@@ -41,3 +41,33 @@ def _export(args: argparse.Namespace, conn: Conn | None) -> dict[str, Any]:
     else:
         text = transfer.render_json(rows)
     return {**_write(args.path, text), "table": args.table, "rows": len(rows)}
+
+
+def _import(args: argparse.Namespace, conn: Conn | None) -> dict[str, Any]:
+    text = _read(args.path)
+    if args.format == "csv":
+        rows: list[Any] = transfer.parse_csv(args.table, text)
+    else:
+        rows = transfer.parse_json(text)
+    return transfer.import_rows(_conn(conn), args.table, rows, actor="cli")
+
+
+def _backup(args: argparse.Namespace, conn: Conn | None) -> dict[str, Any]:
+    bundle = transfer.backup_bundle(_conn(conn))
+    written = _write(args.path, json.dumps(bundle, indent=2, sort_keys=True))
+    return {
+        **written,
+        "schema_version": bundle["schema_version"],
+        "sha256": bundle["sha256"],
+        "counts": bundle["counts"],
+    }
+
+
+def _restore(args: argparse.Namespace, conn: Conn | None) -> dict[str, Any]:
+    try:
+        bundle = json.loads(_read(args.path))
+    except json.JSONDecodeError as exc:
+        raise validation("backup_invalid", f"invalid JSON: {exc.msg}") from exc
+    if args.verify_only == "yes":
+        return transfer.verify_bundle(bundle)
+    return transfer.restore_bundle(_conn(conn), bundle, actor="cli")
