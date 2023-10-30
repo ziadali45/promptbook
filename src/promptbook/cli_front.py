@@ -6,6 +6,7 @@ from promptbook import front_house
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
+    as_of_report_leaf,
     child_leaves,
     plain_report_leaf,
     register_family_leaves,
@@ -57,14 +58,11 @@ INCIDENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     add_specs=(("reported_on", "text", None), ("performance_id", "int", None)),
     add_required=("reported_on", "kind", "description"),
     extra=(
-        (
+        as_of_report_leaf(
             "open",
             "open incidents by severity and age",
-            lambda a, c: list_result(
-                front_house.open_incidents(_conn(c), as_of=a.as_of),
-                ("incident_id", "reported_on", "kind", "severity", "days_open"),
-            ),
-            args_with((("as_of", "text", None),), required=("as_of",)),
+            front_house.open_incidents,
+            ("incident_id", "reported_on", "kind", "severity", "days_open"),
         ),
     ),
 )
