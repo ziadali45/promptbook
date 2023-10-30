@@ -71,3 +71,51 @@ def _restore(args: argparse.Namespace, conn: Conn | None) -> dict[str, Any]:
     if args.verify_only == "yes":
         return transfer.verify_bundle(bundle)
     return transfer.restore_bundle(_conn(conn), bundle, actor="cli")
+
+
+TRANSFER_LEAVES: tuple[Leaf, ...] = (
+    (
+        "export",
+        "export a table to a file",
+        _export,
+        args_with((_TABLE, _PATH, _FORMAT), required=("table", "path")),
+    ),
+    (
+        "import",
+        "import a table from a file",
+        _import,
+        args_with((_TABLE, _PATH, _FORMAT), required=("table", "path")),
+    ),
+    (
+        "backup",
+        "write a checksummed backup bundle",
+        _backup,
+        args_with((_PATH,), required=("path",)),
+    ),
+    (
+        "restore",
+        "restore or verify a backup bundle",
+        _restore,
+        args_with(
+            (_PATH, ("verify_only", "choice", ("yes", "no"))),
+            required=("path",),
+        ),
+    ),
+    (
+        "audit",
+        "recent audit trail entries",
+        lambda a, c: list_result(
+            transfer.audit_trail(
+                _conn(c), actor=a.actor, entity=a.entity, limit=a.limit or 50
+            ),
+            ("id", "actor", "action", "entity", "entity_id", "created_at"),
+        ),
+        args_with(
+            (
+                ("actor", "text", None),
+                ("entity", "text", None),
+                ("limit", "int", None),
+            ),
+        ),
+    ),
+)
