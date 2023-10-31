@@ -77,3 +77,36 @@ def roles_for(conn: Conn, actor: str) -> list[str]:
         (actor,),
     )
     return [str(row["role"]) for row in rows]
+
+
+def require_role(conn: Conn, actor: str, role: str) -> None:
+    if role not in ROLES:
+        raise validation("role_invalid", f"role must be one of {ROLES}")
+    held = roles_for(conn, actor)
+    if role not in held and "admin" not in held:
+        raise conflict("role_required", f"{actor} does not hold the {role} role")
+
+
+def check_segregation(creator: str, approver: str) -> None:
+    """The creator of a record never approves their own work."""
+    if not creator.strip() or not approver.strip():
+        raise validation("actor_required", "creator and approver are named")
+    if creator.strip() == approver.strip():
+        raise conflict(
+            "segregation_of_duties", "the creator cannot approve their own record"
+        )
+
+
+def role_holders(conn: Conn) -> list[dict[str, Any]]:
+    return query_dicts(
+        conn,
+        """
+        SELECT role, COUNT(*) AS holders,
+               GROUP_CONCAT(actor, ', ') AS actors
+        FROM actor_roles
+        WHERE active = 1
+        GROUP BY role
+        ORDER BY role
+        """,
+        (),
+    )
