@@ -14,7 +14,7 @@ _ROLE: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
-ROLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
+ACTOR_ROLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="actor role",
     specs=_ROLE,
     creator=permissions.grant_role,
