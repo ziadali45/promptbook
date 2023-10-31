@@ -41,3 +41,35 @@ def test_import_isolates_bad_rows(db: sqlite3.Connection) -> None:
         export_rows(db, "audit_log")
     with raises_code("import_json_invalid"):
         parse_json("{nope")
+
+
+def test_backup_verify_and_audit(db: sqlite3.Connection) -> None:
+    make_production(db)
+    bundle = backup_bundle(db)
+    assert bundle["integrity_ok"] is True
+    assert bundle["counts"]["productions"] == 1
+    assert verify_bundle(bundle)["verified"] is True
+    bundle["tables"]["productions"][0]["name"] = "Tampered"
+    with raises_code("backup_checksum"):
+        verify_bundle(bundle)
+    trail = audit_trail(db, actor="sam", limit=5)
+    assert trail and trail[0]["actor"] == "sam"
+    with raises_code("paging_invalid"):
+        audit_trail(db, limit=0)
+
+
+def test_transfer_cli(cli: CliRunner, tmp_path: Path) -> None:
+    cli.ok("productions", "add", "--code", "PROD-HAM", "--name", "Hamlet")
+    out = tmp_path / "productions.json"
+    exported = cli.ok(
+        "transfer", "export", "--table", "productions", "--path", str(out)
+    )
+    assert exported["rows"] == 1
+    bundle = tmp_path / "backup.json"
+    backed = cli.ok("transfer", "backup", "--path", str(bundle))
+    assert backed["counts"]["productions"] == 1
+    verified = cli.ok(
+        "transfer", "restore", "--path", str(bundle), "--verify-only", "yes"
+    )
+    assert verified["verified"] is True
+    assert cli.ok("transfer", "audit", "--limit", "3")["total"] >= 1
