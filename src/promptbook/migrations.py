@@ -1057,6 +1057,20 @@ MIGRATION_31: tuple[str, ...] = (
     )""",
 )
 
+MIGRATION_32: tuple[str, ...] = (
+    """
+    CREATE TABLE actor_roles (
+        id INTEGER PRIMARY KEY,
+        actor TEXT NOT NULL, role TEXT NOT NULL,
+        granted_by TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        UNIQUE (actor, role)
+    )""",
+    "CREATE INDEX actor_role_idx ON actor_roles (actor, active)",
+)
+
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "audit productions people rehearsals", MIGRATION_1),
     (2, "roles and castings", MIGRATION_2),
@@ -1089,4 +1103,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (29, "set pieces cues show reports equipment", MIGRATION_29),
     (30, "safety consumables risk assessments", MIGRATION_30),
     (31, "campaigns press assets", MIGRATION_31),
+    (32, "actor roles", MIGRATION_32),
 )
