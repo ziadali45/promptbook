@@ -181,7 +181,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("press", "press invitations", PRESS_LEAVES),
     ("assets", "marketing assets", ASSET_LEAVES),
     ("transfer", "import, export, backup, audit", TRANSFER_LEAVES),
-    ("roles", "actor roles", ACTOR_ROLE_LEAVES),
+    ("actor-roles", "actor roles", ACTOR_ROLE_LEAVES),
 )
 
 

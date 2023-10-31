@@ -9,7 +9,6 @@ from promptbook.cli_register import plain_report_leaf, register_family_leaves
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf, args_with
 
 _ROLE: tuple[ArgSpec, ...] = (
-    ("actor", "text", None),
     ("role", "choice", permissions.ROLES),
     NOTES,
 )
@@ -23,7 +22,8 @@ ACTOR_ROLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     updater=permissions.update_actor_role,
     set_active=permissions.set_actor_role_active,
     list_fields=("id", "actor", "role", "granted_by", "active"),
-    add_required=("actor", "role"),
+    add_specs=(("subject", "text", None),),
+    add_required=("subject", "role"),
     extra=(
         plain_report_leaf(
             "holders",
