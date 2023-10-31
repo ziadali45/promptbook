@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from conftest import CliRunner, act, make_production, raises_code
+from promptbook.store import init_db
 from promptbook.transfer import (
     audit_trail,
     backup_bundle,
@@ -73,3 +74,19 @@ def test_transfer_cli(cli: CliRunner, tmp_path: Path) -> None:
     )
     assert verified["verified"] is True
     assert cli.ok("transfer", "audit", "--limit", "3")["total"] >= 1
+
+
+def test_restore_into_fresh_database(
+    db: sqlite3.Connection, tmp_path: Path
+) -> None:
+    make_production(db)
+    bundle = backup_bundle(db)
+    fresh = init_db(str(tmp_path / "fresh.db"))
+    try:
+        result = restore_bundle(fresh, bundle, actor="sam")
+        assert result["tables"]["productions"]["imported"]
+        assert export_rows(fresh, "productions")[0]["code"] == "PROD-HAMLET"
+        with raises_code("backup_invalid"):
+            restore_bundle(fresh, {"tables": {"nope": []}}, actor="sam")
+    finally:
+        fresh.close()
