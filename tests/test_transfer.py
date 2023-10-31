@@ -59,7 +59,7 @@ def test_backup_verify_and_audit(db: sqlite3.Connection) -> None:
 
 
 def test_transfer_cli(cli: CliRunner, tmp_path: Path) -> None:
-    cli.ok("productions", "add", "--code", "PROD-HAM", "--name", "Hamlet")
+    cli.ok("productions", "add", "--code", "PROD-HAM", "--title", "Hamlet")
     out = tmp_path / "productions.json"
     exported = cli.ok(
         "transfer", "export", "--table", "productions", "--path", str(out)
