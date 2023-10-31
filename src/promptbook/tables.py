@@ -273,5 +273,8 @@ TABLES: dict[str, tuple[str, ...]] = {
     "assets": ("id", "production_id", "code", "kind",
                "title", "status", "approved_by", "notes",
                "created_at", "updated_at"),
+    "actor_roles": ("id", "actor", "role", "granted_by",
+                    "active", "notes", "created_at",
+                    "updated_at"),
 }
 # fmt: on
