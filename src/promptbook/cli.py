@@ -62,6 +62,7 @@ from promptbook.cli_people import (
     SKILL_LEAVES,
     TRAINING_LEAVES,
 )
+from promptbook.cli_permissions import ACTOR_ROLE_LEAVES
 from promptbook.cli_planning import (
     ASSIGNMENT_LEAVES,
     BUDGET_LEAVES,
@@ -180,6 +181,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("press", "press invitations", PRESS_LEAVES),
     ("assets", "marketing assets", ASSET_LEAVES),
     ("transfer", "import, export, backup, audit", TRANSFER_LEAVES),
+    ("roles", "actor roles", ACTOR_ROLE_LEAVES),
 )
 
 
