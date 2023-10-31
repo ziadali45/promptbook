@@ -29,13 +29,15 @@ class ActorRole(TimestampedRecord):
 
 _ROLES = Family("actor_roles", ActorRole, "actor_role")
 _ROLE_SPECS: dict[str, FieldSpec] = {
-    "actor": ("text", 80),
+    "subject": ("text", 80),
     "role": ("choice", ROLES),
     "notes": ("optional_text", 500),
 }
 get_actor_role = _ROLES.get
 list_actor_roles = _ROLES.lister("actor")
-update_actor_role = _ROLES.updater(_ROLE_SPECS)
+update_actor_role = _ROLES.updater(
+    {"role": ("choice", ROLES), "notes": ("optional_text", 500)}
+)
 set_actor_role_active = _ROLES.active
 
 
@@ -47,12 +49,13 @@ def grant_role(
     **values: Any,
 ) -> ActorRole:
     cleaned = clean_fields(values, _ROLE_SPECS, partial=False)
-    require_present(cleaned, "actor_role", "actor", "role")
-    if cleaned["actor"] == actor:
+    require_present(cleaned, "actor_role", "subject", "role")
+    subject = str(cleaned.pop("subject"))
+    if subject == actor:
         raise conflict("role_self_grant", "an actor cannot grant themselves a role")
     existing = conn.execute(
         "SELECT id, active FROM actor_roles WHERE actor = ? AND role = ?",
-        (cleaned["actor"], cleaned["role"]),
+        (subject, cleaned["role"]),
     ).fetchone()
     if existing is not None and existing[1]:
         raise conflict("role_exists", "that actor already holds the role")
@@ -65,7 +68,7 @@ def grant_role(
                 {"active": 1, "granted_by": actor, "updated_at": stamp},
             )
         return get_actor_role(conn, int(existing[0]))
-    row = {**cleaned, "granted_by": actor, "active": 1}
+    row = {**cleaned, "actor": subject, "granted_by": actor, "active": 1}
     return _ROLES.create(conn, row, actor, now)
 
 
