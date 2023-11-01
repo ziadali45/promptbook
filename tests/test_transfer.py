@@ -62,23 +62,17 @@ def test_backup_verify_and_audit(db: sqlite3.Connection) -> None:
 def test_transfer_cli(cli: CliRunner, tmp_path: Path) -> None:
     cli.ok("productions", "add", "--code", "PROD-HAM", "--title", "Hamlet")
     out = tmp_path / "productions.json"
-    exported = cli.ok(
-        "transfer", "export", "--table", "productions", "--path", str(out)
-    )
+    exported = cli.ok("transfer", "export", "--table", "productions", "--path", str(out))
     assert exported["rows"] == 1
     bundle = tmp_path / "backup.json"
     backed = cli.ok("transfer", "backup", "--path", str(bundle))
     assert backed["counts"]["productions"] == 1
-    verified = cli.ok(
-        "transfer", "restore", "--path", str(bundle), "--verify-only", "yes"
-    )
+    verified = cli.ok("transfer", "restore", "--path", str(bundle), "--verify-only", "yes")
     assert verified["verified"] is True
     assert cli.ok("transfer", "audit", "--limit", "3")["total"] >= 1
 
 
-def test_restore_into_fresh_database(
-    db: sqlite3.Connection, tmp_path: Path
-) -> None:
+def test_restore_into_fresh_database(db: sqlite3.Connection, tmp_path: Path) -> None:
     make_production(db)
     bundle = backup_bundle(db)
     fresh = init_db(str(tmp_path / "fresh.db"))
@@ -90,3 +84,46 @@ def test_restore_into_fresh_database(
             restore_bundle(fresh, {"tables": {"nope": []}}, actor="sam")
     finally:
         fresh.close()
+
+
+def test_transfer_cli_import_and_errors(cli: CliRunner, tmp_path: Path) -> None:
+    source = tmp_path / "patrons.csv"
+    source.write_text("code,name\nPAT-ADA,Ada\nPAT-BO,Bo\n", encoding="utf-8")
+    imported = cli.ok(
+        "transfer",
+        "import",
+        "--table",
+        "patrons",
+        "--path",
+        str(source),
+        "--format",
+        "csv",
+    )
+    assert len(imported["imported"]) == 2
+    assert imported["errors"] == []
+    out = tmp_path / "patrons.csv"
+    exported = cli.ok(
+        "transfer",
+        "export",
+        "--table",
+        "patrons",
+        "--path",
+        str(out),
+        "--format",
+        "csv",
+    )
+    assert exported["rows"] == 2
+    missing = cli.fails(
+        2,
+        "transfer",
+        "import",
+        "--table",
+        "patrons",
+        "--path",
+        str(tmp_path / "missing.json"),
+    )
+    assert missing["code"] == "transfer_path_invalid"
+    bad = tmp_path / "bad.json"
+    bad.write_text("{nope", encoding="utf-8")
+    refused = cli.fails(2, "transfer", "restore", "--path", str(bad))
+    assert refused["code"] == "backup_invalid"
