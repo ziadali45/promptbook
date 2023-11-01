@@ -122,8 +122,8 @@ def test_transfer_cli_import_and_errors(cli: CliRunner, tmp_path: Path) -> None:
         "--path",
         str(tmp_path / "missing.json"),
     )
-    assert missing["code"] == "transfer_path_invalid"
+    assert missing["error"] == "transfer_path_invalid"
     bad = tmp_path / "bad.json"
     bad.write_text("{nope", encoding="utf-8")
     refused = cli.fails(2, "transfer", "restore", "--path", str(bad))
-    assert refused["code"] == "backup_invalid"
+    assert refused["error"] == "backup_invalid"
