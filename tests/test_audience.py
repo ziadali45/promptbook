@@ -16,6 +16,7 @@ from promptbook.audience import (
     expiring_memberships,
     house_summary,
     mailing_list,
+    set_patron_active,
     survey_summary,
 )
 
@@ -183,4 +184,48 @@ def test_survey_and_subscription(db: sqlite3.Connection) -> None:
             mailing.id,
             patron_id=patron.id,
             subscribed_on="2027-03-13",
+        )
+
+
+def test_audience_guards(db: sqlite3.Connection) -> None:
+    patron = act(create_patron, db, code="PAT-ADA", name="Ada")
+    act(set_patron_active, db, patron.id, active=False)
+    with raises_code("patron_inactive"):
+        act(
+            create_membership,
+            db,
+            patron.id,
+            starts_on="2027-01-01",
+            ends_on="2027-12-31",
+        )
+    with raises_code("expiry_window_invalid"):
+        expiring_memberships(db, as_of="2027-01-01", days=400)
+    _production_id, performance_id = make_performance(db, capacity=10)
+    with raises_code("group_too_small"):
+        act(create_group_booking, db, performance_id, organiser="School", seats=4)
+    with raises_code("group_over_capacity"):
+        act(
+            create_group_booking,
+            db,
+            performance_id,
+            organiser="School",
+            seats=11,
+        )
+    with raises_code("access_companions"):
+        act(
+            create_access_booking,
+            db,
+            performance_id,
+            kind="wheelchair",
+            seats=1,
+            companion_seats=2,
+        )
+    with raises_code("access_over_capacity"):
+        act(
+            create_access_booking,
+            db,
+            performance_id,
+            kind="wheelchair",
+            seats=6,
+            companion_seats=6,
         )
