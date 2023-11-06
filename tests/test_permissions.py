@@ -40,3 +40,16 @@ def test_segregation_and_cli(db: sqlite3.Connection, cli: CliRunner) -> None:
     assert created["granted_by"] == "cli"
     assert cli.ok("actor-roles", "holders")["items"][0]["role"] == "viewer"
     assert cli.ok("actor-roles", "for-actor", "--actor", "jo")["total"] == 1
+
+
+def test_admin_bypass_and_invalid_role(db: sqlite3.Connection) -> None:
+    act(grant_role, db, subject="ada", role="admin")
+    require_role(db, "ada", "finance")
+    require_role(db, "ada", "technical")
+    with raises_code("role_invalid"):
+        require_role(db, "ada", "superuser")
+    with raises_code("actor_required"):
+        check_segregation("", "jo")
+    holders = role_holders(db)
+    assert holders[0]["role"] == "admin"
+    assert holders[0]["holders"] == 1
