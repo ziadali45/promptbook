@@ -127,3 +127,26 @@ def test_transfer_cli_import_and_errors(cli: CliRunner, tmp_path: Path) -> None:
     bad.write_text("{nope", encoding="utf-8")
     refused = cli.fails(2, "transfer", "restore", "--path", str(bad))
     assert refused["error"] == "backup_invalid"
+
+
+def test_transfer_parse_guards(db: sqlite3.Connection) -> None:
+    with raises_code("import_csv_invalid"):
+        parse_csv("patrons", "")
+    with raises_code("import_column_unknown"):
+        parse_csv("patrons", "code,nope\nPAT-ADA,1\n")
+    with raises_code("import_json_invalid"):
+        parse_json('{"code": "PAT-ADA"}')
+    result = import_rows(
+        db,
+        "patrons",
+        ["nope", {}],
+        actor="sam",
+        now="2027-01-01T09:00:00+00:00",
+    )
+    assert result["imported"] == []
+    assert [error["code"] for error in result["errors"]] == [
+        "import_row_invalid",
+        "import_row_rejected",
+    ]
+    trail = audit_trail(db, entity="patrons", limit=5)
+    assert trail[0]["action"] == "import"
