@@ -14,7 +14,12 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import plain_report_leaf, register_family_leaves, stateful_leaves
+from promptbook.cli_register import (
+    as_of_report_leaf,
+    plain_report_leaf,
+    register_family_leaves,
+    stateful_leaves,
+)
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -148,12 +153,7 @@ INVOICE_LEAVES: tuple[Leaf, ...] = stateful_leaves(
 
 def _aged_leaf(help_text: str, report: Callable[..., Any], head: tuple[str, str]) -> Leaf:
     fields = (*head, "due_on", "outstanding_cents", "days_overdue")
-    return (
-        "aged",
-        help_text,
-        lambda a, c: list_result(report(_conn(c), as_of=a.as_of), fields),
-        args_with((("as_of", "text", None),), required=("as_of",)),
-    )
+    return as_of_report_leaf("aged", help_text, report, fields)
 
 
 INVOICE_REPORT_LEAVES: tuple[Leaf, ...] = (
