@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from conftest import CliRunner, act, make_production, raises_code
+from conftest import CliRunner, make_production, raises_code
 from promptbook.store import init_db
 from promptbook.transfer import (
     audit_trail,
