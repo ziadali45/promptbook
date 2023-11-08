@@ -53,3 +53,14 @@ def test_admin_bypass_and_invalid_role(db: sqlite3.Connection) -> None:
     holders = role_holders(db)
     assert holders[0]["role"] == "admin"
     assert holders[0]["holders"] == 1
+
+
+def test_role_regrant_after_revoke(db: sqlite3.Connection) -> None:
+    grant = act(grant_role, db, subject="jo", role="box_office")
+    act(set_actor_role_active, db, grant.id, active=False)
+    assert roles_for(db, "jo") == []
+    again = act(grant_role, db, subject="jo", role="box_office")
+    assert again.id == grant.id
+    assert again.active == 1
+    assert roles_for(db, "jo") == ["box_office"]
+    require_role(db, "jo", "box_office")
