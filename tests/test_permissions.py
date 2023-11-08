@@ -64,3 +64,9 @@ def test_role_regrant_after_revoke(db: sqlite3.Connection) -> None:
     assert again.active == 1
     assert roles_for(db, "jo") == ["box_office"]
     require_role(db, "jo", "box_office")
+
+
+def test_segregation_trims_names() -> None:
+    check_segregation(" sam ", "jo")
+    with raises_code("segregation_of_duties"):
+        check_segregation("sam", " sam ")
