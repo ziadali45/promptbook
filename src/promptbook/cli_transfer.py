@@ -105,9 +105,7 @@ TRANSFER_LEAVES: tuple[Leaf, ...] = (
         "audit",
         "recent audit trail entries",
         lambda a, c: list_result(
-            transfer.audit_trail(
-                _conn(c), actor=a.actor, entity=a.entity, limit=a.limit or 50
-            ),
+            transfer.audit_trail(_conn(c), actor=a.actor, entity=a.entity, limit=a.limit or 50),
             ("id", "actor", "action", "entity", "entity_id", "created_at"),
         ),
         args_with(
