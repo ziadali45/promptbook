@@ -125,14 +125,10 @@ def parse_csv(table: str, text: str) -> list[dict[str, Any]]:
         raise validation("import_csv_invalid", "import CSV needs a header row")
     unknown = sorted(set(reader.fieldnames) - set(columns))
     if unknown:
-        raise validation(
-            "import_column_unknown", f"unknown columns for {table}: {unknown}"
-        )
+        raise validation("import_column_unknown", f"unknown columns for {table}: {unknown}")
     rows: list[dict[str, Any]] = []
     for raw in reader:
-        rows.append(
-            {key: value for key, value in raw.items() if value not in ("", None)}
-        )
+        rows.append({key: value for key, value in raw.items() if value not in ("", None)})
     return rows
 
 
@@ -163,17 +159,13 @@ def verify_bundle(bundle: Any) -> dict[str, Any]:
         raise conflict("backup_checksum", "bundle contents fail their checksum")
     return {
         "schema_version": bundle.get("schema_version"),
-        "counts": {
-            name: len(rows) for name, rows in tables.items() if isinstance(rows, list)
-        },
+        "counts": {name: len(rows) for name, rows in tables.items() if isinstance(rows, list)},
         "sha256": digest,
         "verified": True,
     }
 
 
-def restore_bundle(
-    conn: Conn, bundle: Any, *, actor: str, now: Stamp = None
-) -> dict[str, Any]:
+def restore_bundle(conn: Conn, bundle: Any, *, actor: str, now: Stamp = None) -> dict[str, Any]:
     """Import a verified bundle table by table, in name order."""
     verify_bundle(bundle)
     results: dict[str, Any] = {}

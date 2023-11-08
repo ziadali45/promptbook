@@ -35,9 +35,7 @@ _ROLE_SPECS: dict[str, FieldSpec] = {
 }
 get_actor_role = _ROLES.get
 list_actor_roles = _ROLES.lister("actor")
-update_actor_role = _ROLES.updater(
-    {"role": ("choice", ROLES), "notes": ("optional_text", 500)}
-)
+update_actor_role = _ROLES.updater({"role": ("choice", ROLES), "notes": ("optional_text", 500)})
 set_actor_role_active = _ROLES.active
 
 
@@ -75,8 +73,7 @@ def grant_role(
 def roles_for(conn: Conn, actor: str) -> list[str]:
     rows = query_dicts(
         conn,
-        "SELECT role FROM actor_roles WHERE actor = ? AND active = 1"
-        " ORDER BY role",
+        "SELECT role FROM actor_roles WHERE actor = ? AND active = 1 ORDER BY role",
         (actor,),
     )
     return [str(row["role"]) for row in rows]
@@ -95,9 +92,7 @@ def check_segregation(creator: str, approver: str) -> None:
     if not creator.strip() or not approver.strip():
         raise validation("actor_required", "creator and approver are named")
     if creator.strip() == approver.strip():
-        raise conflict(
-            "segregation_of_duties", "the creator cannot approve their own record"
-        )
+        raise conflict("segregation_of_duties", "the creator cannot approve their own record")
 
 
 def role_holders(conn: Conn) -> list[dict[str, Any]]:
