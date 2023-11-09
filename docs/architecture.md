@@ -45,3 +45,9 @@ observability.py  structlog, Sentry, Prometheus counters
   clamped, defaulted, or skipped.
 - Config is injected or read at the CLI edge; domain code
   does not read the environment.
+- There is no down-migration path: rollback means
+  restoring a verified backup bundle into a fresh
+  database (`transfer backup`, `transfer restore
+  --verify-only yes`, then `transfer restore`). The
+  bundle checksum is verified before anything imports,
+  and the restore path is exercised by tests.
