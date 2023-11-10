@@ -63,3 +63,18 @@ without values.
 Report suspected vulnerabilities privately to the
 maintainer rather than in a public issue, with steps to
 reproduce against a throwaway database.
+
+## Threat model
+
+| Asset | Actor | Control |
+| --- | --- | --- |
+| Database file | Other local users | Owner-only `0600` permissions |
+| Imported rows | Malicious or corrupt files | Allowlisted tables/columns, bound parameters, per-row savepoints with error report |
+| Backup bundles | Tampering in transit | SHA-256 checksum verified before restore |
+| Audit log | Actor spoofing | Caller-asserted attribution, documented as non-authentication |
+| Role grants | Self-escalation | Self-grant refused; creator cannot approve own record |
+
+Rotate `SENTRY_DSN` by issuing a new DSN in the provider
+and updating the environment; no other secret exists to
+rotate. Retain backups only as long as the underlying
+records are retained, then delete them with the records.
