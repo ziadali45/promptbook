@@ -62,6 +62,7 @@ from promptbook.cli_people import (
     SKILL_LEAVES,
     TRAINING_LEAVES,
 )
+from promptbook.cli_permissions import ACTOR_ROLE_LEAVES
 from promptbook.cli_planning import (
     ASSIGNMENT_LEAVES,
     BUDGET_LEAVES,
@@ -97,6 +98,7 @@ from promptbook.cli_tours import (
     STOP_LEAVES,
     TOUR_LEAVES,
 )
+from promptbook.cli_transfer import TRANSFER_LEAVES
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
@@ -178,6 +180,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("campaign-spend", "campaign spend", SPEND_LEAVES),
     ("press", "press invitations", PRESS_LEAVES),
     ("assets", "marketing assets", ASSET_LEAVES),
+    ("transfer", "import, export, backup, audit", TRANSFER_LEAVES),
+    ("actor-roles", "actor roles", ACTOR_ROLE_LEAVES),
 )
 
 
