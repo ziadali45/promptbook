@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2024-12-28
+
+### Added
+
+- Import/export for allowlisted tables in JSON and CSV,
+  with per-row savepoints and an indexed error report.
+- Checksummed backup bundles, verified restore, and
+  audit trail queries.
+- Actor roles with explicit grants, self-grant refusal,
+  and segregation-of-duties checks.
+
 ## [0.5.0] - 2024-12-28
 
 ### Added
