@@ -173,4 +173,3 @@ MIGRATION_18 = (
     "CREATE INDEX per_diem_idx ON per_diems (tour_id, person_id)",
     "CREATE INDEX freight_idx ON freight (tour_id, status)",
 )
-

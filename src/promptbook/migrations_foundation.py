@@ -242,4 +242,3 @@ MIGRATION_5 = (
     "CREATE INDEX performance_idx ON performances (production_id, performance_on)",
     "CREATE INDEX ticket_sale_idx ON ticket_sales (performance_id, status)",
 )
-

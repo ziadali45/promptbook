@@ -140,4 +140,3 @@ MIGRATION_32: tuple[str, ...] = (
     )""",
     "CREATE INDEX actor_role_idx ON actor_roles (actor, active)",
 )
-
