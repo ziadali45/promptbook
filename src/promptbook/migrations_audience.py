@@ -146,4 +146,3 @@ MIGRATION_28: tuple[str, ...] = (
     "CREATE INDEX usher_idx ON usher_shifts (performance_id, person_id)",
     "CREATE INDEX merch_sale_idx ON merch_sales (merchandise_id, sold_on)",
 )
-

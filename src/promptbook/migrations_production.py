@@ -183,4 +183,3 @@ MIGRATION_12 = (
     "CREATE INDEX assignment_idx ON production_assignments (production_id, status)",
     "CREATE INDEX rights_idx ON rights_licences (production_id, status)",
 )
-

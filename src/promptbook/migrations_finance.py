@@ -191,4 +191,3 @@ MIGRATION_25: tuple[str, ...] = (
     """,
     "CREATE INDEX bank_line_idx ON bank_lines (statement_id, status)",
 )
-
