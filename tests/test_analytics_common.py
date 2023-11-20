@@ -1,0 +1,44 @@
+"""Analytics guards: limits, thresholds, windows, shares."""
+
+from __future__ import annotations
+
+from conftest import raises_code
+from promptbook.analytics_common import (
+    as_of_date,
+    require_limit,
+    require_threshold_bp,
+    share_bp,
+    window,
+)
+
+
+def test_require_limit_bounds() -> None:
+    assert require_limit(1) == 1
+    assert require_limit(500) == 500
+    with raises_code("limit_invalid"):
+        require_limit(0)
+    with raises_code("limit_invalid"):
+        require_limit(501)
+    with raises_code("limit_invalid"):
+        require_limit(True)  # type: ignore[arg-type]
+
+
+def test_require_threshold_bp_bounds() -> None:
+    assert require_threshold_bp(0) == 0
+    assert require_threshold_bp(10000) == 10000
+    with raises_code("threshold_invalid"):
+        require_threshold_bp(-1)
+    with raises_code("threshold_invalid"):
+        require_threshold_bp(10001)
+
+
+def test_window_and_as_of_and_share() -> None:
+    assert window("2027-03-01", "2027-03-31") == ("2027-03-01", "2027-03-31")
+    with raises_code("window_inverted"):
+        window("2027-03-31", "2027-03-01")
+    assert as_of_date("2027-03-08") == "2027-03-08"
+    with raises_code("as_of_invalid"):
+        as_of_date("08/03/2027")
+    assert share_bp(1, 4) == 2500
+    assert share_bp(5, 0) == 0
+    assert share_bp(0, 9) == 0
