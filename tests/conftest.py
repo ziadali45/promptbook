@@ -17,7 +17,7 @@ from promptbook.people import Person, create_person
 from promptbook.performances import schedule_performance
 from promptbook.productions import Production, create_production
 from promptbook.roles import Role, create_role
-from promptbook.store import init_db
+from promptbook.store import init_db, insert_row
 from promptbook.venues import create_venue
 
 ACTOR = "sam"
@@ -128,3 +128,14 @@ def make_performance(conn: sqlite3.Connection, *, capacity: int = 10) -> tuple[i
         doors_at="19:00",
     )
     return production.id, performance.id
+
+
+def seed_row(conn: sqlite3.Connection, table: str, **values: Any) -> int:
+    """Insert one report-fixture row with fixed timestamps.
+
+    Analytics tests seed the exact rows a report aggregates;
+    domain-rule tests still go through the real creators.
+    """
+    values.setdefault("created_at", NOW)
+    values.setdefault("updated_at", NOW)
+    return insert_row(conn, table, values)
