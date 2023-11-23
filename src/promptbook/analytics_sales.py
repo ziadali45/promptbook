@@ -35,3 +35,27 @@ def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[s
     for row in rows:
         row["fill_bp"] = share_bp(int(row["seats_sold"]), int(row["seats_offered"]))
     return rows
+
+
+def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Confirmed ticket revenue and refund share per sales channel."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT channel,
+               SUM(status = 'confirmed') AS orders,
+               SUM(CASE WHEN status = 'confirmed' THEN quantity ELSE 0 END) AS seats,
+               SUM(CASE WHEN status = 'confirmed' THEN total_cents ELSE 0 END)
+                   AS revenue_cents,
+               SUM(CASE WHEN status = 'refunded' THEN total_cents ELSE 0 END)
+                   AS refunded_cents
+        FROM ticket_sales WHERE sold_on BETWEEN ? AND ?
+        GROUP BY channel ORDER BY revenue_cents DESC, channel
+        """,
+        (start, end),
+    )
+    gross = sum(int(row["revenue_cents"]) for row in rows)
+    for row in rows:
+        row["revenue_share_bp"] = share_bp(int(row["revenue_cents"]), gross)
+    return rows
