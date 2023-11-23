@@ -1,0 +1,35 @@
+"""People analytics reports."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import make_person, make_production, raises_code, seed_row
+from promptbook.analytics_people import attendance_by_person
+
+
+def _call(db: sqlite3.Connection, person: int, on: str, status: str) -> None:
+    production = make_production(db, code=f"PROD-{on}", title=on)
+    rehearsal = seed_row(
+        db,
+        "rehearsals",
+        production_id=production.id,
+        rehearsal_on=on,
+        starts_at="10:00",
+        ends_at="13:00",
+        called_by="sam",
+    )
+    seed_row(db, "rehearsal_calls", rehearsal_id=rehearsal, person_id=person, status=status)
+
+
+def test_attendance_share(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    _call(db, person.id, "2027-03-01", "attended")
+    _call(db, person.id, "2027-03-02", "late")
+    _call(db, person.id, "2027-03-03", "absent")
+    _call(db, person.id, "2027-04-01", "absent")
+    rows = attendance_by_person(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["calls"] == 3
+    assert rows[0]["attendance_bp"] == 6666
+    with raises_code("limit_invalid"):
+        attendance_by_person(db, since="2027-03-01", until="2027-03-31", limit=0)
