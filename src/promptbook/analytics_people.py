@@ -32,3 +32,24 @@ def attendance_by_person(
     for row in rows:
         row["attendance_bp"] = share_bp(int(row["attended"]) + int(row["late"]), int(row["calls"]))
     return rows
+
+
+def contract_fees_by_person(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Signed and active contract fee exposure per person."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pe.id AS person_id, pe.name, COUNT(c.id) AS contracts,
+               COALESCE(SUM(c.fee_cents), 0) AS fees_cents,
+               MIN(c.starts_on) AS earliest_start, MAX(c.ends_on) AS latest_end
+        FROM people pe JOIN contracts c ON c.person_id = pe.id
+        WHERE c.status IN ('signed', 'active')
+        GROUP BY pe.id, pe.name
+        ORDER BY fees_cents DESC, pe.name LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    total = sum(int(row["fees_cents"]) for row in rows)
+    for row in rows:
+        row["fee_share_bp"] = share_bp(int(row["fees_cents"]), total)
+    return rows
