@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import share_bp
+from promptbook.analytics_common import as_of_date, share_bp
 from promptbook.store import Conn, query_dicts
 
 
@@ -26,4 +26,26 @@ def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
     )
     for row in rows:
         row["ready_bp"] = share_bp(int(row["done_items"]), int(row["items"]))
+    return rows
+
+
+def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Milestone outcomes per production, with overdue pending count."""
+    day = as_of_date(as_of)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(m.id) AS milestones,
+               COALESCE(SUM(m.status = 'reached'), 0) AS reached,
+               COALESCE(SUM(m.status = 'missed'), 0) AS missed,
+               COALESCE(SUM(m.status = 'pending' AND m.due_on < ?), 0) AS overdue
+        FROM productions p
+        LEFT JOIN milestones m ON m.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
+        """,
+        (day,),
+    )
+    for row in rows:
+        row["reached_bp"] = share_bp(int(row["reached"]), int(row["milestones"]))
     return rows
