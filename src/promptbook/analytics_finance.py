@@ -29,3 +29,25 @@ def receivables_by_customer(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for row in rows:
         row["overdue_bp"] = share_bp(int(row["overdue_cents"]), int(row["outstanding_cents"]))
     return rows
+
+
+def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Outstanding bill balance and overdue share per supplier."""
+    day = as_of_date(as_of)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT supplier, COUNT(*) AS bills,
+               SUM(amount_cents - paid_cents) AS outstanding_cents,
+               SUM(CASE WHEN due_on < ? THEN amount_cents - paid_cents
+                        ELSE 0 END) AS overdue_cents,
+               SUM(status = 'disputed') AS disputed_bills
+        FROM bills
+        WHERE status IN ('approved', 'part_paid', 'disputed')
+        GROUP BY supplier ORDER BY outstanding_cents DESC, supplier
+        """,
+        (day,),
+    )
+    for row in rows:
+        row["overdue_bp"] = share_bp(int(row["overdue_cents"]), int(row["outstanding_cents"]))
+    return rows
