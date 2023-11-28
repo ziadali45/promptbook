@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_production, seed_row
-from promptbook.analytics_production import readiness_by_production
+from promptbook.analytics_production import milestone_health, readiness_by_production
 
 
 def test_readiness_share_and_blocked(db: sqlite3.Connection) -> None:
@@ -31,3 +31,24 @@ def test_readiness_empty_production(db: sqlite3.Connection) -> None:
     rows = readiness_by_production(db)
     assert rows[0]["items"] == 0
     assert rows[0]["ready_bp"] == 0
+
+
+def test_milestone_health_overdue(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    for name, due, status in (
+        ("cast", "2027-02-01", "reached"),
+        ("set", "2027-02-10", "pending"),
+        ("tech", "2027-03-01", "missed"),
+    ):
+        seed_row(
+            db,
+            "milestones",
+            production_id=production.id,
+            name=name,
+            due_on=due,
+            status=status,
+        )
+    rows = milestone_health(db, as_of="2027-02-15")
+    assert rows[0]["overdue"] == 1
+    assert rows[0]["reached_bp"] == 3333
+    assert rows[0]["missed"] == 1
