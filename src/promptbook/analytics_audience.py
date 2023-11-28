@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp
+from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -27,4 +27,25 @@ def membership_by_tier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     total = sum(int(row["members"]) for row in rows)
     for row in rows:
         row["member_share_bp"] = share_bp(int(row["members"]), total)
+    return rows
+
+
+def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Survey volume, mean rating, and recommendation share per show."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(s.id) AS responses,
+               COALESCE(ROUND(AVG(s.rating) * 100), 0) AS rating_x100,
+               COALESCE(SUM(s.recommend), 0) AS recommends,
+               COALESCE(SUM(s.rating >= 4), 0) AS delighted
+        FROM productions p JOIN surveys s ON s.production_id = p.id
+        WHERE s.submitted_on BETWEEN ? AND ?
+        GROUP BY p.id, p.title ORDER BY responses DESC, p.title
+        """,
+        (start, end),
+    )
+    for row in rows:
+        row["recommend_bp"] = share_bp(int(row["recommends"]), int(row["responses"]))
     return rows
