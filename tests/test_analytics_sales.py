@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_performance, raises_code, seed_row
-from promptbook.analytics_sales import capacity_by_production
+from promptbook.analytics_sales import capacity_by_production, sales_by_channel
 
 
 def _sale(db: sqlite3.Connection, perf: int, qty: int, status: str = "confirmed") -> None:
@@ -34,3 +34,15 @@ def test_capacity_fill_share(db: sqlite3.Connection) -> None:
     assert capacity_by_production(db, since="2027-04-01", until="2027-04-30") == []
     with raises_code("window_inverted"):
         capacity_by_production(db, since="2027-03-31", until="2027-03-01")
+
+
+def test_sales_by_channel(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=20)
+    _sale(db, perf, 6)
+    _sale(db, perf, 2, status="refunded")
+    rows = sales_by_channel(db, since="2027-02-01", until="2027-02-28")
+    assert rows[0]["channel"] == "box_office"
+    assert rows[0]["seats"] == 6
+    assert rows[0]["revenue_cents"] == 6000
+    assert rows[0]["refunded_cents"] == 2000
+    assert rows[0]["revenue_share_bp"] == 10000
