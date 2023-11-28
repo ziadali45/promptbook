@@ -26,3 +26,20 @@ def cue_readiness(conn: Conn) -> list[dict[str, Any]]:
     for row in rows:
         row["ready_bp"] = share_bp(int(row["ready_cues"]), int(row["cues"]))
     return rows
+
+
+def equipment_by_condition(conn: Conn) -> list[dict[str, Any]]:
+    """Active equipment counts and share per condition and category."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT category, condition, COUNT(*) AS items,
+               SUM(condition IN ('damaged', 'lost')) AS unavailable
+        FROM equipment WHERE active = 1
+        GROUP BY category, condition ORDER BY category, condition
+        """,
+    )
+    total = sum(int(row["items"]) for row in rows)
+    for row in rows:
+        row["item_share_bp"] = share_bp(int(row["items"]), total)
+    return rows
