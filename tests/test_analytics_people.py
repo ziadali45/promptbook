@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_person, make_production, raises_code, seed_row
-from promptbook.analytics_people import attendance_by_person
+from promptbook.analytics_people import attendance_by_person, contract_fees_by_person
 
 
 def _call(db: sqlite3.Connection, person: int, on: str, status: str) -> None:
@@ -33,3 +33,23 @@ def test_attendance_share(db: sqlite3.Connection) -> None:
     assert rows[0]["attendance_bp"] == 6666
     with raises_code("limit_invalid"):
         attendance_by_person(db, since="2027-03-01", until="2027-03-31", limit=0)
+
+
+def test_contract_fees_by_person(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    for kind, fee, status in (("session", 5000, "active"), ("weekly", 7000, "signed")):
+        seed_row(
+            db,
+            "contracts",
+            person_id=person.id,
+            kind=kind,
+            fee_cents=fee,
+            status=status,
+            starts_on="2027-03-01",
+            ends_on="2027-03-20",
+        )
+    seed_row(db, "contracts", person_id=person.id, kind="buyout", fee_cents=99, status="draft")
+    rows = contract_fees_by_person(db)
+    assert rows[0]["contracts"] == 2
+    assert rows[0]["fees_cents"] == 12000
+    assert rows[0]["fee_share_bp"] == 10000
