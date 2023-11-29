@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import raises_code, seed_row
-from promptbook.analytics_finance import receivables_by_customer
+from promptbook.analytics_finance import payables_by_supplier, receivables_by_customer
 
 
 def _invoice(db: sqlite3.Connection, code: str, due: str, amount: int, paid: int) -> None:
@@ -32,3 +32,24 @@ def test_receivables_overdue_share(db: sqlite3.Connection) -> None:
     assert rows[0]["overdue_bp"] == 6000
     with raises_code("as_of_invalid"):
         receivables_by_customer(db, as_of="15-03-2027")
+
+
+def test_payables_overdue_and_disputed(db: sqlite3.Connection) -> None:
+    for due, amount, status in (
+        ("2027-03-01", 8000, "approved"),
+        ("2027-04-01", 2000, "disputed"),
+    ):
+        seed_row(
+            db,
+            "bills",
+            supplier="Yard",
+            received_on="2027-02-01",
+            due_on=due,
+            amount_cents=amount,
+            paid_cents=0,
+            status=status,
+        )
+    rows = payables_by_supplier(db, as_of="2027-03-15")
+    assert rows[0]["outstanding_cents"] == 10000
+    assert rows[0]["overdue_bp"] == 8000
+    assert rows[0]["disputed_bills"] == 1
