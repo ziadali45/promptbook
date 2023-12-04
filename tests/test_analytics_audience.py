@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import seed_row
-from promptbook.analytics_audience import membership_by_tier
+from conftest import make_production, seed_row
+from promptbook.analytics_audience import membership_by_tier, survey_by_production
 
 
 def _member(db: sqlite3.Connection, code: str, tier: str, ends: str, fee: int) -> None:
@@ -33,3 +33,21 @@ def test_membership_tiers_and_expiry(db: sqlite3.Connection) -> None:
     assert rows[0]["expiring_soon"] == 1
     assert rows[0]["member_share_bp"] == 6666
     assert membership_by_tier(db, as_of="2026-01-01") == []
+
+
+def test_survey_by_production(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    for rating, recommend in ((5, 1), (4, 1), (2, 0)):
+        seed_row(
+            db,
+            "surveys",
+            production_id=production.id,
+            submitted_on="2027-03-05",
+            rating=rating,
+            recommend=recommend,
+        )
+    rows = survey_by_production(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["responses"] == 3
+    assert rows[0]["rating_x100"] == 367
+    assert rows[0]["recommend_bp"] == 6666
+    assert rows[0]["delighted"] == 2
