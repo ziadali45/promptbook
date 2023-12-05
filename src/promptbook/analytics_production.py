@@ -49,3 +49,25 @@ def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for row in rows:
         row["reached_bp"] = share_bp(int(row["reached"]), int(row["milestones"]))
     return rows
+
+
+def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Planned, committed, and actual budget burn per production."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               COALESCE(SUM(b.planned_cents), 0) AS planned_cents,
+               COALESCE(SUM(b.committed_cents), 0) AS committed_cents,
+               COALESCE(SUM(b.actual_cents), 0) AS actual_cents,
+               COUNT(b.id) AS budget_lines
+        FROM productions p
+        LEFT JOIN budget_lines b ON b.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY actual_cents DESC, p.title
+        """,
+    )
+    for row in rows:
+        row["burn_bp"] = share_bp(int(row["actual_cents"]), int(row["planned_cents"]))
+        row["remaining_cents"] = int(row["planned_cents"]) - int(row["actual_cents"])
+    return rows
