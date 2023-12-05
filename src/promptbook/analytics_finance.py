@@ -51,3 +51,21 @@ def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for row in rows:
         row["overdue_bp"] = share_bp(int(row["overdue_cents"]), int(row["outstanding_cents"]))
     return rows
+
+
+def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Grant value and cash received per pipeline status."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS grants,
+               SUM(amount_cents) AS awarded_cents,
+               SUM(received_cents) AS received_cents,
+               SUM(restricted) AS restricted_grants
+        FROM grants GROUP BY status ORDER BY awarded_cents DESC, status
+        """,
+    )
+    for row in rows:
+        row["received_bp"] = share_bp(int(row["received_cents"]), int(row["awarded_cents"]))
+        row["outstanding_cents"] = int(row["awarded_cents"]) - int(row["received_cents"])
+    return rows
