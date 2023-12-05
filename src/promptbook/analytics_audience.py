@@ -49,3 +49,27 @@ def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str
     for row in rows:
         row["recommend_bp"] = share_bp(int(row["recommends"]), int(row["responses"]))
     return rows
+
+
+def access_by_kind(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Access booking demand per kind across performances in a window."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT a.kind, COUNT(*) AS bookings, SUM(a.seats) AS seats,
+               SUM(a.companion_seats) AS companion_seats,
+               SUM(a.status = 'confirmed') AS confirmed,
+               SUM(a.status = 'requested') AS awaiting
+        FROM access_bookings a
+        JOIN performances perf ON perf.id = a.performance_id
+        WHERE perf.performance_on BETWEEN ? AND ?
+          AND a.status != 'cancelled'
+        GROUP BY a.kind ORDER BY seats DESC, a.kind
+        """,
+        (start, end),
+    )
+    total = sum(int(row["seats"]) for row in rows)
+    for row in rows:
+        row["seat_share_bp"] = share_bp(int(row["seats"]), total)
+    return rows
