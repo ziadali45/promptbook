@@ -5,7 +5,11 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_performance, raises_code, seed_row
-from promptbook.analytics_sales import capacity_by_production, sales_by_channel
+from promptbook.analytics_sales import (
+    capacity_by_production,
+    performance_fill_ranking,
+    sales_by_channel,
+)
 
 
 def _sale(db: sqlite3.Connection, perf: int, qty: int, status: str = "confirmed") -> None:
@@ -46,3 +50,12 @@ def test_sales_by_channel(db: sqlite3.Connection) -> None:
     assert rows[0]["revenue_cents"] == 6000
     assert rows[0]["refunded_cents"] == 2000
     assert rows[0]["revenue_share_bp"] == 10000
+
+
+def test_performance_fill_ranking(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=8)
+    _sale(db, perf, 6)
+    rows = performance_fill_ranking(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["fill_bp"] == 7500
+    assert rows[0]["seats_left"] == 2
+    assert rows[0]["revenue_cents"] == 6000
