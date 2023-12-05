@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_production, seed_row
-from promptbook.analytics_technical import cue_readiness
+from promptbook.analytics_technical import cue_readiness, equipment_by_condition
 
 
 def test_cue_readiness_by_kind(db: sqlite3.Connection) -> None:
@@ -25,3 +25,14 @@ def test_cue_readiness_by_kind(db: sqlite3.Connection) -> None:
     assert lighting["cues"] == 3
     assert lighting["ready_bp"] == 6666
     assert lighting["draft_cues"] == 1
+
+
+def test_equipment_by_condition(db: sqlite3.Connection) -> None:
+    for code, condition in (("EQ-1", "good"), ("EQ-2", "damaged"), ("EQ-3", "good")):
+        seed_row(db, "equipment", code=code, name=code, category="lighting", condition=condition)
+    rows = equipment_by_condition(db)
+    good = next(row for row in rows if row["condition"] == "good")
+    assert good["items"] == 2
+    assert good["item_share_bp"] == 6666
+    damaged = next(row for row in rows if row["condition"] == "damaged")
+    assert damaged["unavailable"] == 1
