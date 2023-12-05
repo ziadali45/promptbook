@@ -53,3 +53,24 @@ def contract_fees_by_person(conn: Conn, *, limit: int = 50) -> list[dict[str, An
     for row in rows:
         row["fee_share_bp"] = share_bp(int(row["fees_cents"]), total)
     return rows
+
+
+def skills_coverage(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """How many active people hold each skill, by strongest level."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT s.skill, COUNT(DISTINCT s.person_id) AS people,
+               SUM(s.level = 'expert') AS experts,
+               SUM(s.level = 'competent') AS competent,
+               SUM(s.level = 'learning') AS learning
+        FROM person_skills s JOIN people pe ON pe.id = s.person_id
+        WHERE pe.active = 1
+        GROUP BY s.skill ORDER BY people DESC, s.skill LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    widest = max((int(row["people"]) for row in rows), default=0)
+    for row in rows:
+        row["coverage_bp"] = share_bp(int(row["people"]), widest)
+    return rows
