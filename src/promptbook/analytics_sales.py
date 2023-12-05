@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import share_bp, window
+from promptbook.analytics_common import require_limit, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -58,4 +58,33 @@ def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     gross = sum(int(row["revenue_cents"]) for row in rows)
     for row in rows:
         row["revenue_share_bp"] = share_bp(int(row["revenue_cents"]), gross)
+    return rows
+
+
+def performance_fill_ranking(
+    conn: Conn, *, since: str, until: str, limit: int = 20
+) -> list[dict[str, Any]]:
+    """Fullest performances in a window, emptiest seats exposed."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT perf.id AS performance_id, perf.performance_on, p.title,
+               perf.capacity,
+               COALESCE(SUM(s.quantity), 0) AS seats_sold,
+               COALESCE(SUM(s.total_cents), 0) AS revenue_cents
+        FROM performances perf
+        JOIN productions p ON p.id = perf.production_id
+        LEFT JOIN ticket_sales s
+          ON s.performance_id = perf.id AND s.status = 'confirmed'
+        WHERE perf.performance_on BETWEEN ? AND ?
+          AND perf.status != 'cancelled'
+        GROUP BY perf.id, perf.performance_on, p.title, perf.capacity
+        ORDER BY seats_sold DESC, perf.performance_on LIMIT ?
+        """,
+        (start, end, require_limit(limit)),
+    )
+    for row in rows:
+        row["fill_bp"] = share_bp(int(row["seats_sold"]), int(row["capacity"]))
+        row["seats_left"] = max(int(row["capacity"]) - int(row["seats_sold"]), 0)
     return rows
