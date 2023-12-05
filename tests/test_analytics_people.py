@@ -5,7 +5,11 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_person, make_production, raises_code, seed_row
-from promptbook.analytics_people import attendance_by_person, contract_fees_by_person
+from promptbook.analytics_people import (
+    attendance_by_person,
+    contract_fees_by_person,
+    skills_coverage,
+)
 
 
 def _call(db: sqlite3.Connection, person: int, on: str, status: str) -> None:
@@ -53,3 +57,16 @@ def test_contract_fees_by_person(db: sqlite3.Connection) -> None:
     assert rows[0]["contracts"] == 2
     assert rows[0]["fees_cents"] == 12000
     assert rows[0]["fee_share_bp"] == 10000
+
+
+def test_skills_coverage(db: sqlite3.Connection) -> None:
+    ada = make_person(db)
+    bob = make_person(db, code="PER-BOB", name="Bob")
+    seed_row(db, "person_skills", person_id=ada.id, skill="rigging", level="expert")
+    seed_row(db, "person_skills", person_id=bob.id, skill="rigging", level="learning")
+    seed_row(db, "person_skills", person_id=ada.id, skill="singing", level="competent")
+    rows = skills_coverage(db)
+    assert rows[0]["skill"] == "rigging"
+    assert rows[0]["people"] == 2
+    assert rows[0]["experts"] == 1
+    assert rows[0]["coverage_bp"] == 10000
