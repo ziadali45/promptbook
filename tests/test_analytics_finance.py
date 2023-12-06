@@ -5,7 +5,11 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import raises_code, seed_row
-from promptbook.analytics_finance import payables_by_supplier, receivables_by_customer
+from promptbook.analytics_finance import (
+    grant_pipeline,
+    payables_by_supplier,
+    receivables_by_customer,
+)
 
 
 def _invoice(db: sqlite3.Connection, code: str, due: str, amount: int, paid: int) -> None:
@@ -53,3 +57,20 @@ def test_payables_overdue_and_disputed(db: sqlite3.Connection) -> None:
     assert rows[0]["outstanding_cents"] == 10000
     assert rows[0]["overdue_bp"] == 8000
     assert rows[0]["disputed_bills"] == 1
+
+
+def test_grant_pipeline(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "grants",
+        code="GR-1",
+        funder="Arts Council",
+        amount_cents=20000,
+        received_cents=5000,
+        restricted=1,
+        status="receiving",
+    )
+    rows = grant_pipeline(db)
+    assert rows[0]["received_bp"] == 2500
+    assert rows[0]["outstanding_cents"] == 15000
+    assert rows[0]["restricted_grants"] == 1
