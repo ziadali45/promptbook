@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
-from promptbook.analytics_audience import membership_by_tier, survey_by_production
+from conftest import make_performance, make_production, seed_row
+from promptbook.analytics_audience import (
+    access_by_kind,
+    membership_by_tier,
+    survey_by_production,
+)
 
 
 def _member(db: sqlite3.Connection, code: str, tier: str, ends: str, fee: int) -> None:
@@ -51,3 +55,23 @@ def test_survey_by_production(db: sqlite3.Connection) -> None:
     assert rows[0]["rating_x100"] == 367
     assert rows[0]["recommend_bp"] == 6666
     assert rows[0]["delighted"] == 2
+
+
+def test_access_by_kind(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db)
+    seed_row(
+        db,
+        "access_bookings",
+        performance_id=perf,
+        kind="wheelchair",
+        seats=4,
+        companion_seats=2,
+        status="confirmed",
+    )
+    seed_row(
+        db, "access_bookings", performance_id=perf, kind="captioned", seats=6, status="requested"
+    )
+    rows = access_by_kind(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["kind"] == "captioned"
+    assert rows[0]["awaiting"] == 1
+    assert rows[1]["companion_seats"] == 2
