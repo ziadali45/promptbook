@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import technical
+from promptbook import equipment, technical
 from promptbook.cli_core import ArgSpec, Leaf
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
@@ -83,8 +83,8 @@ SHOW_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
 _EQUIPMENT: tuple[ArgSpec, ...] = (
     CODE,
     NAME,
-    ("category", "choice", technical.EQUIPMENT_CATEGORIES),
-    ("condition", "choice", technical.EQUIPMENT_CONDITIONS),
+    ("category", "choice", equipment.EQUIPMENT_CATEGORIES),
+    ("condition", "choice", equipment.EQUIPMENT_CONDITIONS),
     ("location", "text", None),
     NOTES,
 )
@@ -92,25 +92,25 @@ _EQUIPMENT: tuple[ArgSpec, ...] = (
 EQUIPMENT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="equipment",
     specs=_EQUIPMENT,
-    creator=technical.create_equipment,
-    lister=technical.list_equipment,
-    getter=technical.get_equipment,
-    updater=technical.update_equipment,
-    set_active=technical.set_equipment_active,
+    creator=equipment.create_equipment,
+    lister=equipment.list_equipment,
+    getter=equipment.get_equipment,
+    updater=equipment.update_equipment,
+    set_active=equipment.set_equipment_active,
     list_fields=("id", "code", "name", "category", "condition", "active"),
     add_required=("code", "name"),
     extra=(
         as_of_report_leaf(
             "overdue-checks",
             "equipment past its safety check date",
-            technical.overdue_checks,
+            equipment.overdue_checks,
             ("equipment_id", "code", "name", "next_due_on", "days_overdue"),
         ),
     ),
 )
 
 _CHECK: tuple[ArgSpec, ...] = (
-    ("result", "choice", technical.CHECK_RESULTS),
+    ("result", "choice", equipment.CHECK_RESULTS),
     ("checked_by", "text", None),
     NOTES,
 )
@@ -118,10 +118,10 @@ _CHECK: tuple[ArgSpec, ...] = (
 CHECK_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="safety check",
     specs=_CHECK,
-    creator=technical.record_safety_check,
-    lister=technical.list_safety_checks,
-    getter=technical.get_safety_check,
-    updater=technical.update_safety_check,
+    creator=equipment.record_safety_check,
+    lister=equipment.list_safety_checks,
+    getter=equipment.get_safety_check,
+    updater=equipment.update_safety_check,
     statuses=(),
     setter=None,
     list_fields=("id", "checked_on", "result", "next_due_on"),

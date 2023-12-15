@@ -5,20 +5,22 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import CliRunner, act, make_performance, raises_code
+from promptbook.equipment import (
+    create_equipment,
+    get_equipment,
+    overdue_checks,
+    record_safety_check,
+)
 from promptbook.technical import (
     adjust_stock,
     create_consumable,
     create_cue,
-    create_equipment,
     create_risk_assessment,
     create_set_piece,
     create_show_report,
     cue_sheet,
-    get_equipment,
     high_risks,
     low_stock,
-    overdue_checks,
-    record_safety_check,
     set_risk_assessment_status,
 )
 
