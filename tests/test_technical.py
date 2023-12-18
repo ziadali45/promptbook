@@ -5,24 +5,21 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import CliRunner, act, make_performance, raises_code
+from promptbook.consumables import (
+    adjust_stock,
+    create_consumable,
+    create_risk_assessment,
+    high_risks,
+    low_stock,
+    set_risk_assessment_status,
+)
 from promptbook.equipment import (
     create_equipment,
     get_equipment,
     overdue_checks,
     record_safety_check,
 )
-from promptbook.technical import (
-    adjust_stock,
-    create_consumable,
-    create_cue,
-    create_risk_assessment,
-    create_set_piece,
-    create_show_report,
-    cue_sheet,
-    high_risks,
-    low_stock,
-    set_risk_assessment_status,
-)
+from promptbook.technical import create_cue, create_set_piece, create_show_report, cue_sheet
 
 
 def test_cues_unique_per_kind(db: sqlite3.Connection) -> None:
