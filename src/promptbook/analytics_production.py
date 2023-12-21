@@ -71,3 +71,25 @@ def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
         row["burn_bp"] = share_bp(int(row["actual_cents"]), int(row["planned_cents"]))
         row["remaining_cents"] = int(row["planned_cents"]) - int(row["actual_cents"])
     return rows
+
+
+def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Open risk count and likelihood-impact exposure per production."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               COUNT(r.id) AS open_risks,
+               COALESCE(SUM(r.likelihood * r.impact), 0) AS exposure,
+               COALESCE(MAX(r.likelihood * r.impact), 0) AS worst_score,
+               COALESCE(SUM(r.owner_id IS NULL), 0) AS unowned
+        FROM productions p
+        LEFT JOIN risks r ON r.production_id = p.id AND r.status = 'open'
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY exposure DESC, p.title
+        """,
+    )
+    widest = max((int(row["exposure"]) for row in rows), default=0)
+    for row in rows:
+        row["exposure_bp"] = share_bp(int(row["exposure"]), widest)
+    return rows
