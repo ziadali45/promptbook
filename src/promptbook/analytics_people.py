@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import require_limit, share_bp, window
+from promptbook.analytics_common import as_of_date, require_limit, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -73,4 +73,25 @@ def skills_coverage(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
     widest = max((int(row["people"]) for row in rows), default=0)
     for row in rows:
         row["coverage_bp"] = share_bp(int(row["people"]), widest)
+    return rows
+
+
+def training_expiry_by_course(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Training currency per course: current, expiring, and lapsed."""
+    day = as_of_date(as_of)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT course, COUNT(*) AS records,
+               SUM(expires_on IS NULL OR expires_on > date(?, '+60 days'))
+                   AS current_records,
+               SUM(expires_on BETWEEN ? AND date(?, '+60 days')) AS expiring_soon,
+               SUM(expires_on < ?) AS lapsed
+        FROM training_records
+        GROUP BY course ORDER BY lapsed DESC, course
+        """,
+        (day, day, day, day),
+    )
+    for row in rows:
+        row["lapsed_bp"] = share_bp(int(row["lapsed"] or 0), int(row["records"]))
     return rows
