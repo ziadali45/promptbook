@@ -8,6 +8,7 @@ from conftest import make_performance, raises_code, seed_row
 from promptbook.analytics_sales import (
     capacity_by_production,
     performance_fill_ranking,
+    refund_rate_by_production,
     sales_by_channel,
 )
 
@@ -59,3 +60,13 @@ def test_performance_fill_ranking(db: sqlite3.Connection) -> None:
     assert rows[0]["fill_bp"] == 7500
     assert rows[0]["seats_left"] == 2
     assert rows[0]["revenue_cents"] == 6000
+
+
+def test_refund_rate(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=20)
+    _sale(db, perf, 8)
+    _sale(db, perf, 2, status="refunded")
+    rows = refund_rate_by_production(db, since="2027-02-01", until="2027-02-28")
+    assert rows[0]["kept_cents"] == 8000
+    assert rows[0]["refund_bp"] == 2000
+    assert rows[0]["refund_orders"] == 1
