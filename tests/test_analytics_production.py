@@ -9,6 +9,7 @@ from promptbook.analytics_production import (
     budget_burn_by_production,
     milestone_health,
     readiness_by_production,
+    risk_exposure_by_production,
 )
 
 
@@ -73,3 +74,29 @@ def test_budget_burn(db: sqlite3.Connection) -> None:
     rows = budget_burn_by_production(db)
     assert rows[0]["burn_bp"] == 4500
     assert rows[0]["remaining_cents"] == 5500
+
+
+def test_risk_exposure(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    seed_row(
+        db,
+        "risks",
+        production_id=production.id,
+        title="Rain",
+        likelihood=4,
+        impact=5,
+        status="open",
+    )
+    seed_row(
+        db,
+        "risks",
+        production_id=production.id,
+        title="Old",
+        likelihood=5,
+        impact=5,
+        status="closed",
+    )
+    rows = risk_exposure_by_production(db)
+    assert rows[0]["open_risks"] == 1
+    assert rows[0]["exposure"] == 20
+    assert rows[0]["unowned"] == 1
