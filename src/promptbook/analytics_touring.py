@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import require_limit, share_bp
+from promptbook.analytics_common import require_limit, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -27,4 +27,25 @@ def tour_stop_economics(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
         split = int(row["box_office_cents"]) * int(row["split_bp"]) // 10000
         row["company_share_cents"] = max(int(row["guarantee_cents"]), split)
         row["guarantee_bp"] = share_bp(int(row["guarantee_cents"]), int(row["box_office_cents"]))
+    return rows
+
+
+def travel_cost_by_mode(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Travel leg volume, passengers, and cost per transport mode."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT mode, COUNT(*) AS legs, SUM(passengers) AS passengers,
+               COALESCE(SUM(cost_cents), 0) AS cost_cents,
+               SUM(status = 'cancelled') AS cancelled_legs
+        FROM travel_legs
+        WHERE departs_on BETWEEN ? AND ? AND status != 'cancelled'
+        GROUP BY mode ORDER BY cost_cents DESC, mode
+        """,
+        (start, end),
+    )
+    for row in rows:
+        heads = int(row["passengers"]) or 1
+        row["cost_per_passenger_cents"] = int(row["cost_cents"]) // heads
     return rows
