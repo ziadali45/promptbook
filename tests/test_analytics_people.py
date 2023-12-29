@@ -9,6 +9,7 @@ from promptbook.analytics_people import (
     attendance_by_person,
     contract_fees_by_person,
     skills_coverage,
+    training_expiry_by_course,
 )
 
 
@@ -70,3 +71,24 @@ def test_skills_coverage(db: sqlite3.Connection) -> None:
     assert rows[0]["people"] == 2
     assert rows[0]["experts"] == 1
     assert rows[0]["coverage_bp"] == 10000
+
+
+def test_training_expiry(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    for completed, expires in (
+        ("2026-01-01", "2027-01-01"),
+        ("2027-01-01", "2027-04-01"),
+        ("2027-01-01", None),
+    ):
+        seed_row(
+            db,
+            "training_records",
+            person_id=person.id,
+            course="first aid",
+            completed_on=completed,
+            expires_on=expires,
+        )
+    rows = training_expiry_by_course(db, as_of="2027-03-01")
+    assert rows[0]["lapsed"] == 1
+    assert rows[0]["expiring_soon"] == 1
+    assert rows[0]["current_records"] == 1
