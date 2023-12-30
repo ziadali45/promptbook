@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import require_limit, share_bp
+from promptbook.analytics_common import require_limit, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -28,4 +28,26 @@ def campaign_return(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
     for row in rows:
         row["budget_used_bp"] = share_bp(int(row["spent_cents"]), int(row["budget_cents"]))
         row["return_bp"] = share_bp(int(row["attributed_cents"]), int(row["spent_cents"]))
+    return rows
+
+
+def press_conversion(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Press invitations, attendance, and quote yield per outlet."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT i.outlet, COUNT(*) AS invitations,
+               SUM(i.status = 'attended') AS attended,
+               SUM(i.status = 'declined') AS declined,
+               SUM(i.quote != '') AS quotes, SUM(i.seats) AS seats_offered
+        FROM press_invitations i
+        JOIN performances perf ON perf.id = i.performance_id
+        WHERE perf.performance_on BETWEEN ? AND ?
+        GROUP BY i.outlet ORDER BY invitations DESC, i.outlet
+        """,
+        (start, end),
+    )
+    for row in rows:
+        row["attendance_bp"] = share_bp(int(row["attended"] or 0), int(row["invitations"]))
     return rows
