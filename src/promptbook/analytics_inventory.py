@@ -32,3 +32,21 @@ def prop_utilisation(conn: Conn) -> list[dict[str, Any]]:
         row["utilisation_bp"] = share_bp(int(row["committed"]), int(row["owned"]))
         row["free"] = int(row["owned"]) - int(row["committed"])
     return rows
+
+
+def costume_cleaning_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Costume counts per cleaning state, with value tied up in laundry."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT cleaning_state, COUNT(*) AS costumes,
+               COALESCE(SUM(cost_cents), 0) AS value_cents,
+               SUM(condition IN ('damaged', 'lost')) AS unavailable
+        FROM costumes WHERE active = 1
+        GROUP BY cleaning_state ORDER BY costumes DESC, cleaning_state
+        """,
+    )
+    total = sum(int(row["costumes"]) for row in rows)
+    for row in rows:
+        row["costume_share_bp"] = share_bp(int(row["costumes"]), total)
+    return rows
