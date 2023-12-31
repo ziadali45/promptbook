@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp
+from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -68,4 +68,26 @@ def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
     for row in rows:
         row["received_bp"] = share_bp(int(row["received_cents"]), int(row["awarded_cents"]))
         row["outstanding_cents"] = int(row["awarded_cents"]) - int(row["received_cents"])
+    return rows
+
+
+def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Received donation value and donor reach per campaign label."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT campaign, COUNT(*) AS donations,
+               COUNT(DISTINCT donor_id) AS donors,
+               SUM(amount_cents) AS received_cents,
+               MAX(amount_cents) AS largest_cents
+        FROM donations
+        WHERE status = 'received' AND donated_on BETWEEN ? AND ?
+        GROUP BY campaign ORDER BY received_cents DESC, campaign
+        """,
+        (start, end),
+    )
+    for row in rows:
+        count = int(row["donations"]) or 1
+        row["average_cents"] = int(row["received_cents"]) // count
     return rows
