@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp
+from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -69,4 +69,28 @@ def safety_due_by_category(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     )
     for row in rows:
         row["overdue_bp"] = share_bp(int(row["overdue"] or 0), int(row["items"]))
+    return rows
+
+
+def house_counts_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Filed show-report house counts against capacity per production."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(r.id) AS reports,
+               SUM(r.house_count) AS house_total,
+               SUM(perf.capacity) AS capacity_total,
+               MAX(r.house_count) AS fullest_house
+        FROM show_reports r
+        JOIN performances perf ON perf.id = r.performance_id
+        JOIN productions p ON p.id = perf.production_id
+        WHERE r.status = 'filed'
+          AND perf.performance_on BETWEEN ? AND ?
+        GROUP BY p.id, p.title ORDER BY house_total DESC, p.title
+        """,
+        (start, end),
+    )
+    for row in rows:
+        row["house_bp"] = share_bp(int(row["house_total"]), int(row["capacity_total"]))
     return rows
