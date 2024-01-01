@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window
+from promptbook.analytics_common import as_of_date, require_limit, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -72,4 +72,33 @@ def access_by_kind(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
     total = sum(int(row["seats"]) for row in rows)
     for row in rows:
         row["seat_share_bp"] = share_bp(int(row["seats"]), total)
+    return rows
+
+
+def group_booking_pressure(
+    conn: Conn, *, since: str, until: str, limit: int = 20
+) -> list[dict[str, Any]]:
+    """Group seats held against capacity for upcoming performances."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT perf.id AS performance_id, perf.performance_on, p.title,
+               perf.capacity,
+               COALESCE(SUM(g.seats), 0) AS group_seats,
+               COALESCE(SUM(g.deposit_cents), 0) AS deposits_cents,
+               COUNT(g.id) AS groups
+        FROM performances perf
+        JOIN productions p ON p.id = perf.production_id
+        LEFT JOIN group_bookings g
+          ON g.performance_id = perf.id
+         AND g.status IN ('held', 'confirmed')
+        WHERE perf.performance_on BETWEEN ? AND ?
+        GROUP BY perf.id, perf.performance_on, p.title, perf.capacity
+        ORDER BY group_seats DESC, perf.performance_on LIMIT ?
+        """,
+        (start, end, require_limit(limit)),
+    )
+    for row in rows:
+        row["group_share_bp"] = share_bp(int(row["group_seats"]), int(row["capacity"]))
     return rows
