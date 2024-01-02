@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import seed_row
-from promptbook.analytics_marketing import campaign_return
+from conftest import make_performance, seed_row
+from promptbook.analytics_marketing import campaign_return, press_conversion
 
 
 def test_campaign_return(db: sqlite3.Connection) -> None:
@@ -31,3 +31,24 @@ def test_campaign_return(db: sqlite3.Connection) -> None:
     rows = campaign_return(db)
     assert rows[0]["budget_used_bp"] == 4000
     assert rows[0]["return_bp"] == 22500
+
+
+def test_press_conversion(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db)
+    for reviewer, status, quote in (
+        ("Ana", "attended", "Superb"),
+        ("Ben", "declined", ""),
+    ):
+        seed_row(
+            db,
+            "press_invitations",
+            performance_id=perf,
+            outlet="Gazette",
+            reviewer=reviewer,
+            seats=2,
+            status=status,
+            quote=quote,
+        )
+    rows = press_conversion(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["attendance_bp"] == 5000
+    assert rows[0]["quotes"] == 1
