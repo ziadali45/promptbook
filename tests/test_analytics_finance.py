@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import raises_code, seed_row
 from promptbook.analytics_finance import (
+    donations_by_campaign,
     grant_pipeline,
     payables_by_supplier,
     receivables_by_customer,
@@ -74,3 +75,21 @@ def test_grant_pipeline(db: sqlite3.Connection) -> None:
     assert rows[0]["received_bp"] == 2500
     assert rows[0]["outstanding_cents"] == 15000
     assert rows[0]["restricted_grants"] == 1
+
+
+def test_donations_by_campaign(db: sqlite3.Connection) -> None:
+    donor = seed_row(db, "donors", name="Pat")
+    for amount in (3000, 1000):
+        seed_row(
+            db,
+            "donations",
+            donor_id=donor,
+            donated_on="2027-03-05",
+            amount_cents=amount,
+            campaign="spring",
+            status="received",
+        )
+    rows = donations_by_campaign(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["received_cents"] == 4000
+    assert rows[0]["average_cents"] == 2000
+    assert rows[0]["donors"] == 1
