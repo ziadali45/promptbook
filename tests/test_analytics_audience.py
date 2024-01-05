@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_performance, make_production, seed_row
 from promptbook.analytics_audience import (
     access_by_kind,
+    group_booking_pressure,
     membership_by_tier,
     survey_by_production,
 )
@@ -75,3 +76,20 @@ def test_access_by_kind(db: sqlite3.Connection) -> None:
     assert rows[0]["kind"] == "captioned"
     assert rows[0]["awaiting"] == 1
     assert rows[1]["companion_seats"] == 2
+
+
+def test_group_booking_pressure(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=40)
+    seed_row(
+        db,
+        "group_bookings",
+        performance_id=perf,
+        organiser="School",
+        seats=10,
+        deposit_cents=5000,
+        status="confirmed",
+    )
+    rows = group_booking_pressure(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["group_seats"] == 10
+    assert rows[0]["group_share_bp"] == 2500
+    assert rows[0]["deposits_cents"] == 5000
