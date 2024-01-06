@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
+from conftest import make_performance, make_production, seed_row
 from promptbook.analytics_technical import (
     cue_readiness,
     equipment_by_condition,
+    house_counts_by_production,
     safety_due_by_category,
 )
 
@@ -59,3 +60,19 @@ def test_safety_due_by_category(db: sqlite3.Connection) -> None:
     assert lighting["overdue_bp"] == 10000
     sound = next(row for row in rows if row["category"] == "sound")
     assert sound["never_checked"] == 1
+
+
+def test_house_counts(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=10)
+    seed_row(
+        db,
+        "show_reports",
+        performance_id=perf,
+        reported_by="Sam",
+        house_count=8,
+        status="filed",
+    )
+    rows = house_counts_by_production(db, since="2027-03-01", until="2027-03-31")
+    assert rows[0]["house_total"] == 8
+    assert rows[0]["house_bp"] == 8000
+    assert rows[0]["fullest_house"] == 8
