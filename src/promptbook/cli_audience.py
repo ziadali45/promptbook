@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import audience
+from promptbook import audience, mailing
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, register_family_leaves
@@ -142,10 +142,10 @@ _SURVEY: tuple[ArgSpec, ...] = (
 SURVEY_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="survey",
     specs=_SURVEY,
-    creator=audience.create_survey,
-    lister=audience.list_surveys,
-    getter=audience.get_survey,
-    updater=audience.update_survey,
+    creator=mailing.create_survey,
+    lister=mailing.list_surveys,
+    getter=mailing.get_survey,
+    updater=mailing.update_survey,
     statuses=(),
     setter=None,
     list_fields=("id", "submitted_on", "rating", "recommend"),
@@ -155,7 +155,7 @@ SURVEY_LEAVES: tuple[Leaf, ...] = child_leaves(
         (
             "summary",
             "survey summary for a production",
-            lambda a, c: audience.survey_summary(_conn(c), a.id),
+            lambda a, c: mailing.survey_summary(_conn(c), a.id),
             args_with((("id", "int", None),), required=("id",)),
         ),
     ),
@@ -172,11 +172,11 @@ _LIST: tuple[ArgSpec, ...] = (
 MAILING_LIST_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="mailing list",
     specs=_LIST,
-    creator=audience.create_mailing_list,
-    lister=audience.list_mailing_lists,
-    getter=audience.get_mailing_list,
-    updater=audience.update_mailing_list,
-    set_active=audience.set_mailing_list_active,
+    creator=mailing.create_mailing_list,
+    lister=mailing.list_mailing_lists,
+    getter=mailing.get_mailing_list,
+    updater=mailing.update_mailing_list,
+    set_active=mailing.set_mailing_list_active,
     list_fields=("id", "code", "name", "active"),
     add_required=("code", "name"),
 )
@@ -184,12 +184,12 @@ MAILING_LIST_LEAVES: tuple[Leaf, ...] = register_family_leaves(
 SUBSCRIPTION_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="list subscription",
     specs=(NOTES,),
-    creator=audience.create_subscription,
-    lister=audience.list_subscriptions,
-    getter=audience.get_subscription,
-    updater=audience.update_subscription,
-    statuses=audience.SUBSCRIPTION_STATUSES,
-    setter=audience.set_subscription_status,
+    creator=mailing.create_subscription,
+    lister=mailing.list_subscriptions,
+    getter=mailing.get_subscription,
+    updater=mailing.update_subscription,
+    statuses=mailing.SUBSCRIPTION_STATUSES,
+    setter=mailing.set_subscription_status,
     list_fields=("id", "patron_id", "status", "subscribed_on"),
     add_specs=(("patron_id", "int", None), ("subscribed_on", "text", None)),
     add_required=("patron_id", "subscribed_on"),
