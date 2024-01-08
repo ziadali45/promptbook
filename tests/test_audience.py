@@ -8,15 +8,17 @@ from conftest import CliRunner, act, make_performance, make_production, raises_c
 from promptbook.audience import (
     create_access_booking,
     create_group_booking,
-    create_mailing_list,
     create_membership,
     create_patron,
-    create_subscription,
-    create_survey,
     expiring_memberships,
     house_summary,
     mailing_list,
     set_patron_active,
+)
+from promptbook.mailing import (
+    create_mailing_list,
+    create_subscription,
+    create_survey,
     survey_summary,
 )
 
