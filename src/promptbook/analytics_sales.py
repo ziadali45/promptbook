@@ -114,3 +114,28 @@ def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dic
         gross = int(row["kept_cents"]) + int(row["refunded_cents"])
         row["refund_bp"] = share_bp(int(row["refunded_cents"]), gross)
     return rows
+
+
+def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Seat and revenue mix per ticket type name across performances."""
+    start, end = window(since, until)
+    mix = query_dicts(
+        conn,
+        """
+        SELECT t.name AS ticket_type, COUNT(DISTINCT t.id) AS offerings,
+               COALESCE(SUM(s.quantity), 0) AS seats,
+               COALESCE(SUM(s.total_cents), 0) AS revenue_cents,
+               COALESCE(ROUND(AVG(t.price_cents)), 0) AS mean_price_cents
+        FROM ticket_types t
+        JOIN performances perf ON perf.id = t.performance_id
+        LEFT JOIN ticket_sales s
+          ON s.ticket_type_id = t.id AND s.status = 'confirmed'
+        WHERE perf.performance_on BETWEEN ? AND ?
+        GROUP BY t.name ORDER BY revenue_cents DESC, t.name
+        """,
+        (start, end),
+    )
+    gross = sum(int(entry["revenue_cents"]) for entry in mix)
+    for entry in mix:
+        entry["mix_bp"] = share_bp(int(entry["revenue_cents"]), gross)
+    return mix
