@@ -95,3 +95,29 @@ def training_expiry_by_course(conn: Conn, *, as_of: str) -> list[dict[str, Any]]
     for row in rows:
         row["lapsed_bp"] = share_bp(int(row["lapsed"] or 0), int(row["records"]))
     return rows
+
+
+def availability_pressure(
+    conn: Conn, *, since: str, until: str, limit: int = 50
+) -> list[dict[str, Any]]:
+    """Unavailable days overlapping a window, per person."""
+    start, end = window(since, until)
+    pressure = query_dicts(
+        conn,
+        """
+        SELECT pe.id AS person_id, pe.name, COUNT(a.id) AS windows,
+               SUM(CAST(julianday(MIN(a.ends_on, ?))
+                        - julianday(MAX(a.starts_on, ?)) + 1 AS INTEGER))
+                   AS unavailable_days
+        FROM availability a JOIN people pe ON pe.id = a.person_id
+        WHERE a.kind = 'unavailable'
+          AND a.starts_on <= ? AND a.ends_on >= ?
+        GROUP BY pe.id, pe.name
+        ORDER BY unavailable_days DESC, pe.name LIMIT ?
+        """,
+        (end, start, end, start, require_limit(limit)),
+    )
+    span = max((int(person["unavailable_days"] or 0) for person in pressure), default=0)
+    for person in pressure:
+        person["pressure_bp"] = share_bp(int(person["unavailable_days"] or 0), span)
+    return pressure
