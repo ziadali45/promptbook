@@ -93,3 +93,24 @@ def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
     for row in rows:
         row["exposure_bp"] = share_bp(int(row["exposure"]), widest)
     return rows
+
+
+def scene_progress(conn: Conn) -> list[dict[str, Any]]:
+    """Scene staging progress and estimated running time per show."""
+    progress = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(s.id) AS scenes,
+               COALESCE(SUM(s.status = 'staged'), 0) AS staged,
+               COALESCE(SUM(s.status = 'cut'), 0) AS cut_scenes,
+               COALESCE(SUM(s.estimated_minutes), 0) AS estimated_minutes
+        FROM productions p
+        LEFT JOIN scenes s ON s.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY p.title
+        """,
+    )
+    for show in progress:
+        live = int(show["scenes"]) - int(show["cut_scenes"])
+        show["staged_bp"] = share_bp(int(show["staged"]), live)
+    return progress
