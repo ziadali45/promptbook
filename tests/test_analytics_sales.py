@@ -10,6 +10,7 @@ from promptbook.analytics_sales import (
     performance_fill_ranking,
     refund_rate_by_production,
     sales_by_channel,
+    ticket_type_mix,
 )
 
 
@@ -70,3 +71,12 @@ def test_refund_rate(db: sqlite3.Connection) -> None:
     assert rows[0]["kept_cents"] == 8000
     assert rows[0]["refund_bp"] == 2000
     assert rows[0]["refund_orders"] == 1
+
+
+def test_ticket_type_mix(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=20)
+    _sale(db, perf, 5)
+    mix = ticket_type_mix(db, since="2027-03-01", until="2027-03-31")
+    assert mix[0]["seats"] == 5
+    assert mix[0]["revenue_cents"] == 5000
+    assert mix[0]["mix_bp"] == 10000
