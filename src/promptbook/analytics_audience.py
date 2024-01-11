@@ -102,3 +102,22 @@ def group_booking_pressure(
     for row in rows:
         row["group_share_bp"] = share_bp(int(row["group_seats"]), int(row["capacity"]))
     return rows
+
+
+def patron_consent_mix(conn: Conn) -> list[dict[str, Any]]:
+    """Consent reach per patron kind: email, post, both, neither."""
+    mix = query_dicts(
+        conn,
+        """
+        SELECT kind, COUNT(*) AS patrons,
+               SUM(consent_email) AS email_consents,
+               SUM(consent_post) AS post_consents,
+               SUM(consent_email AND consent_post) AS both_channels,
+               SUM(NOT consent_email AND NOT consent_post) AS no_consent
+        FROM patrons WHERE active = 1
+        GROUP BY kind ORDER BY patrons DESC, kind
+        """,
+    )
+    for segment in mix:
+        segment["email_bp"] = share_bp(int(segment["email_consents"]), int(segment["patrons"]))
+    return mix
