@@ -94,3 +94,23 @@ def house_counts_by_production(conn: Conn, *, since: str, until: str) -> list[di
     for row in rows:
         row["house_bp"] = share_bp(int(row["house_total"]), int(row["capacity_total"]))
     return rows
+
+
+def set_piece_progress(conn: Conn) -> list[dict[str, Any]]:
+    """Set build progress per production, from planned to in use."""
+    progress = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(s.id) AS pieces,
+               COALESCE(SUM(s.status IN ('ready', 'in_use')), 0) AS usable,
+               COALESCE(SUM(s.status = 'building'), 0) AS building,
+               COALESCE(SUM(s.status = 'planned'), 0) AS planned
+        FROM productions p
+        LEFT JOIN set_pieces s ON s.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY p.title
+        """,
+    )
+    for show in progress:
+        show["usable_bp"] = share_bp(int(show["usable"]), int(show["pieces"]))
+    return progress
