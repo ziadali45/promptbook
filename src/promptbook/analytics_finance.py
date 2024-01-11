@@ -91,3 +91,25 @@ def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[st
         count = int(row["donations"]) or 1
         row["average_cents"] = int(row["received_cents"]) // count
     return rows
+
+
+def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Journal entry volume and posted value per status in a window."""
+    start, end = window(since, until)
+    activity = query_dicts(
+        conn,
+        """
+        SELECT e.status, COUNT(DISTINCT e.id) AS entries,
+               COUNT(l.id) AS lines,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COALESCE(SUM(l.credit_cents), 0) AS credit_cents
+        FROM journal_entries e
+        LEFT JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.entry_on BETWEEN ? AND ?
+        GROUP BY e.status ORDER BY entries DESC, e.status
+        """,
+        (start, end),
+    )
+    for bucket in activity:
+        bucket["balanced"] = int(bucket["debit_cents"]) == int(bucket["credit_cents"])
+    return activity
