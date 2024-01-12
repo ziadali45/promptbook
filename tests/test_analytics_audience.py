@@ -9,6 +9,7 @@ from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
     membership_by_tier,
+    patron_consent_mix,
     survey_by_production,
 )
 
@@ -93,3 +94,12 @@ def test_group_booking_pressure(db: sqlite3.Connection) -> None:
     assert rows[0]["group_seats"] == 10
     assert rows[0]["group_share_bp"] == 2500
     assert rows[0]["deposits_cents"] == 5000
+
+
+def test_patron_consent_mix(db: sqlite3.Connection) -> None:
+    seed_row(db, "patrons", code="PAT-A", name="A", kind="member", consent_email=1)
+    seed_row(db, "patrons", code="PAT-B", name="B", kind="member", consent_post=1)
+    mix = patron_consent_mix(db)
+    assert mix[0]["patrons"] == 2
+    assert mix[0]["email_bp"] == 5000
+    assert mix[0]["no_consent"] == 0
