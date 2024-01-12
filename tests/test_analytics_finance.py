@@ -8,6 +8,7 @@ from conftest import raises_code, seed_row
 from promptbook.analytics_finance import (
     donations_by_campaign,
     grant_pipeline,
+    journal_activity,
     payables_by_supplier,
     receivables_by_customer,
 )
@@ -93,3 +94,17 @@ def test_donations_by_campaign(db: sqlite3.Connection) -> None:
     assert rows[0]["received_cents"] == 4000
     assert rows[0]["average_cents"] == 2000
     assert rows[0]["donors"] == 1
+
+
+def test_journal_activity(db: sqlite3.Connection) -> None:
+    account = seed_row(db, "accounts", code="ACC-1", name="Box office", kind="income")
+    entry = seed_row(db, "journal_entries", entry_on="2027-03-10", status="posted")
+    seed_row(
+        db, "journal_lines", entry_id=entry, account_id=account, debit_cents=700, credit_cents=0
+    )
+    seed_row(
+        db, "journal_lines", entry_id=entry, account_id=account, debit_cents=0, credit_cents=700
+    )
+    activity = journal_activity(db, since="2027-03-01", until="2027-03-31")
+    assert activity[0]["entries"] == 1
+    assert activity[0]["balanced"] is True
