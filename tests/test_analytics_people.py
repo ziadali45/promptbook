@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_person, make_production, raises_code, seed_row
 from promptbook.analytics_people import (
     attendance_by_person,
+    availability_pressure,
     contract_fees_by_person,
     skills_coverage,
     training_expiry_by_course,
@@ -92,3 +93,18 @@ def test_training_expiry(db: sqlite3.Connection) -> None:
     assert rows[0]["lapsed"] == 1
     assert rows[0]["expiring_soon"] == 1
     assert rows[0]["current_records"] == 1
+
+
+def test_availability_pressure(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    seed_row(
+        db,
+        "availability",
+        person_id=person.id,
+        kind="unavailable",
+        starts_on="2027-03-05",
+        ends_on="2027-03-09",
+    )
+    pressure = availability_pressure(db, since="2027-03-01", until="2027-03-31")
+    assert pressure[0]["unavailable_days"] == 5
+    assert pressure[0]["pressure_bp"] == 10000
