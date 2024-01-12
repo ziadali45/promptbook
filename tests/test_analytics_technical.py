@@ -10,6 +10,7 @@ from promptbook.analytics_technical import (
     equipment_by_condition,
     house_counts_by_production,
     safety_due_by_category,
+    set_piece_progress,
 )
 
 
@@ -76,3 +77,12 @@ def test_house_counts(db: sqlite3.Connection) -> None:
     assert rows[0]["house_total"] == 8
     assert rows[0]["house_bp"] == 8000
     assert rows[0]["fullest_house"] == 8
+
+
+def test_set_piece_progress(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    for code, status in (("SET-1", "ready"), ("SET-2", "building")):
+        seed_row(db, "set_pieces", production_id=production.id, code=code, name=code, status=status)
+    progress = set_piece_progress(db)
+    assert progress[0]["usable_bp"] == 5000
+    assert progress[0]["building"] == 1
