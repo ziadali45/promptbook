@@ -10,6 +10,7 @@ from promptbook.analytics_production import (
     milestone_health,
     readiness_by_production,
     risk_exposure_by_production,
+    scene_progress,
 )
 
 
@@ -100,3 +101,20 @@ def test_risk_exposure(db: sqlite3.Connection) -> None:
     assert rows[0]["open_risks"] == 1
     assert rows[0]["exposure"] == 20
     assert rows[0]["unowned"] == 1
+
+
+def test_scene_progress(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    for number, status, minutes in ((1, "staged", 20), (2, "planned", 15), (3, "cut", 5)):
+        seed_row(
+            db,
+            "scenes",
+            production_id=production.id,
+            act_number=1,
+            scene_number=number,
+            status=status,
+            estimated_minutes=minutes,
+        )
+    progress = scene_progress(db)
+    assert progress[0]["staged_bp"] == 5000
+    assert progress[0]["estimated_minutes"] == 40
