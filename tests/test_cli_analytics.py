@@ -23,3 +23,16 @@ def test_analytics_capacity_and_readiness(cli: CliRunner) -> None:
 def test_analytics_window_refused(cli: CliRunner) -> None:
     error = cli.fails(2, "analytics", "capacity", "--since", "2027-03-31", "--until", "2027-03-01")
     assert error["error"] == "window_inverted"
+
+
+def test_analytics_finance_and_people_leaves(cli: CliRunner) -> None:
+    receivables = cli.ok("analytics", "receivables", "--as-of", "2027-03-15")
+    assert receivables == {"total": 0, "items": []}
+    payables = cli.ok("analytics", "payables", "--as-of", "2027-03-15")
+    assert payables["total"] == 0
+    memberships = cli.ok("analytics", "memberships", "--as-of", "2027-03-15")
+    assert memberships["total"] == 0
+    cues = cli.ok("analytics", "cues")
+    assert cues["total"] == 0
+    fees = cli.ok("analytics", "contract-fees")
+    assert fees["total"] == 0
