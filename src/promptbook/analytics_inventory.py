@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import share_bp
+from promptbook.analytics_common import as_of_date, share_bp
 from promptbook.store import Conn, query_dicts
 
 
@@ -50,3 +50,26 @@ def costume_cleaning_pipeline(conn: Conn) -> list[dict[str, Any]]:
     for row in rows:
         row["costume_share_bp"] = share_bp(int(row["costumes"]), total)
     return rows
+
+
+def fitting_pipeline(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Costume fitting status counts per production, overdue exposed."""
+    day = as_of_date(as_of)
+    pipeline = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(f.id) AS fittings,
+               COALESCE(SUM(f.status = 'ready'), 0) AS ready,
+               COALESCE(SUM(f.status = 'alterations'), 0) AS alterations,
+               COALESCE(SUM(f.due_on IS NOT NULL AND f.due_on < ?
+                            AND f.status != 'ready'), 0) AS overdue
+        FROM productions p
+        LEFT JOIN costume_fittings f ON f.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
+        """,
+        (day,),
+    )
+    for show in pipeline:
+        show["ready_bp"] = share_bp(int(show["ready"]), int(show["fittings"]))
+    return pipeline
