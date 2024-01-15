@@ -49,3 +49,29 @@ def travel_cost_by_mode(conn: Conn, *, since: str, until: str) -> list[dict[str,
         heads = int(row["passengers"]) or 1
         row["cost_per_passenger_cents"] = int(row["cost_cents"]) // heads
     return rows
+
+
+def lodging_by_stop(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Accommodation rooms, nights, and cost per tour stop."""
+    stays = query_dicts(
+        conn,
+        """
+        SELECT s.id AS stop_id, s.city, COUNT(a.id) AS bookings,
+               COALESCE(SUM(a.rooms), 0) AS rooms,
+               COALESCE(SUM(a.rooms * CAST(
+                   julianday(a.checkout_on) - julianday(a.checkin_on)
+                   AS INTEGER)), 0) AS room_nights,
+               COALESCE(SUM(a.rooms * a.rate_cents * CAST(
+                   julianday(a.checkout_on) - julianday(a.checkin_on)
+                   AS INTEGER)), 0) AS lodging_cents
+        FROM tour_stops s
+        LEFT JOIN accommodation a
+          ON a.tour_stop_id = s.id AND a.status != 'cancelled'
+        GROUP BY s.id, s.city ORDER BY lodging_cents DESC, s.city LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    for stay in stays:
+        nights = int(stay["room_nights"]) or 1
+        stay["cost_per_night_cents"] = int(stay["lodging_cents"]) // nights
+    return stays
