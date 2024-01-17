@@ -51,3 +51,20 @@ def press_conversion(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     for row in rows:
         row["attendance_bp"] = share_bp(int(row["attended"] or 0), int(row["invitations"]))
     return rows
+
+
+def asset_approval(conn: Conn) -> list[dict[str, Any]]:
+    """Marketing asset approval state per kind."""
+    assets = query_dicts(
+        conn,
+        """
+        SELECT kind, COUNT(*) AS assets,
+               SUM(status = 'approved') AS approved,
+               SUM(status = 'draft') AS drafts,
+               SUM(approved_by != '') AS signed_off
+        FROM assets GROUP BY kind ORDER BY assets DESC, kind
+        """,
+    )
+    for group in assets:
+        group["approved_bp"] = share_bp(int(group["approved"] or 0), int(group["assets"]))
+    return assets
