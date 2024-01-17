@@ -139,3 +139,25 @@ def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any
     for entry in mix:
         entry["mix_bp"] = share_bp(int(entry["revenue_cents"]), gross)
     return mix
+
+
+def advance_sales_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Daily confirmed sales pace: orders, seats, and revenue by day."""
+    start, end = window(since, until)
+    pace = query_dicts(
+        conn,
+        """
+        SELECT sold_on, COUNT(*) AS orders, SUM(quantity) AS seats,
+               SUM(total_cents) AS revenue_cents,
+               COUNT(DISTINCT performance_id) AS performances
+        FROM ticket_sales
+        WHERE status = 'confirmed' AND sold_on BETWEEN ? AND ?
+        GROUP BY sold_on ORDER BY sold_on
+        """,
+        (start, end),
+    )
+    running = 0
+    for day in pace:
+        running += int(day["revenue_cents"])
+        day["cumulative_cents"] = running
+    return pace
