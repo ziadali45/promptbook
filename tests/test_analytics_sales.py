@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_performance, raises_code, seed_row
 from promptbook.analytics_sales import (
+    advance_sales_pace,
     capacity_by_production,
     performance_fill_ranking,
     refund_rate_by_production,
@@ -80,3 +81,11 @@ def test_ticket_type_mix(db: sqlite3.Connection) -> None:
     assert mix[0]["seats"] == 5
     assert mix[0]["revenue_cents"] == 5000
     assert mix[0]["mix_bp"] == 10000
+
+
+def test_advance_sales_pace(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=20)
+    _sale(db, perf, 3)
+    pace = advance_sales_pace(db, since="2027-02-01", until="2027-02-28")
+    assert pace[0]["sold_on"] == "2027-02-20"
+    assert pace[0]["cumulative_cents"] == 3000
