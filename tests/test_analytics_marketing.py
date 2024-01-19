@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_performance, seed_row
-from promptbook.analytics_marketing import campaign_return, press_conversion
+from promptbook.analytics_marketing import asset_approval, campaign_return, press_conversion
 
 
 def test_campaign_return(db: sqlite3.Connection) -> None:
@@ -52,3 +52,19 @@ def test_press_conversion(db: sqlite3.Connection) -> None:
     rows = press_conversion(db, since="2027-03-01", until="2027-03-31")
     assert rows[0]["attendance_bp"] == 5000
     assert rows[0]["quotes"] == 1
+
+
+def test_asset_approval(db: sqlite3.Connection) -> None:
+    for code, status in (("AST-1", "approved"), ("AST-2", "draft")):
+        seed_row(
+            db,
+            "assets",
+            code=code,
+            kind="poster",
+            title=code,
+            status=status,
+            approved_by="sam" if status == "approved" else "",
+        )
+    assets = asset_approval(db)
+    assert assets[0]["approved_bp"] == 5000
+    assert assets[0]["signed_off"] == 1
