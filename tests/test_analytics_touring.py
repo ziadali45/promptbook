@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_production, seed_row
-from promptbook.analytics_touring import tour_stop_economics, travel_cost_by_mode
+from promptbook.analytics_touring import lodging_by_stop, tour_stop_economics, travel_cost_by_mode
 
 
 def test_tour_stop_economics(db: sqlite3.Connection) -> None:
@@ -46,3 +46,31 @@ def test_travel_cost_by_mode(db: sqlite3.Connection) -> None:
     rows = travel_cost_by_mode(db, since="2027-04-01", until="2027-04-30")
     assert rows[0]["cost_per_passenger_cents"] == 500
     assert rows[0]["legs"] == 1
+
+
+def test_lodging_by_stop(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    tour = seed_row(db, "tours", production_id=production.id, code="TOUR-3", name="Winter")
+    stop = seed_row(
+        db,
+        "tour_stops",
+        tour_id=tour,
+        city="York",
+        arrives_on="2027-05-01",
+        departs_on="2027-05-04",
+    )
+    seed_row(
+        db,
+        "accommodation",
+        tour_stop_id=stop,
+        property="Inn",
+        rooms=2,
+        checkin_on="2027-05-01",
+        checkout_on="2027-05-04",
+        rate_cents=8000,
+        status="reserved",
+    )
+    stays = lodging_by_stop(db)
+    assert stays[0]["room_nights"] == 6
+    assert stays[0]["lodging_cents"] == 48000
+    assert stays[0]["cost_per_night_cents"] == 8000
