@@ -121,3 +121,24 @@ def availability_pressure(
     for person in pressure:
         person["pressure_bp"] = share_bp(int(person["unavailable_days"] or 0), span)
     return pressure
+
+
+def emergency_contact_coverage(conn: Conn) -> list[dict[str, Any]]:
+    """Emergency-contact coverage per person kind."""
+    coverage = query_dicts(
+        conn,
+        """
+        SELECT pe.kind, COUNT(DISTINCT pe.id) AS people,
+               COUNT(DISTINCT c.person_id) AS covered,
+               COUNT(c.id) AS contacts,
+               COALESCE(SUM(c.is_primary), 0) AS primary_contacts
+        FROM people pe
+        LEFT JOIN emergency_contacts c ON c.person_id = pe.id
+        WHERE pe.active = 1
+        GROUP BY pe.kind ORDER BY people DESC, pe.kind
+        """,
+    )
+    for group in coverage:
+        group["coverage_bp"] = share_bp(int(group["covered"]), int(group["people"]))
+        group["uncovered"] = int(group["people"]) - int(group["covered"])
+    return coverage
