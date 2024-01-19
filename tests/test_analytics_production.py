@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_production, seed_row
 from promptbook.analytics_production import (
+    action_item_ageing,
     budget_burn_by_production,
     milestone_health,
     readiness_by_production,
@@ -118,3 +119,20 @@ def test_scene_progress(db: sqlite3.Connection) -> None:
     progress = scene_progress(db)
     assert progress[0]["staged_bp"] == 5000
     assert progress[0]["estimated_minutes"] == 40
+
+
+def test_action_item_ageing(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    seed_row(
+        db,
+        "action_items",
+        production_id=production.id,
+        title="Fix flat",
+        priority="high",
+        status="open",
+        due_on="2027-01-15",
+    )
+    ageing = action_item_ageing(db, as_of="2027-03-01")
+    assert ageing[0]["overdue"] == 1
+    assert ageing[0]["stale"] == 1
+    assert ageing[0]["unowned"] == 1
