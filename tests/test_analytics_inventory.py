@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
-from promptbook.analytics_inventory import costume_cleaning_pipeline, prop_utilisation
+from conftest import make_person, make_production, seed_row
+from promptbook.analytics_inventory import (
+    costume_cleaning_pipeline,
+    fitting_pipeline,
+    prop_utilisation,
+)
 
 
 def test_prop_utilisation(db: sqlite3.Connection) -> None:
@@ -43,3 +47,22 @@ def test_costume_cleaning_pipeline(db: sqlite3.Connection) -> None:
     assert rows[0]["cleaning_state"] == "clean"
     assert rows[0]["costume_share_bp"] == 6666
     assert rows[0]["value_cents"] == 2000
+
+
+def test_fitting_pipeline(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    person = make_person(db)
+    costume = seed_row(db, "costumes", code="COS-FIT", name="Coat")
+    seed_row(
+        db,
+        "costume_fittings",
+        costume_id=costume,
+        person_id=person.id,
+        production_id=production.id,
+        fitting_on="2027-02-20",
+        status="alterations",
+        due_on="2027-02-25",
+    )
+    pipeline = fitting_pipeline(db, as_of="2027-03-01")
+    assert pipeline[0]["overdue"] == 1
+    assert pipeline[0]["ready_bp"] == 0
