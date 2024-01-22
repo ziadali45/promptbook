@@ -9,6 +9,7 @@ from promptbook.analytics_people import (
     attendance_by_person,
     availability_pressure,
     contract_fees_by_person,
+    emergency_contact_coverage,
     skills_coverage,
     training_expiry_by_course,
 )
@@ -108,3 +109,20 @@ def test_availability_pressure(db: sqlite3.Connection) -> None:
     pressure = availability_pressure(db, since="2027-03-01", until="2027-03-31")
     assert pressure[0]["unavailable_days"] == 5
     assert pressure[0]["pressure_bp"] == 10000
+
+
+def test_emergency_contact_coverage(db: sqlite3.Connection) -> None:
+    ada = make_person(db)
+    make_person(db, code="PER-BOB", name="Bob")
+    seed_row(
+        db,
+        "emergency_contacts",
+        person_id=ada.id,
+        name="Mum",
+        phone="555",
+        is_primary=1,
+    )
+    coverage = emergency_contact_coverage(db)
+    assert coverage[0]["covered"] == 1
+    assert coverage[0]["uncovered"] == 1
+    assert coverage[0]["coverage_bp"] == 5000
