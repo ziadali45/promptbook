@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import front_house
+from promptbook import front_house, merchandise
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
@@ -116,35 +116,35 @@ _MERCH: tuple[ArgSpec, ...] = (
 MERCH_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="merchandise line",
     specs=_MERCH,
-    creator=front_house.create_merchandise,
-    lister=front_house.list_merchandise,
-    getter=front_house.get_merchandise,
-    updater=front_house.update_merchandise,
-    set_active=front_house.set_merchandise_active,
+    creator=merchandise.create_merchandise,
+    lister=merchandise.list_merchandise,
+    getter=merchandise.get_merchandise,
+    updater=merchandise.update_merchandise,
+    set_active=merchandise.set_merchandise_active,
     list_fields=("id", "code", "name", "price_cents", "stock", "active"),
     add_required=("code", "name"),
     extra=(
         plain_report_leaf(
             "summary",
             "merchandise units and revenue",
-            front_house.merch_summary,
+            merchandise.merch_summary,
             ("code", "name", "stock", "units_sold", "revenue_cents"),
         ),
     ),
 )
 
 _SALE: tuple[ArgSpec, ...] = (
-    ("channel", "choice", front_house.MERCH_CHANNELS),
+    ("channel", "choice", merchandise.MERCH_CHANNELS),
     NOTES,
 )
 
 MERCH_SALE_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="merchandise sale",
     specs=_SALE,
-    creator=front_house.sell_merchandise,
-    lister=front_house.list_merch_sales,
-    getter=front_house.get_merch_sale,
-    updater=front_house.update_merch_sale,
+    creator=merchandise.sell_merchandise,
+    lister=merchandise.list_merch_sales,
+    getter=merchandise.get_merch_sale,
+    updater=merchandise.update_merch_sale,
     statuses=(),
     setter=None,
     list_fields=("id", "sold_on", "quantity", "total_cents", "channel"),
