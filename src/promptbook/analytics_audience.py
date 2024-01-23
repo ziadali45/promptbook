@@ -121,3 +121,23 @@ def patron_consent_mix(conn: Conn) -> list[dict[str, Any]]:
     for segment in mix:
         segment["email_bp"] = share_bp(int(segment["email_consents"]), int(segment["patrons"]))
     return mix
+
+
+def mailing_list_health(conn: Conn) -> list[dict[str, Any]]:
+    """Subscriber counts and churn share per mailing list."""
+    health = query_dicts(
+        conn,
+        """
+        SELECT m.code, m.name, m.active,
+               COUNT(s.id) AS subscriptions,
+               COALESCE(SUM(s.status = 'subscribed'), 0) AS subscribed,
+               COALESCE(SUM(s.status = 'unsubscribed'), 0) AS unsubscribed
+        FROM mailing_lists m
+        LEFT JOIN list_subscriptions s ON s.list_id = m.id
+        GROUP BY m.code, m.name, m.active
+        ORDER BY subscribed DESC, m.code
+        """,
+    )
+    for mailing in health:
+        mailing["churn_bp"] = share_bp(int(mailing["unsubscribed"]), int(mailing["subscriptions"]))
+    return health
