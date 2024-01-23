@@ -113,3 +113,28 @@ def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     for bucket in activity:
         bucket["balanced"] = int(bucket["debit_cents"]) == int(bucket["credit_cents"])
     return activity
+
+
+def bank_reconciliation_health(conn: Conn) -> list[dict[str, Any]]:
+    """Statement line matching progress per bank account."""
+    health = query_dicts(
+        conn,
+        """
+        SELECT a.code AS account_code, a.name,
+               COUNT(DISTINCT s.id) AS statements,
+               COUNT(l.id) AS lines,
+               COALESCE(SUM(l.status = 'matched'), 0) AS matched,
+               COALESCE(SUM(l.status = 'unmatched'), 0) AS unmatched,
+               COALESCE(SUM(CASE WHEN l.status = 'unmatched'
+                                 THEN l.amount_cents ELSE 0 END), 0)
+                   AS unmatched_cents
+        FROM bank_accounts a
+        LEFT JOIN bank_statements s ON s.bank_account_id = a.id
+        LEFT JOIN bank_lines l ON l.statement_id = s.id
+        WHERE a.active = 1
+        GROUP BY a.code, a.name ORDER BY unmatched DESC, a.code
+        """,
+    )
+    for account in health:
+        account["matched_bp"] = share_bp(int(account["matched"]), int(account["lines"]))
+    return health
