@@ -73,3 +73,22 @@ def fitting_pipeline(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for show in pipeline:
         show["ready_bp"] = share_bp(int(show["ready"]), int(show["fittings"]))
     return pipeline
+
+
+def costume_value_by_period(conn: Conn) -> list[dict[str, Any]]:
+    """Costume stock value and condition mix per period label."""
+    values = query_dicts(
+        conn,
+        """
+        SELECT period, COUNT(*) AS costumes,
+               COALESCE(SUM(cost_cents), 0) AS value_cents,
+               COALESCE(ROUND(AVG(cost_cents)), 0) AS mean_cost_cents,
+               SUM(condition = 'good') AS good_condition
+        FROM costumes WHERE active = 1
+        GROUP BY period ORDER BY value_cents DESC, period
+        """,
+    )
+    total = sum(int(row["value_cents"]) for row in values)
+    for row in values:
+        row["value_share_bp"] = share_bp(int(row["value_cents"]), total)
+    return values
