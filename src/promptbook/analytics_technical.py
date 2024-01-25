@@ -114,3 +114,22 @@ def set_piece_progress(conn: Conn) -> list[dict[str, Any]]:
     for show in progress:
         show["usable_bp"] = share_bp(int(show["usable"]), int(show["pieces"]))
     return progress
+
+
+def consumable_stock_health(conn: Conn) -> list[dict[str, Any]]:
+    """Consumable stock against reorder levels, thinnest first."""
+    stock = query_dicts(
+        conn,
+        """
+        SELECT code, name, stock, reorder_level,
+               stock - reorder_level AS headroom,
+               CASE WHEN reorder_level > 0
+                    THEN stock * 10000 / reorder_level ELSE 10000 END
+                   AS cover_bp
+        FROM consumables WHERE active = 1
+        ORDER BY headroom, code
+        """,
+    )
+    for item in stock:
+        item["needs_reorder"] = int(item["stock"]) <= int(item["reorder_level"])
+    return stock
