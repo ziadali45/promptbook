@@ -75,3 +75,24 @@ def lodging_by_stop(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
         nights = int(stay["room_nights"]) or 1
         stay["cost_per_night_cents"] = int(stay["lodging_cents"]) // nights
     return stays
+
+
+def per_diem_exposure(conn: Conn) -> list[dict[str, Any]]:
+    """Accrued per-diem liability per tour, by status."""
+    exposure = query_dicts(
+        conn,
+        """
+        SELECT t.code AS tour_code, d.status, COUNT(*) AS allowances,
+               COUNT(DISTINCT d.person_id) AS people,
+               SUM(d.rate_cents * CAST(
+                   julianday(d.ends_on) - julianday(d.starts_on) + 1
+                   AS INTEGER)) AS liability_cents
+        FROM per_diems d JOIN tours t ON t.id = d.tour_id
+        GROUP BY t.code, d.status
+        ORDER BY liability_cents DESC, t.code
+        """,
+    )
+    total = sum(int(row["liability_cents"] or 0) for row in exposure)
+    for row in exposure:
+        row["share_bp"] = share_bp(int(row["liability_cents"] or 0), total)
+    return exposure
