@@ -68,3 +68,26 @@ def asset_approval(conn: Conn) -> list[dict[str, Any]]:
     for group in assets:
         group["approved_bp"] = share_bp(int(group["approved"] or 0), int(group["assets"]))
     return assets
+
+
+def channel_efficiency(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Marketing spend efficiency per channel across all campaigns."""
+    start, end = window(since, until)
+    channels = query_dicts(
+        conn,
+        """
+        SELECT channel, COUNT(*) AS spend_lines,
+               SUM(amount_cents) AS spent_cents,
+               SUM(attributed_cents) AS attributed_cents,
+               COUNT(DISTINCT campaign_id) AS campaigns
+        FROM campaign_spend
+        WHERE spent_on BETWEEN ? AND ?
+        GROUP BY channel ORDER BY spent_cents DESC, channel
+        """,
+        (start, end),
+    )
+    for channel in channels:
+        channel["return_bp"] = share_bp(
+            int(channel["attributed_cents"]), int(channel["spent_cents"])
+        )
+    return channels
