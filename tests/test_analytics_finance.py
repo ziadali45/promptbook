@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import raises_code, seed_row
 from promptbook.analytics_finance import (
+    bank_reconciliation_health,
     donations_by_campaign,
     grant_pipeline,
     journal_activity,
@@ -108,3 +109,27 @@ def test_journal_activity(db: sqlite3.Connection) -> None:
     activity = journal_activity(db, since="2027-03-01", until="2027-03-31")
     assert activity[0]["entries"] == 1
     assert activity[0]["balanced"] is True
+
+
+def test_bank_reconciliation_health(db: sqlite3.Connection) -> None:
+    account = seed_row(db, "bank_accounts", code="BANK-1", name="Main")
+    statement = seed_row(
+        db,
+        "bank_statements",
+        bank_account_id=account,
+        period_start="2027-03-01",
+        period_end="2027-03-31",
+    )
+    for status, amount in (("matched", 5000), ("unmatched", -1200)):
+        seed_row(
+            db,
+            "bank_lines",
+            statement_id=statement,
+            line_on="2027-03-10",
+            description=status,
+            amount_cents=amount,
+            status=status,
+        )
+    health = bank_reconciliation_health(db)
+    assert health[0]["matched_bp"] == 5000
+    assert health[0]["unmatched_cents"] == -1200
