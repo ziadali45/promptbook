@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
-from promptbook.analytics_touring import lodging_by_stop, tour_stop_economics, travel_cost_by_mode
+from conftest import make_person, make_production, seed_row
+from promptbook.analytics_touring import (
+    lodging_by_stop,
+    per_diem_exposure,
+    tour_stop_economics,
+    travel_cost_by_mode,
+)
 
 
 def test_tour_stop_economics(db: sqlite3.Connection) -> None:
@@ -74,3 +79,22 @@ def test_lodging_by_stop(db: sqlite3.Connection) -> None:
     assert stays[0]["room_nights"] == 6
     assert stays[0]["lodging_cents"] == 48000
     assert stays[0]["cost_per_night_cents"] == 8000
+
+
+def test_per_diem_exposure(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    person = make_person(db)
+    tour = seed_row(db, "tours", production_id=production.id, code="TOUR-4", name="Spring")
+    seed_row(
+        db,
+        "per_diems",
+        tour_id=tour,
+        person_id=person.id,
+        starts_on="2027-04-01",
+        ends_on="2027-04-03",
+        rate_cents=2500,
+        status="accrued",
+    )
+    exposure = per_diem_exposure(db)
+    assert exposure[0]["liability_cents"] == 7500
+    assert exposure[0]["share_bp"] == 10000
