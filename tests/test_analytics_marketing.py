@@ -5,7 +5,12 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_performance, seed_row
-from promptbook.analytics_marketing import asset_approval, campaign_return, press_conversion
+from promptbook.analytics_marketing import (
+    asset_approval,
+    campaign_return,
+    channel_efficiency,
+    press_conversion,
+)
 
 
 def test_campaign_return(db: sqlite3.Connection) -> None:
@@ -68,3 +73,28 @@ def test_asset_approval(db: sqlite3.Connection) -> None:
     assets = asset_approval(db)
     assert assets[0]["approved_bp"] == 5000
     assert assets[0]["signed_off"] == 1
+
+
+def test_channel_efficiency(db: sqlite3.Connection) -> None:
+    campaign = seed_row(
+        db,
+        "campaigns",
+        code="CAMP-2",
+        name="Tour",
+        starts_on="2027-02-01",
+        ends_on="2027-03-01",
+        budget_cents=20000,
+        status="live",
+    )
+    seed_row(
+        db,
+        "campaign_spend",
+        campaign_id=campaign,
+        channel="print",
+        spent_on="2027-02-10",
+        amount_cents=2000,
+        attributed_cents=1000,
+    )
+    channels = channel_efficiency(db, since="2027-02-01", until="2027-02-28")
+    assert channels[0]["return_bp"] == 5000
+    assert channels[0]["campaigns"] == 1
