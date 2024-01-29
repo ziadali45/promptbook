@@ -6,7 +6,14 @@ the project itself is excluded. Needs Python 3.11+ tomllib.
 
 from __future__ import annotations
 
+import json
+import sys
+from pathlib import Path
 from typing import Any
+
+import tomllib
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def components(lock: dict[str, Any]) -> list[dict[str, Any]]:
@@ -29,3 +36,24 @@ def components(lock: dict[str, Any]) -> list[dict[str, Any]]:
         result.append(component)
     unique = {(item["name"], item["version"]): item for item in result}
     return [unique[key] for key in sorted(unique)]
+
+
+def build(lock_path: Path) -> dict[str, Any]:
+    lock = tomllib.loads(lock_path.read_text(encoding="utf-8"))
+    return {
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.5",
+        "version": 1,
+        "metadata": {"component": {"type": "application", "name": "promptbook"}},
+        "components": components(lock),
+    }
+
+
+def main(argv: list[str]) -> int:
+    lock_path = Path(argv[1]) if len(argv) > 1 else ROOT / "uv.lock"
+    print(json.dumps(build(lock_path), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
