@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_performance, make_production, seed_row
 from promptbook.analytics_technical import (
+    consumable_stock_health,
     cue_readiness,
     equipment_by_condition,
     house_counts_by_production,
@@ -86,3 +87,12 @@ def test_set_piece_progress(db: sqlite3.Connection) -> None:
     progress = set_piece_progress(db)
     assert progress[0]["usable_bp"] == 5000
     assert progress[0]["building"] == 1
+
+
+def test_consumable_stock_health(db: sqlite3.Connection) -> None:
+    seed_row(db, "consumables", code="CONS-TAPE", name="Tape", stock=2, reorder_level=5)
+    seed_row(db, "consumables", code="CONS-GEL", name="Gel", stock=9, reorder_level=3)
+    stock = consumable_stock_health(db)
+    assert stock[0]["code"] == "CONS-TAPE"
+    assert stock[0]["needs_reorder"] is True
+    assert stock[0]["cover_bp"] == 4000
