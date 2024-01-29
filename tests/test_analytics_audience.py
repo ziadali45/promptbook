@@ -8,6 +8,7 @@ from conftest import make_performance, make_production, seed_row
 from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
+    mailing_list_health,
     membership_by_tier,
     patron_consent_mix,
     survey_by_production,
@@ -103,3 +104,20 @@ def test_patron_consent_mix(db: sqlite3.Connection) -> None:
     assert mix[0]["patrons"] == 2
     assert mix[0]["email_bp"] == 5000
     assert mix[0]["no_consent"] == 0
+
+
+def test_mailing_list_health(db: sqlite3.Connection) -> None:
+    mailing = seed_row(db, "mailing_lists", code="LIST-1", name="News")
+    for code, status in (("PAT-1", "subscribed"), ("PAT-2", "unsubscribed")):
+        patron = seed_row(db, "patrons", code=code, name=code, consent_email=1)
+        seed_row(
+            db,
+            "list_subscriptions",
+            list_id=mailing,
+            patron_id=patron,
+            status=status,
+            subscribed_on="2027-01-01",
+        )
+    health = mailing_list_health(db)
+    assert health[0]["subscribed"] == 1
+    assert health[0]["churn_bp"] == 5000
