@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_person, make_production, seed_row
 from promptbook.analytics_inventory import (
     costume_cleaning_pipeline,
+    costume_value_by_period,
     fitting_pipeline,
     prop_utilisation,
 )
@@ -66,3 +67,27 @@ def test_fitting_pipeline(db: sqlite3.Connection) -> None:
     pipeline = fitting_pipeline(db, as_of="2027-03-01")
     assert pipeline[0]["overdue"] == 1
     assert pipeline[0]["ready_bp"] == 0
+
+
+def test_costume_value_by_period(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "costumes",
+        code="COS-V1",
+        name="Gown",
+        period="victorian",
+        cost_cents=9000,
+        condition="good",
+    )
+    seed_row(
+        db,
+        "costumes",
+        code="COS-M1",
+        name="Suit",
+        period="modern",
+        cost_cents=3000,
+        condition="fair",
+    )
+    values = costume_value_by_period(db)
+    assert values[0]["period"] == "victorian"
+    assert values[0]["value_share_bp"] == 7500
