@@ -161,3 +161,34 @@ def advance_sales_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, 
         running += int(day["revenue_cents"])
         day["cumulative_cents"] = running
     return pace
+
+
+def venue_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Seats offered, sold, and revenue per venue in a window."""
+    start, end = window(since, until)
+    venues = query_dicts(
+        conn,
+        """
+        SELECT v.id AS venue_id, v.name, v.city,
+               COUNT(DISTINCT perf.id) AS performances,
+               COALESCE(SUM(perf.capacity), 0) AS seats_offered,
+               COALESCE(SUM(sold.quantity), 0) AS seats_sold,
+               COALESCE(SUM(sold.revenue), 0) AS revenue_cents
+        FROM venues v
+        JOIN performances perf ON perf.venue_id = v.id
+        LEFT JOIN (
+            SELECT performance_id, SUM(quantity) AS quantity,
+                   SUM(total_cents) AS revenue
+            FROM ticket_sales WHERE status = 'confirmed'
+            GROUP BY performance_id
+        ) sold ON sold.performance_id = perf.id
+        WHERE perf.performance_on BETWEEN ? AND ?
+          AND perf.status != 'cancelled'
+        GROUP BY v.id, v.name, v.city
+        ORDER BY revenue_cents DESC, v.name
+        """,
+        (start, end),
+    )
+    for venue in venues:
+        venue["fill_bp"] = share_bp(int(venue["seats_sold"]), int(venue["seats_offered"]))
+    return venues
