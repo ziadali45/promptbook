@@ -141,3 +141,29 @@ def mailing_list_health(conn: Conn) -> list[dict[str, Any]]:
     for mailing in health:
         mailing["churn_bp"] = share_bp(int(mailing["unsubscribed"]), int(mailing["subscriptions"]))
     return health
+
+
+def usher_coverage(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Front-of-house shift coverage per performance in a window."""
+    start, end = window(since, until)
+    coverage = query_dicts(
+        conn,
+        """
+        SELECT perf.id AS performance_id, perf.performance_on, p.title,
+               perf.capacity, COUNT(s.id) AS shifts,
+               COALESCE(SUM(s.status = 'worked'), 0) AS worked,
+               COALESCE(SUM(s.status = 'no_show'), 0) AS no_shows,
+               COUNT(DISTINCT s.person_id) AS ushers
+        FROM performances perf
+        JOIN productions p ON p.id = perf.production_id
+        LEFT JOIN usher_shifts s ON s.performance_id = perf.id
+        WHERE perf.performance_on BETWEEN ? AND ?
+        GROUP BY perf.id, perf.performance_on, p.title, perf.capacity
+        ORDER BY perf.performance_on, p.title
+        """,
+        (start, end),
+    )
+    for show in coverage:
+        seats = int(show["capacity"]) or 1
+        show["seats_per_usher"] = seats // max(int(show["ushers"]), 1)
+    return coverage
