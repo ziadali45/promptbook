@@ -138,3 +138,30 @@ def bank_reconciliation_health(conn: Conn) -> list[dict[str, Any]]:
     for account in health:
         account["matched_bp"] = share_bp(int(account["matched"]), int(account["lines"]))
     return health
+
+
+def account_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Posted journal debit and credit totals per account."""
+    start, end = window(since, until)
+    activity = query_dicts(
+        conn,
+        """
+        SELECT a.code, a.name, a.kind, COUNT(l.id) AS lines,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COALESCE(SUM(l.credit_cents), 0) AS credit_cents
+        FROM accounts a
+        LEFT JOIN (
+            SELECT l.account_id, l.debit_cents, l.credit_cents, l.id
+            FROM journal_lines l
+            JOIN journal_entries e ON e.id = l.entry_id
+            WHERE e.status = 'posted' AND e.entry_on BETWEEN ? AND ?
+        ) l ON l.account_id = a.id
+        WHERE a.active = 1
+        GROUP BY a.code, a.name, a.kind
+        ORDER BY debit_cents + credit_cents DESC, a.code
+        """,
+        (start, end),
+    )
+    for account in activity:
+        account["net_cents"] = int(account["debit_cents"]) - int(account["credit_cents"])
+    return activity
