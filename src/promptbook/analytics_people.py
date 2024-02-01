@@ -142,3 +142,32 @@ def emergency_contact_coverage(conn: Conn) -> list[dict[str, Any]]:
         group["coverage_bp"] = share_bp(int(group["covered"]), int(group["people"]))
         group["uncovered"] = int(group["people"]) - int(group["covered"])
     return coverage
+
+
+def rehearsal_load(conn: Conn, *, since: str, until: str, limit: int = 50) -> list[dict[str, Any]]:
+    """Called rehearsal hours per person in a window."""
+    start, end = window(since, until)
+    load = query_dicts(
+        conn,
+        """
+        SELECT pe.id AS person_id, pe.name, COUNT(c.id) AS calls,
+               COALESCE(SUM(
+                   (CAST(substr(r.ends_at, 1, 2) AS INTEGER) * 60
+                    + CAST(substr(r.ends_at, 4, 2) AS INTEGER))
+                   - (CAST(substr(r.starts_at, 1, 2) AS INTEGER) * 60
+                      + CAST(substr(r.starts_at, 4, 2) AS INTEGER))
+               ), 0) AS called_minutes,
+               COUNT(DISTINCT r.production_id) AS productions
+        FROM rehearsal_calls c
+        JOIN rehearsals r ON r.id = c.rehearsal_id
+        JOIN people pe ON pe.id = c.person_id
+        WHERE r.rehearsal_on BETWEEN ? AND ?
+          AND c.status IN ('called', 'confirmed', 'attended', 'late')
+        GROUP BY pe.id, pe.name
+        ORDER BY called_minutes DESC, pe.name LIMIT ?
+        """,
+        (start, end, require_limit(limit)),
+    )
+    for person in load:
+        person["called_hours_x10"] = int(person["called_minutes"]) * 10 // 60
+    return load
