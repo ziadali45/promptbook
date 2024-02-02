@@ -133,3 +133,24 @@ def consumable_stock_health(conn: Conn) -> list[dict[str, Any]]:
     for item in stock:
         item["needs_reorder"] = int(item["stock"]) <= int(item["reorder_level"])
     return stock
+
+
+def incident_rate(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """House incident counts and open share per kind in a window."""
+    start, end = window(since, until)
+    incidents = query_dicts(
+        conn,
+        """
+        SELECT kind, severity, COUNT(*) AS incidents,
+               SUM(status = 'open') AS open_incidents,
+               SUM(status = 'closed') AS closed_incidents
+        FROM house_incidents
+        WHERE reported_on BETWEEN ? AND ?
+        GROUP BY kind, severity ORDER BY incidents DESC, kind, severity
+        """,
+        (start, end),
+    )
+    total = sum(int(row["incidents"]) for row in incidents)
+    for row in incidents:
+        row["incident_share_bp"] = share_bp(int(row["incidents"]), total)
+    return incidents
