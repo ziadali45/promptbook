@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_performance, make_production, seed_row
+from conftest import make_performance, make_person, make_production, seed_row
 from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
@@ -12,6 +12,7 @@ from promptbook.analytics_audience import (
     membership_by_tier,
     patron_consent_mix,
     survey_by_production,
+    usher_coverage,
 )
 
 
@@ -121,3 +122,20 @@ def test_mailing_list_health(db: sqlite3.Connection) -> None:
     health = mailing_list_health(db)
     assert health[0]["subscribed"] == 1
     assert health[0]["churn_bp"] == 5000
+
+
+def test_usher_coverage(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=40)
+    usher = make_person(db, code="PER-USH", name="Uma", kind="crew")
+    seed_row(
+        db,
+        "usher_shifts",
+        performance_id=perf,
+        person_id=usher.id,
+        starts_at="18:30",
+        ends_at="22:00",
+        status="worked",
+    )
+    coverage = usher_coverage(db, since="2027-03-01", until="2027-03-31")
+    assert coverage[0]["worked"] == 1
+    assert coverage[0]["seats_per_usher"] == 40
