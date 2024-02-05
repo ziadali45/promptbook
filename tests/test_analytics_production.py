@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
+from conftest import make_person, make_production, make_role, seed_row
 from promptbook.analytics_production import (
     action_item_ageing,
     budget_burn_by_production,
+    casting_coverage,
     milestone_health,
     readiness_by_production,
     risk_exposure_by_production,
@@ -136,3 +137,15 @@ def test_action_item_ageing(db: sqlite3.Connection) -> None:
     assert ageing[0]["overdue"] == 1
     assert ageing[0]["stale"] == 1
     assert ageing[0]["unowned"] == 1
+
+
+def test_casting_coverage(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    role = make_role(db, production.id)
+    make_role(db, production.id, code="ROLE-OPHELIA", name="Ophelia", kind="supporting")
+    person = make_person(db)
+    seed_row(db, "castings", role_id=role.id, person_id=person.id, status="accepted")
+    coverage = casting_coverage(db)
+    assert coverage[0]["roles"] == 2
+    assert coverage[0]["cast_bp"] == 5000
+    assert coverage[0]["uncast_roles"] == 1
