@@ -10,6 +10,7 @@ from promptbook.analytics_people import (
     availability_pressure,
     contract_fees_by_person,
     emergency_contact_coverage,
+    rehearsal_load,
     skills_coverage,
     training_expiry_by_course,
 )
@@ -126,3 +127,11 @@ def test_emergency_contact_coverage(db: sqlite3.Connection) -> None:
     assert coverage[0]["covered"] == 1
     assert coverage[0]["uncovered"] == 1
     assert coverage[0]["coverage_bp"] == 5000
+
+
+def test_rehearsal_load(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    _call(db, person.id, "2027-03-01", "attended")
+    load = rehearsal_load(db, since="2027-03-01", until="2027-03-31")
+    assert load[0]["called_minutes"] == 180
+    assert load[0]["called_hours_x10"] == 30
