@@ -10,6 +10,7 @@ from promptbook.analytics_technical import (
     cue_readiness,
     equipment_by_condition,
     house_counts_by_production,
+    incident_rate,
     safety_due_by_category,
     set_piece_progress,
 )
@@ -96,3 +97,20 @@ def test_consumable_stock_health(db: sqlite3.Connection) -> None:
     assert stock[0]["code"] == "CONS-TAPE"
     assert stock[0]["needs_reorder"] is True
     assert stock[0]["cover_bp"] == 4000
+
+
+def test_incident_rate(db: sqlite3.Connection) -> None:
+    for status in ("open", "closed"):
+        seed_row(
+            db,
+            "house_incidents",
+            reported_on="2027-03-05",
+            kind="medical",
+            severity="minor",
+            description=status,
+            status=status,
+        )
+    incidents = incident_rate(db, since="2027-03-01", until="2027-03-31")
+    assert incidents[0]["incidents"] == 2
+    assert incidents[0]["open_incidents"] == 1
+    assert incidents[0]["incident_share_bp"] == 10000
