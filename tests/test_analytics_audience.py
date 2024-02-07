@@ -126,7 +126,7 @@ def test_mailing_list_health(db: sqlite3.Connection) -> None:
 
 def test_usher_coverage(db: sqlite3.Connection) -> None:
     _production, perf = make_performance(db, capacity=40)
-    usher = make_person(db, code="PER-USH", name="Uma", kind="crew")
+    usher = make_person(db, code="PER-USH", name="Uma", kind="front_of_house")
     seed_row(
         db,
         "usher_shifts",
