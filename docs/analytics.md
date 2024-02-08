@@ -34,3 +34,35 @@ blocked items first. Milestone health separates reached,
 missed, and overdue-pending work. Budget burn compares
 actual spend with the planned total, and risk exposure sums
 likelihood times impact over open risks only.
+
+## Finance and audience
+
+```text
+promptbook analytics receivables --as-of 2027-03-15
+promptbook analytics payables --as-of 2027-03-15
+promptbook analytics memberships --as-of 2027-03-15
+```
+
+Receivables and payables group outstanding balances by
+customer and supplier, with the overdue share in basis
+points and disputed bills counted separately. Memberships
+shows active tiers on a date, fee income, and how many
+memberships expire within thirty days.
+
+## People, touring, inventory, marketing
+
+```text
+promptbook analytics contract-fees
+promptbook analytics tour-stops
+promptbook analytics props
+promptbook analytics campaigns
+promptbook analytics cues
+```
+
+Contract fees rank signed and active fee exposure by
+person. Tour stops compare the guarantee with the
+box-office split and report whichever pays the company
+more. Props compares owned quantity with live assignments.
+Campaigns compare spend with attributed revenue against
+the budget. Cues reports checked cues per production and
+kind, so draft cues cannot hide inside a total.
