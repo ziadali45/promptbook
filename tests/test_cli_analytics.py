@@ -36,3 +36,9 @@ def test_analytics_finance_and_people_leaves(cli: CliRunner) -> None:
     assert cues["total"] == 0
     fees = cli.ok("analytics", "contract-fees")
     assert fees["total"] == 0
+
+
+def test_analytics_touring_inventory_marketing_leaves(cli: CliRunner) -> None:
+    for leaf in ("tour-stops", "props", "campaigns", "budget-burn", "risk-exposure"):
+        result = cli.ok("analytics", leaf)
+        assert result["total"] == 0, leaf
