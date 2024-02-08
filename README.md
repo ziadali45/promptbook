@@ -61,6 +61,7 @@ are refused.
 - [Technical and stage management](docs/technical.md)
 - [Marketing](docs/marketing.md)
 - [Import, export, and backup](docs/transfer.md)
+- [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)
 - [Architecture](docs/architecture.md)
 - [Security](SECURITY.md)
