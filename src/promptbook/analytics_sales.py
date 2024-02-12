@@ -192,3 +192,29 @@ def venue_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     for venue in venues:
         venue["fill_bp"] = share_bp(int(venue["seats_sold"]), int(venue["seats_offered"]))
     return venues
+
+
+def price_band_sales(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Confirmed sales grouped into ticket price bands."""
+    start, end = window(since, until)
+    bands = query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN unit_price_cents = 0 THEN 'comp'
+                 WHEN unit_price_cents < 1500 THEN 'under_15'
+                 WHEN unit_price_cents < 3000 THEN '15_to_30'
+                 WHEN unit_price_cents < 6000 THEN '30_to_60'
+                 ELSE 'over_60' END AS price_band,
+               COUNT(*) AS orders, SUM(quantity) AS seats,
+               SUM(total_cents) AS revenue_cents
+        FROM ticket_sales
+        WHERE status = 'confirmed' AND sold_on BETWEEN ? AND ?
+        GROUP BY price_band ORDER BY revenue_cents DESC, price_band
+        """,
+        (start, end),
+    )
+    gross = sum(int(band["revenue_cents"]) for band in bands)
+    for band in bands:
+        band["revenue_share_bp"] = share_bp(int(band["revenue_cents"]), gross)
+    return bands
