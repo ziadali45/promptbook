@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp
+from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.store import Conn, query_dicts
 
 
@@ -166,3 +166,25 @@ def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
         show["cast_bp"] = share_bp(int(show["cast_roles"]), int(show["roles"]))
         show["uncast_roles"] = int(show["roles"]) - int(show["cast_roles"])
     return coverage
+
+
+def decision_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Decision-log volume per production and decision maker."""
+    start, end = window(since, until)
+    decisions = query_dicts(
+        conn,
+        """
+        SELECT p.title, d.decided_by, COUNT(*) AS decisions,
+               MIN(d.decided_on) AS first_decision,
+               MAX(d.decided_on) AS last_decision,
+               SUM(d.rationale != '') AS with_rationale
+        FROM decisions d JOIN productions p ON p.id = d.production_id
+        WHERE d.decided_on BETWEEN ? AND ?
+        GROUP BY p.title, d.decided_by
+        ORDER BY decisions DESC, p.title, d.decided_by
+        """,
+        (start, end),
+    )
+    for row in decisions:
+        row["rationale_bp"] = share_bp(int(row["with_rationale"]), int(row["decisions"]))
+    return decisions
