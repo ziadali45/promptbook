@@ -171,3 +171,27 @@ def rehearsal_load(conn: Conn, *, since: str, until: str, limit: int = 50) -> li
     for person in load:
         person["called_hours_x10"] = int(person["called_minutes"]) * 10 // 60
     return load
+
+
+def assignment_load(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Creative-team assignment load and fees per person."""
+    load = query_dicts(
+        conn,
+        """
+        SELECT pe.id AS person_id, pe.name,
+               COUNT(a.id) AS assignments,
+               COUNT(DISTINCT a.production_id) AS productions,
+               COALESCE(SUM(a.fee_cents), 0) AS fees_cents,
+               COALESCE(SUM(a.status = 'confirmed'), 0) AS confirmed
+        FROM people pe
+        JOIN production_assignments a ON a.person_id = pe.id
+        WHERE a.status IN ('engaged', 'confirmed')
+        GROUP BY pe.id, pe.name
+        ORDER BY assignments DESC, pe.name LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    widest = max((int(person["assignments"]) for person in load), default=0)
+    for person in load:
+        person["load_bp"] = share_bp(int(person["assignments"]), widest)
+    return load
