@@ -96,3 +96,22 @@ def per_diem_exposure(conn: Conn) -> list[dict[str, Any]]:
     for row in exposure:
         row["share_bp"] = share_bp(int(row["liability_cents"] or 0), total)
     return exposure
+
+
+def freight_exposure(conn: Conn) -> list[dict[str, Any]]:
+    """Freight weight and cost per tour and shipment status."""
+    freight = query_dicts(
+        conn,
+        """
+        SELECT t.code AS tour_code, f.status, COUNT(*) AS shipments,
+               COALESCE(SUM(f.weight_kg), 0) AS weight_kg,
+               COALESCE(SUM(f.cost_cents), 0) AS cost_cents,
+               COUNT(DISTINCT f.carrier) AS carriers
+        FROM freight f JOIN tours t ON t.id = f.tour_id
+        GROUP BY t.code, f.status ORDER BY cost_cents DESC, t.code
+        """,
+    )
+    for row in freight:
+        weight = int(row["weight_kg"]) or 1
+        row["cost_per_kg_cents"] = int(row["cost_cents"]) // weight
+    return freight
