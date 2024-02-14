@@ -165,3 +165,25 @@ def account_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     for account in activity:
         account["net_cents"] = int(account["debit_cents"]) - int(account["credit_cents"])
     return activity
+
+
+def payment_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Cash received and paid out per payment method."""
+    start, end = window(since, until)
+    mix = query_dicts(
+        conn,
+        """
+        SELECT method, COUNT(*) AS payments,
+               SUM(CASE WHEN kind = 'invoice' THEN amount_cents ELSE 0 END)
+                   AS received_cents,
+               SUM(CASE WHEN kind = 'bill' THEN amount_cents ELSE 0 END)
+                   AS paid_cents
+        FROM payments
+        WHERE paid_on BETWEEN ? AND ?
+        GROUP BY method ORDER BY received_cents + paid_cents DESC, method
+        """,
+        (start, end),
+    )
+    for row in mix:
+        row["net_cents"] = int(row["received_cents"]) - int(row["paid_cents"])
+    return mix
