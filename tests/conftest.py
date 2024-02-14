@@ -18,6 +18,7 @@ from promptbook.performances import schedule_performance
 from promptbook.productions import Production, create_production
 from promptbook.roles import Role, create_role
 from promptbook.store import init_db, insert_row
+from promptbook.tables import TABLES
 from promptbook.venues import create_venue
 
 ACTOR = "sam"
@@ -136,6 +137,9 @@ def seed_row(conn: sqlite3.Connection, table: str, **values: Any) -> int:
     Analytics tests seed the exact rows a report aggregates;
     domain-rule tests still go through the real creators.
     """
-    values.setdefault("created_at", NOW)
-    values.setdefault("updated_at", NOW)
+    columns = TABLES.get(table, ())
+    if "created_at" in columns:
+        values.setdefault("created_at", NOW)
+    if "updated_at" in columns:
+        values.setdefault("updated_at", NOW)
     return insert_row(conn, table, values)
