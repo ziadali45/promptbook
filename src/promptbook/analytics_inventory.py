@@ -92,3 +92,26 @@ def costume_value_by_period(conn: Conn) -> list[dict[str, Any]]:
     for row in values:
         row["value_share_bp"] = share_bp(int(row["value_cents"]), total)
     return values
+
+
+def prop_shortage_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Reserved prop quantity against owned stock, per production."""
+    shortage = query_dicts(
+        conn,
+        """
+        SELECT p.title, COUNT(a.id) AS assignments,
+               SUM(a.quantity) AS reserved,
+               SUM(CASE WHEN a.quantity > props.quantity
+                        THEN a.quantity - props.quantity ELSE 0 END)
+                   AS over_reserved,
+               SUM(a.status = 'checked_out') AS checked_out
+        FROM prop_assignments a
+        JOIN productions p ON p.id = a.production_id
+        JOIN props ON props.id = a.prop_id
+        WHERE a.status IN ('reserved', 'checked_out')
+        GROUP BY p.title ORDER BY over_reserved DESC, p.title
+        """,
+    )
+    for show in shortage:
+        show["shortage_bp"] = share_bp(int(show["over_reserved"]), int(show["reserved"]))
+    return shortage
