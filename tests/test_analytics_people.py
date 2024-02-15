@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_person, make_production, raises_code, seed_row
 from promptbook.analytics_people import (
+    assignment_load,
     attendance_by_person,
     availability_pressure,
     contract_fees_by_person,
@@ -135,3 +136,21 @@ def test_rehearsal_load(db: sqlite3.Connection) -> None:
     load = rehearsal_load(db, since="2027-03-01", until="2027-03-31")
     assert load[0]["called_minutes"] == 180
     assert load[0]["called_hours_x10"] == 30
+
+
+def test_assignment_load(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    person = make_person(db, kind="director")
+    seed_row(
+        db,
+        "production_assignments",
+        production_id=production.id,
+        person_id=person.id,
+        responsibility="director",
+        fee_cents=9000,
+        status="confirmed",
+    )
+    load = assignment_load(db)
+    assert load[0]["assignments"] == 1
+    assert load[0]["fees_cents"] == 9000
+    assert load[0]["load_bp"] == 10000
