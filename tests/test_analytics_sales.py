@@ -9,6 +9,7 @@ from promptbook.analytics_sales import (
     advance_sales_pace,
     capacity_by_production,
     performance_fill_ranking,
+    price_band_sales,
     refund_rate_by_production,
     sales_by_channel,
     ticket_type_mix,
@@ -24,6 +25,7 @@ def _sale(db: sqlite3.Connection, perf: int, qty: int, status: str = "confirmed"
         performance_id=perf,
         ticket_type_id=kind,
         quantity=qty,
+        unit_price_cents=1000,
         total_cents=qty * 1000,
         status=status,
         sold_on="2027-02-20",
@@ -98,3 +100,11 @@ def test_venue_fill(db: sqlite3.Connection) -> None:
     venues = venue_fill(db, since="2027-03-01", until="2027-03-31")
     assert venues[0]["name"] == "Grand"
     assert venues[0]["fill_bp"] == 7000
+
+
+def test_price_band_sales(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=20)
+    _sale(db, perf, 4)
+    bands = price_band_sales(db, since="2027-02-01", until="2027-02-28")
+    assert bands[0]["price_band"] == "under_15"
+    assert bands[0]["seats"] == 4
