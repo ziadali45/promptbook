@@ -12,6 +12,7 @@ from promptbook.analytics_finance import (
     grant_pipeline,
     journal_activity,
     payables_by_supplier,
+    payment_mix,
     receivables_by_customer,
 )
 
@@ -145,3 +146,18 @@ def test_account_activity(db: sqlite3.Connection) -> None:
     activity = account_activity(db, since="2027-03-01", until="2027-03-31")
     assert activity[0]["net_cents"] == 800
     assert activity[0]["lines"] == 1
+
+
+def test_payment_mix(db: sqlite3.Connection) -> None:
+    for kind, amount in (("invoice", 5000), ("bill", 2000)):
+        seed_row(
+            db,
+            "payments",
+            kind=kind,
+            paid_on="2027-03-10",
+            amount_cents=amount,
+            method="bank_transfer",
+        )
+    mix = payment_mix(db, since="2027-03-01", until="2027-03-31")
+    assert mix[0]["received_cents"] == 5000
+    assert mix[0]["net_cents"] == 3000
