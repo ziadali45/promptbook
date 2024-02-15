@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_person, make_production, seed_row
 from promptbook.analytics_touring import (
+    freight_exposure,
     lodging_by_stop,
     per_diem_exposure,
     tour_stop_economics,
@@ -98,3 +99,21 @@ def test_per_diem_exposure(db: sqlite3.Connection) -> None:
     exposure = per_diem_exposure(db)
     assert exposure[0]["liability_cents"] == 7500
     assert exposure[0]["share_bp"] == 10000
+
+
+def test_freight_exposure(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    tour = seed_row(db, "tours", production_id=production.id, code="TOUR-5", name="North")
+    seed_row(
+        db,
+        "freight",
+        tour_id=tour,
+        description="Set",
+        carrier="Haul",
+        weight_kg=200,
+        cost_cents=10000,
+        status="booked",
+    )
+    freight = freight_exposure(db)
+    assert freight[0]["cost_per_kg_cents"] == 50
+    assert freight[0]["shipments"] == 1
