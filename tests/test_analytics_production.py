@@ -9,6 +9,7 @@ from promptbook.analytics_production import (
     action_item_ageing,
     budget_burn_by_production,
     casting_coverage,
+    decision_activity,
     milestone_health,
     readiness_by_production,
     risk_exposure_by_production,
@@ -149,3 +150,19 @@ def test_casting_coverage(db: sqlite3.Connection) -> None:
     assert coverage[0]["roles"] == 2
     assert coverage[0]["cast_bp"] == 5000
     assert coverage[0]["uncast_roles"] == 1
+
+
+def test_decision_activity(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    seed_row(
+        db,
+        "decisions",
+        production_id=production.id,
+        decided_on="2027-03-05",
+        decision="Extend run",
+        decided_by="sam",
+        rationale="Sold out",
+    )
+    decisions = decision_activity(db, since="2027-03-01", until="2027-03-31")
+    assert decisions[0]["decisions"] == 1
+    assert decisions[0]["rationale_bp"] == 10000
