@@ -167,3 +167,25 @@ def usher_coverage(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
         seats = int(show["capacity"]) or 1
         show["seats_per_usher"] = seats // max(int(show["ushers"]), 1)
     return coverage
+
+
+def lost_property_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Held lost property by age band and storage location."""
+    day = as_of_date(as_of)
+    ageing = query_dicts(
+        conn,
+        """
+        SELECT location, COUNT(*) AS held,
+               SUM(CAST(julianday(?) - julianday(found_on) AS INTEGER) >= 90)
+                   AS over_90_days,
+               SUM(CAST(julianday(?) - julianday(found_on) AS INTEGER)
+                   BETWEEN 30 AND 89) AS days_30_to_89,
+               MIN(found_on) AS oldest_found
+        FROM lost_property WHERE status = 'held'
+        GROUP BY location ORDER BY held DESC, location
+        """,
+        (day, day),
+    )
+    for place in ageing:
+        place["stale_bp"] = share_bp(int(place["over_90_days"] or 0), int(place["held"]))
+    return ageing
