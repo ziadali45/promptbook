@@ -91,3 +91,26 @@ def channel_efficiency(conn: Conn, *, since: str, until: str) -> list[dict[str, 
             int(channel["attributed_cents"]), int(channel["spent_cents"])
         )
     return channels
+
+
+def campaign_spend_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Weekly marketing spend and attributed revenue pace."""
+    start, end = window(since, until)
+    pace = query_dicts(
+        conn,
+        """
+        SELECT strftime('%Y-W%W', spent_on) AS week,
+               COUNT(*) AS spend_lines,
+               SUM(amount_cents) AS spent_cents,
+               SUM(attributed_cents) AS attributed_cents
+        FROM campaign_spend
+        WHERE spent_on BETWEEN ? AND ?
+        GROUP BY week ORDER BY week
+        """,
+        (start, end),
+    )
+    running = 0
+    for week in pace:
+        running += int(week["spent_cents"])
+        week["cumulative_spent_cents"] = running
+    return pace
