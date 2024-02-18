@@ -154,3 +154,25 @@ def incident_rate(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]
     for row in incidents:
         row["incident_share_bp"] = share_bp(int(row["incidents"]), total)
     return incidents
+
+
+def risk_assessment_exposure(conn: Conn) -> list[dict[str, Any]]:
+    """Approved risk-assessment exposure per production."""
+    exposure = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(p.title, 'company-wide') AS scope,
+               COUNT(r.id) AS assessments,
+               COALESCE(SUM(r.likelihood * r.impact), 0) AS exposure,
+               COALESCE(MAX(r.likelihood * r.impact), 0) AS worst_score,
+               COALESCE(SUM(r.controls = ''), 0) AS without_controls
+        FROM risk_assessments r
+        LEFT JOIN productions p ON p.id = r.production_id
+        WHERE r.status = 'approved'
+        GROUP BY scope ORDER BY exposure DESC, scope
+        """,
+    )
+    widest = max((int(row["exposure"]) for row in exposure), default=0)
+    for row in exposure:
+        row["exposure_bp"] = share_bp(int(row["exposure"]), widest)
+    return exposure
