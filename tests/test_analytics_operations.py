@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import seed_row
-from promptbook.analytics_operations import audit_by_actor
+from conftest import raises_code, seed_row
+from promptbook.analytics_operations import (
+    actor_role_coverage,
+    audit_by_actor,
+    stale_draft_counts,
+)
 
 
 def test_audit_by_actor(db: sqlite3.Connection) -> None:
@@ -23,3 +27,30 @@ def test_audit_by_actor(db: sqlite3.Connection) -> None:
     assert activity[0]["events"] == 2
     assert activity[0]["records_touched"] == 2
     assert activity[0]["event_share_bp"] == 10000
+
+
+def test_actor_role_coverage(db: sqlite3.Connection) -> None:
+    seed_row(db, "actor_roles", actor="sam", role="admin", granted_by="root", active=1)
+    seed_row(db, "actor_roles", actor="ada", role="admin", granted_by="root", active=1)
+    coverage = actor_role_coverage(db)
+    assert coverage[0]["holders"] == 2
+    assert coverage[0]["holder_share_bp"] == 10000
+
+
+def test_stale_draft_counts(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "invoices",
+        code="INV-OLD",
+        customer="School",
+        issued_on="2027-01-01",
+        due_on="2027-02-01",
+        status="draft",
+        created_at="2027-01-01T09:00:00+00:00",
+        updated_at="2027-01-01T09:00:00+00:00",
+    )
+    report = stale_draft_counts(db, as_of="2027-03-01", stale_days=30)
+    invoices = next(row for row in report if row["family"] == "invoices")
+    assert invoices["stale"] == 1
+    with raises_code("stale_days_invalid"):
+        stale_draft_counts(db, as_of="2027-03-01", stale_days=0)
