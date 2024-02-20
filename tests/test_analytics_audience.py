@@ -8,6 +8,7 @@ from conftest import make_performance, make_person, make_production, seed_row
 from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
+    lost_property_ageing,
     mailing_list_health,
     membership_by_tier,
     patron_consent_mix,
@@ -139,3 +140,17 @@ def test_usher_coverage(db: sqlite3.Connection) -> None:
     coverage = usher_coverage(db, since="2027-03-01", until="2027-03-31")
     assert coverage[0]["worked"] == 1
     assert coverage[0]["seats_per_usher"] == 40
+
+
+def test_lost_property_ageing(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "lost_property",
+        found_on="2026-11-01",
+        description="Scarf",
+        location="cloakroom",
+        status="held",
+    )
+    ageing = lost_property_ageing(db, as_of="2027-03-01")
+    assert ageing[0]["over_90_days"] == 1
+    assert ageing[0]["stale_bp"] == 10000
