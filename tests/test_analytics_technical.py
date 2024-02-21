@@ -11,6 +11,7 @@ from promptbook.analytics_technical import (
     equipment_by_condition,
     house_counts_by_production,
     incident_rate,
+    risk_assessment_exposure,
     safety_due_by_category,
     set_piece_progress,
 )
@@ -114,3 +115,21 @@ def test_incident_rate(db: sqlite3.Connection) -> None:
     assert incidents[0]["incidents"] == 2
     assert incidents[0]["open_incidents"] == 1
     assert incidents[0]["incident_share_bp"] == 10000
+
+
+def test_risk_assessment_exposure(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "risk_assessments",
+        activity="rigging",
+        hazard="fall",
+        likelihood=3,
+        impact=4,
+        controls="",
+        status="approved",
+        assessed_on="2027-02-01",
+    )
+    exposure = risk_assessment_exposure(db)
+    assert exposure[0]["scope"] == "company-wide"
+    assert exposure[0]["exposure"] == 12
+    assert exposure[0]["without_controls"] == 1
