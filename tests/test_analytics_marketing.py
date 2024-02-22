@@ -8,6 +8,7 @@ from conftest import make_performance, seed_row
 from promptbook.analytics_marketing import (
     asset_approval,
     campaign_return,
+    campaign_spend_pace,
     channel_efficiency,
     press_conversion,
 )
@@ -98,3 +99,28 @@ def test_channel_efficiency(db: sqlite3.Connection) -> None:
     channels = channel_efficiency(db, since="2027-02-01", until="2027-02-28")
     assert channels[0]["return_bp"] == 5000
     assert channels[0]["campaigns"] == 1
+
+
+def test_campaign_spend_pace(db: sqlite3.Connection) -> None:
+    campaign = seed_row(
+        db,
+        "campaigns",
+        code="CAMP-3",
+        name="Pace",
+        starts_on="2027-02-01",
+        ends_on="2027-03-01",
+        budget_cents=20000,
+        status="live",
+    )
+    seed_row(
+        db,
+        "campaign_spend",
+        campaign_id=campaign,
+        channel="social",
+        spent_on="2027-02-03",
+        amount_cents=1500,
+        attributed_cents=3000,
+    )
+    pace = campaign_spend_pace(db, since="2027-02-01", until="2027-02-28")
+    assert pace[0]["cumulative_spent_cents"] == 1500
+    assert pace[0]["attributed_cents"] == 3000
