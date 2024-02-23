@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import as_of_date, require_limit, share_bp, window
+from promptbook.errors import validation
 from promptbook.store import Conn, query_dicts
 
 
@@ -189,3 +190,27 @@ def lost_property_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for place in ageing:
         place["stale_bp"] = share_bp(int(place["over_90_days"] or 0), int(place["held"]))
     return ageing
+
+
+def membership_renewal_forecast(
+    conn: Conn, *, as_of: str, horizon_days: int = 90
+) -> list[dict[str, Any]]:
+    """Memberships expiring inside a horizon, fees at risk per tier."""
+    day = as_of_date(as_of)
+    if isinstance(horizon_days, bool) or not 1 <= horizon_days <= 730:
+        raise validation("horizon_invalid", "horizon_days must be 1..730")
+    forecast = query_dicts(
+        conn,
+        """
+        SELECT tier, COUNT(*) AS expiring, SUM(fee_cents) AS fees_at_risk_cents,
+               MIN(ends_on) AS first_expiry, MAX(ends_on) AS last_expiry
+        FROM memberships
+        WHERE status = 'active' AND ends_on BETWEEN ? AND date(?, '+' || ? || ' days')
+        GROUP BY tier ORDER BY fees_at_risk_cents DESC, tier
+        """,
+        (day, day, horizon_days),
+    )
+    total = sum(int(row["fees_at_risk_cents"]) for row in forecast)
+    for row in forecast:
+        row["risk_share_bp"] = share_bp(int(row["fees_at_risk_cents"]), total)
+    return forecast
