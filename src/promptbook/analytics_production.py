@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import as_of_date, share_bp, window
+from promptbook.errors import not_found
 from promptbook.store import Conn, query_dicts
 
 
@@ -188,3 +189,35 @@ def decision_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, A
     for row in decisions:
         row["rationale_bp"] = share_bp(int(row["with_rationale"]), int(row["decisions"]))
     return decisions
+
+
+def budget_forecast(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
+    """Projected final budget spend from committed plus actual burn."""
+    day = as_of_date(as_of)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.title, p.opens_on,
+               COALESCE(SUM(b.planned_cents), 0) AS planned_cents,
+               COALESCE(SUM(b.committed_cents), 0) AS committed_cents,
+               COALESCE(SUM(b.actual_cents), 0) AS actual_cents
+        FROM productions p
+        LEFT JOIN budget_lines b ON b.production_id = p.id
+        WHERE p.id = ? GROUP BY p.title, p.opens_on
+        """,
+        (production_id,),
+    )
+    if not rows:
+        raise not_found("production", production_id)
+    row = rows[0]
+    planned = int(row["planned_cents"])
+    forecast = max(int(row["actual_cents"]), int(row["committed_cents"]))
+    return {
+        "production_id": production_id,
+        "title": row["title"],
+        "as_of": day,
+        "planned_cents": planned,
+        "forecast_cents": forecast,
+        "variance_cents": planned - forecast,
+        "forecast_bp": share_bp(forecast, planned),
+    }
