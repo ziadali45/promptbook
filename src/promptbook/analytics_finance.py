@@ -187,3 +187,38 @@ def payment_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     for row in mix:
         row["net_cents"] = int(row["received_cents"]) - int(row["paid_cents"])
     return mix
+
+
+def period_comparison(
+    conn: Conn, *, since: str, until: str, prior_since: str, prior_until: str
+) -> dict[str, Any]:
+    """Ticket, donation, and invoice totals for two periods compared."""
+    current = window(since, until)
+    prior = window(prior_since, prior_until)
+
+    def totals(span: tuple[str, str]) -> dict[str, int]:
+        rows = query_dicts(
+            conn,
+            """
+            SELECT
+              (SELECT COALESCE(SUM(total_cents), 0) FROM ticket_sales
+               WHERE status = 'confirmed' AND sold_on BETWEEN ? AND ?)
+                  AS tickets_cents,
+              (SELECT COALESCE(SUM(amount_cents), 0) FROM donations
+               WHERE status = 'received' AND donated_on BETWEEN ? AND ?)
+                  AS donations_cents,
+              (SELECT COALESCE(SUM(amount_cents), 0) FROM invoices
+               WHERE issued_on BETWEEN ? AND ? AND status != 'cancelled')
+                  AS invoiced_cents
+            """,
+            (*span, *span, *span),
+        )
+        return {key: int(value) for key, value in rows[0].items()}
+
+    now, before = totals(current), totals(prior)
+    return {
+        "current": now,
+        "prior": before,
+        "delta_cents": {key: now[key] - before[key] for key in now},
+        "delta_bp": {key: share_bp(now[key] - before[key], before[key]) for key in now},
+    }
