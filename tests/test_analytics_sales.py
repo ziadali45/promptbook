@@ -12,6 +12,7 @@ from promptbook.analytics_sales import (
     price_band_sales,
     refund_rate_by_production,
     sales_by_channel,
+    sellout_forecast,
     ticket_type_mix,
     venue_fill,
 )
@@ -108,3 +109,13 @@ def test_price_band_sales(db: sqlite3.Connection) -> None:
     bands = price_band_sales(db, since="2027-02-01", until="2027-02-28")
     assert bands[0]["price_band"] == "under_15"
     assert bands[0]["seats"] == 4
+
+
+def test_sellout_forecast(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=10)
+    _sale(db, perf, 5)
+    forecast = sellout_forecast(db, perf, as_of="2027-02-25")
+    assert forecast["seats_left"] == 5
+    assert forecast["projected_sellout_on"] is not None
+    with raises_code("performance_not_found"):
+        sellout_forecast(db, 9999, as_of="2027-02-25")
