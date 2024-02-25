@@ -8,6 +8,7 @@ from conftest import make_person, make_production, make_role, seed_row
 from promptbook.analytics_production import (
     action_item_ageing,
     budget_burn_by_production,
+    budget_forecast,
     casting_coverage,
     decision_activity,
     milestone_health,
@@ -166,3 +167,21 @@ def test_decision_activity(db: sqlite3.Connection) -> None:
     decisions = decision_activity(db, since="2027-03-01", until="2027-03-31")
     assert decisions[0]["decisions"] == 1
     assert decisions[0]["rationale_bp"] == 10000
+
+
+def test_budget_forecast(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    seed_row(
+        db,
+        "budget_lines",
+        production_id=production.id,
+        category="set",
+        planned_cents=10000,
+        committed_cents=8000,
+        actual_cents=3000,
+        status="approved",
+    )
+    forecast = budget_forecast(db, production.id, as_of="2027-03-01")
+    assert forecast["forecast_cents"] == 8000
+    assert forecast["variance_cents"] == 2000
+    assert forecast["forecast_bp"] == 8000
