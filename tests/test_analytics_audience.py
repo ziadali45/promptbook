@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_performance, make_person, make_production, seed_row
+from conftest import make_performance, make_person, make_production, raises_code, seed_row
 from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
     lost_property_ageing,
     mailing_list_health,
     membership_by_tier,
+    membership_renewal_forecast,
     patron_consent_mix,
     survey_by_production,
     usher_coverage,
@@ -154,3 +155,13 @@ def test_lost_property_ageing(db: sqlite3.Connection) -> None:
     ageing = lost_property_ageing(db, as_of="2027-03-01")
     assert ageing[0]["over_90_days"] == 1
     assert ageing[0]["stale_bp"] == 10000
+
+
+def test_membership_renewal_forecast(db: sqlite3.Connection) -> None:
+    _member(db, "PAT-R1", "friend", "2027-04-15", 3000)
+    _member(db, "PAT-R2", "friend", "2027-12-31", 3000)
+    forecast = membership_renewal_forecast(db, as_of="2027-03-01", horizon_days=90)
+    assert forecast[0]["expiring"] == 1
+    assert forecast[0]["fees_at_risk_cents"] == 3000
+    with raises_code("horizon_invalid"):
+        membership_renewal_forecast(db, as_of="2027-03-01", horizon_days=0)
