@@ -7,14 +7,17 @@ from promptbook import (
     analytics_finance,
     analytics_inventory,
     analytics_marketing,
+    analytics_operations,
     analytics_people,
     analytics_production,
     analytics_sales,
     analytics_technical,
     analytics_touring,
 )
+from promptbook.cli_core import list_result
+from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import as_of_report_leaf, plain_report_leaf, window_report_leaf
-from promptbook.cli_specs import Leaf
+from promptbook.cli_specs import ID, Leaf, args_with
 
 ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     window_report_leaf(
@@ -100,5 +103,37 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         "open risk exposure by production",
         analytics_production.risk_exposure_by_production,
         ("production_id", "title", "open_risks", "exposure", "worst_score", "unowned"),
+    ),
+    (
+        "attendance",
+        "rehearsal attendance by person",
+        lambda a, c: list_result(
+            analytics_people.attendance_by_person(
+                _conn(c), since=a.since, until=a.until, limit=a.limit or 50
+            ),
+            ("person_id", "name", "calls", "attended", "absent", "attendance_bp"),
+        ),
+        args_with(
+            (("since", "text", None), ("until", "text", None), ("limit", "int", None)),
+            required=("since", "until"),
+        ),
+    ),
+    (
+        "sellout",
+        "projected sellout for a performance",
+        lambda a, c: analytics_sales.sellout_forecast(_conn(c), a.id, as_of=a.as_of),
+        args_with((("as_of", "text", None),), ID, required=("id", "as_of")),
+    ),
+    (
+        "budget-forecast",
+        "projected final budget for a production",
+        lambda a, c: analytics_production.budget_forecast(_conn(c), a.id, as_of=a.as_of),
+        args_with((("as_of", "text", None),), ID, required=("id", "as_of")),
+    ),
+    window_report_leaf(
+        "audit",
+        "audit activity by actor and entity",
+        analytics_operations.audit_by_actor,
+        ("actor", "entity", "events", "records_touched", "event_share_bp"),
     ),
 )
