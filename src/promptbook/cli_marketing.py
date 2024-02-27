@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import marketing
+from promptbook import marketing, press
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
@@ -83,12 +83,12 @@ _PRESS: tuple[ArgSpec, ...] = (
 PRESS_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="press invitation",
     specs=_PRESS,
-    creator=marketing.invite_press,
-    lister=marketing.list_press_invitations,
-    getter=marketing.get_press_invitation,
-    updater=marketing.update_press_invitation,
-    statuses=marketing.PRESS_STATUSES,
-    setter=marketing.set_press_invitation_status,
+    creator=press.invite_press,
+    lister=press.list_press_invitations,
+    getter=press.get_press_invitation,
+    updater=press.update_press_invitation,
+    statuses=press.PRESS_STATUSES,
+    setter=press.set_press_invitation_status,
     list_fields=("id", "outlet", "reviewer", "seats", "status"),
     add_required=("outlet",),
     add_name="invite",
@@ -97,7 +97,7 @@ PRESS_LEAVES: tuple[Leaf, ...] = child_leaves(
             "quotes",
             "press quotes for a production",
             lambda a, c: list_result(
-                marketing.press_quotes(_conn(c), a.id),
+                press.press_quotes(_conn(c), a.id),
                 ("outlet", "reviewer", "quote"),
             ),
             args_with((("id", "int", None),), required=("id",)),
@@ -108,7 +108,7 @@ PRESS_LEAVES: tuple[Leaf, ...] = child_leaves(
 
 _ASSET: tuple[ArgSpec, ...] = (
     CODE,
-    ("kind", "choice", marketing.ASSET_KINDS),
+    ("kind", "choice", press.ASSET_KINDS),
     ("title", "text", None),
     ("approved_by", "text", None),
     NOTES,
@@ -117,12 +117,12 @@ _ASSET: tuple[ArgSpec, ...] = (
 ASSET_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     entity="asset",
     specs=_ASSET,
-    creator=marketing.create_asset,
-    lister=marketing.list_assets,
-    getter=marketing.get_asset,
-    updater=marketing.update_asset,
-    setter=marketing.set_asset_status,
-    statuses=marketing.ASSET_STATUSES,
+    creator=press.create_asset,
+    lister=press.list_assets,
+    getter=press.get_asset,
+    updater=press.update_asset,
+    setter=press.set_asset_status,
+    statuses=press.ASSET_STATUSES,
     list_fields=("id", "code", "kind", "title", "status"),
     add_specs=(("production_id", "int", None),),
     add_required=("code", "kind", "title"),
