@@ -13,6 +13,7 @@ from promptbook.analytics_finance import (
     journal_activity,
     payables_by_supplier,
     payment_mix,
+    period_comparison,
     receivables_by_customer,
 )
 
@@ -161,3 +162,32 @@ def test_payment_mix(db: sqlite3.Connection) -> None:
     mix = payment_mix(db, since="2027-03-01", until="2027-03-31")
     assert mix[0]["received_cents"] == 5000
     assert mix[0]["net_cents"] == 3000
+
+
+def test_period_comparison(db: sqlite3.Connection) -> None:
+    donor = seed_row(db, "donors", name="Pat")
+    seed_row(
+        db,
+        "donations",
+        donor_id=donor,
+        donated_on="2027-03-05",
+        amount_cents=4000,
+        status="received",
+    )
+    seed_row(
+        db,
+        "donations",
+        donor_id=donor,
+        donated_on="2027-02-05",
+        amount_cents=1000,
+        status="received",
+    )
+    comparison = period_comparison(
+        db,
+        since="2027-03-01",
+        until="2027-03-31",
+        prior_since="2027-02-01",
+        prior_until="2027-02-28",
+    )
+    assert comparison["delta_cents"]["donations_cents"] == 3000
+    assert comparison["current"]["donations_cents"] == 4000
