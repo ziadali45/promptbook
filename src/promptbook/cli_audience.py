@@ -6,7 +6,7 @@ from promptbook import audience, mailing
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, register_family_leaves
-from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with, defaulted
 
 _PATRON: tuple[ArgSpec, ...] = (
     CODE,
@@ -69,7 +69,7 @@ MEMBERSHIP_LEAVES: tuple[Leaf, ...] = child_leaves(
             "expiring",
             "memberships expiring soon",
             lambda a, c: list_result(
-                audience.expiring_memberships(_conn(c), as_of=a.as_of, days=a.days or 30),
+                audience.expiring_memberships(_conn(c), as_of=a.as_of, days=defaulted(a.days, 30)),
                 ("membership_id", "patron_name", "tier", "ends_on", "days_left"),
             ),
             args_with(
