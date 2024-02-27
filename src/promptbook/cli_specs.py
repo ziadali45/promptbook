@@ -107,3 +107,12 @@ def active_choice_args(field: str, choices: tuple[str, ...]) -> Configure:
         parser.add_argument("--" + field.replace("_", "-"), choices=choices)
 
     return configure
+
+
+def defaulted(value: int | None, fallback: int) -> int:
+    """Fallback only when the flag was omitted.
+
+    ``value or fallback`` would silently replace an explicit
+    zero, hiding invalid input the domain should refuse.
+    """
+    return fallback if value is None else value

@@ -17,7 +17,7 @@ from promptbook import (
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import as_of_report_leaf, plain_report_leaf, window_report_leaf
-from promptbook.cli_specs import ID, Leaf, args_with
+from promptbook.cli_specs import ID, Leaf, args_with, defaulted
 
 ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     window_report_leaf(
@@ -109,7 +109,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         "rehearsal attendance by person",
         lambda a, c: list_result(
             analytics_people.attendance_by_person(
-                _conn(c), since=a.since, until=a.until, limit=a.limit or 50
+                _conn(c), since=a.since, until=a.until, limit=defaulted(a.limit, 50)
             ),
             ("person_id", "name", "calls", "attended", "absent", "attendance_bp"),
         ),

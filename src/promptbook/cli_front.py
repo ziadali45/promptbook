@@ -12,7 +12,7 @@ from promptbook.cli_register import (
     register_family_leaves,
     stateful_leaves,
 )
-from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with, defaulted
 
 _SHIFT: tuple[ArgSpec, ...] = (
     ("role", "choice", front_house.USHER_ROLES),
@@ -93,7 +93,9 @@ LOST_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             "stale",
             "held items past a threshold",
             lambda a, c: list_result(
-                front_house.stale_lost_property(_conn(c), as_of=a.as_of, days=a.days or 90),
+                front_house.stale_lost_property(
+                    _conn(c), as_of=a.as_of, days=defaulted(a.days, 90)
+                ),
                 ("item_id", "found_on", "description", "days_held"),
             ),
             args_with(
