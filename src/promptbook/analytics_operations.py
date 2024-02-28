@@ -73,3 +73,36 @@ def stale_draft_counts(conn: Conn, *, as_of: str, stale_days: int = 30) -> list[
         )
         report.append({"family": table, **rows[0]})
     return report
+
+
+def company_dashboard(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """One-screen company snapshot: shows, sales, cash, and risks."""
+    day = as_of_date(as_of)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT
+          (SELECT COUNT(*) FROM productions
+           WHERE active = 1 AND status != 'closed') AS open_productions,
+          (SELECT COUNT(*) FROM performances
+           WHERE performance_on >= ? AND status != 'cancelled')
+              AS upcoming_performances,
+          (SELECT COALESCE(SUM(total_cents), 0) FROM ticket_sales
+           WHERE status = 'confirmed') AS ticket_revenue_cents,
+          (SELECT COALESCE(SUM(amount_cents - paid_cents), 0) FROM invoices
+           WHERE status IN ('sent', 'part_paid')) AS receivables_cents,
+          (SELECT COALESCE(SUM(amount_cents - paid_cents), 0) FROM bills
+           WHERE status IN ('approved', 'part_paid')) AS payables_cents,
+          (SELECT COUNT(*) FROM risks WHERE status = 'open') AS open_risks,
+          (SELECT COUNT(*) FROM action_items
+           WHERE status IN ('open', 'in_progress', 'blocked')
+             AND due_on IS NOT NULL AND due_on < ?) AS overdue_actions
+        """,
+        (day, day),
+    )
+    dashboard = dict(rows[0])
+    dashboard["as_of"] = day
+    dashboard["net_receivables_cents"] = int(dashboard["receivables_cents"]) - int(
+        dashboard["payables_cents"]
+    )
+    return dashboard
