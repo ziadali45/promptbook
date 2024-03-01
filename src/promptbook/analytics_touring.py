@@ -115,3 +115,27 @@ def freight_exposure(conn: Conn) -> list[dict[str, Any]]:
         weight = int(row["weight_kg"]) or 1
         row["cost_per_kg_cents"] = int(row["cost_cents"]) // weight
     return freight
+
+
+def tour_gap_days(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Idle days between consecutive stops on each tour."""
+    gaps = query_dicts(
+        conn,
+        """
+        SELECT t.code AS tour_code, s.city, s.arrives_on,
+               CAST(julianday(s.arrives_on) - julianday(prev.departs_on)
+                    AS INTEGER) AS gap_days
+        FROM tour_stops s
+        JOIN tours t ON t.id = s.tour_id
+        JOIN tour_stops prev ON prev.id = (
+            SELECT id FROM tour_stops
+            WHERE tour_id = s.tour_id AND departs_on < s.arrives_on
+            ORDER BY departs_on DESC, id DESC LIMIT 1
+        )
+        ORDER BY gap_days DESC, t.code, s.arrives_on LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    for gap in gaps:
+        gap["long_gap"] = int(gap["gap_days"]) >= 7
+    return gaps
