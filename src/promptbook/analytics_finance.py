@@ -222,3 +222,26 @@ def period_comparison(
         "delta_cents": {key: now[key] - before[key] for key in now},
         "delta_bp": {key: share_bp(now[key] - before[key], before[key]) for key in now},
     }
+
+
+def donor_retention(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
+    """Donors active in a window who had also given before it."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT COUNT(DISTINCT donor_id) AS donors,
+               COUNT(DISTINCT CASE WHEN donor_id IN (
+                   SELECT donor_id FROM donations
+                   WHERE status = 'received' AND donated_on < ?
+               ) THEN donor_id END) AS returning_donors,
+               COALESCE(SUM(amount_cents), 0) AS received_cents
+        FROM donations
+        WHERE status = 'received' AND donated_on BETWEEN ? AND ?
+        """,
+        (start, start, end),
+    )
+    result = dict(rows[0])
+    result["retention_bp"] = share_bp(int(result["returning_donors"]), int(result["donors"]))
+    result["new_donors"] = int(result["donors"]) - int(result["returning_donors"])
+    return result
