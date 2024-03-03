@@ -115,3 +115,21 @@ def prop_shortage_by_production(conn: Conn) -> list[dict[str, Any]]:
     for show in shortage:
         show["shortage_bp"] = share_bp(int(show["over_reserved"]), int(show["reserved"]))
     return shortage
+
+
+def prop_condition_value(conn: Conn) -> list[dict[str, Any]]:
+    """Replacement value at risk per prop condition."""
+    values = query_dicts(
+        conn,
+        """
+        SELECT condition, COUNT(*) AS prop_kinds, SUM(quantity) AS items,
+               COALESCE(SUM(quantity * replacement_cost_cents), 0)
+                   AS replacement_cents
+        FROM props WHERE active = 1
+        GROUP BY condition ORDER BY replacement_cents DESC, condition
+        """,
+    )
+    total = sum(int(row["replacement_cents"]) for row in values)
+    for row in values:
+        row["value_share_bp"] = share_bp(int(row["replacement_cents"]), total)
+    return values
