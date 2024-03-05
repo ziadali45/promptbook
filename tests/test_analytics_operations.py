@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import raises_code, seed_row
+from conftest import make_production, raises_code, seed_row
 from promptbook.analytics_operations import (
     actor_role_coverage,
     audit_by_actor,
+    company_dashboard,
     stale_draft_counts,
 )
 
@@ -54,3 +55,11 @@ def test_stale_draft_counts(db: sqlite3.Connection) -> None:
     assert invoices["stale"] == 1
     with raises_code("stale_days_invalid"):
         stale_draft_counts(db, as_of="2027-03-01", stale_days=0)
+
+
+def test_company_dashboard(db: sqlite3.Connection) -> None:
+    make_production(db)
+    dashboard = company_dashboard(db, as_of="2027-03-01")
+    assert dashboard["open_productions"] == 1
+    assert dashboard["net_receivables_cents"] == 0
+    assert dashboard["as_of"] == "2027-03-01"
