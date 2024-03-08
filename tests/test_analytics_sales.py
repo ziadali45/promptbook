@@ -11,6 +11,7 @@ from promptbook.analytics_sales import (
     performance_fill_ranking,
     price_band_sales,
     refund_rate_by_production,
+    repeat_buyer_rate,
     sales_by_channel,
     sellout_forecast,
     ticket_type_mix,
@@ -119,3 +120,24 @@ def test_sellout_forecast(db: sqlite3.Connection) -> None:
     assert forecast["projected_sellout_on"] is not None
     with raises_code("performance_not_found"):
         sellout_forecast(db, 9999, as_of="2027-02-25")
+
+
+def test_repeat_buyer_rate(db: sqlite3.Connection) -> None:
+    _production, perf = make_performance(db, capacity=20)
+    kind = seed_row(db, "ticket_types", performance_id=perf, code="STD", name="Standard")
+    for email in ("ada@example.org", "ada@example.org", "bob@example.org"):
+        seed_row(
+            db,
+            "ticket_sales",
+            performance_id=perf,
+            ticket_type_id=kind,
+            quantity=1,
+            unit_price_cents=1000,
+            total_cents=1000,
+            buyer_email=email,
+            status="confirmed",
+            sold_on="2027-02-20",
+        )
+    result = repeat_buyer_rate(db, since="2027-02-01", until="2027-02-28")
+    assert result["buyers"] == 2
+    assert result["repeat_bp"] == 5000
