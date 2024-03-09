@@ -9,6 +9,7 @@ from promptbook.analytics_people import (
     assignment_load,
     attendance_by_person,
     availability_pressure,
+    contract_expiry_horizon,
     contract_fees_by_person,
     emergency_contact_coverage,
     rehearsal_load,
@@ -154,3 +155,20 @@ def test_assignment_load(db: sqlite3.Connection) -> None:
     assert load[0]["assignments"] == 1
     assert load[0]["fees_cents"] == 9000
     assert load[0]["load_bp"] == 10000
+
+
+def test_contract_expiry_horizon(db: sqlite3.Connection) -> None:
+    person = make_person(db)
+    seed_row(
+        db,
+        "contracts",
+        person_id=person.id,
+        kind="session",
+        fee_cents=4000,
+        status="active",
+        starts_on="2027-02-01",
+        ends_on="2027-03-20",
+    )
+    horizon = contract_expiry_horizon(db, as_of="2027-03-01", horizon_days=60)
+    assert horizon[0]["contracts"] == 1
+    assert horizon[0]["fee_share_bp"] == 10000
