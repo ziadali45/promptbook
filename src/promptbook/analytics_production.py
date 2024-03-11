@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window
+from promptbook.analytics_common import as_of_date, share_bp, window, with_share
 from promptbook.errors import not_found
 from promptbook.store import Conn, query_dicts
 
@@ -25,9 +25,7 @@ def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY blocked_items DESC, p.title
         """,
     )
-    for row in rows:
-        row["ready_bp"] = share_bp(int(row["done_items"]), int(row["items"]))
-    return rows
+    return with_share(rows, "ready_bp", "done_items", "items")
 
 
 def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
@@ -47,9 +45,7 @@ def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
-    for row in rows:
-        row["reached_bp"] = share_bp(int(row["reached"]), int(row["milestones"]))
-    return rows
+    return with_share(rows, "reached_bp", "reached", "milestones")
 
 
 def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:

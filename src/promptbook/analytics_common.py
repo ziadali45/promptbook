@@ -8,6 +8,8 @@ Percentages are reported in basis points (10000 = 100%).
 
 from __future__ import annotations
 
+from typing import Any
+
 from promptbook.errors import validation
 from promptbook.timeutil import parse_date, parse_window
 
@@ -42,3 +44,12 @@ def share_bp(part: int, whole: int) -> int:
     if whole <= 0:
         return 0
     return (part * 10000) // whole
+
+
+def with_share(
+    records: list[dict[str, Any]], field: str, part: str, whole: str
+) -> list[dict[str, Any]]:
+    """Attach a basis-point share of one column over another."""
+    for record in records:
+        record[field] = share_bp(int(record[part] or 0), int(record[whole] or 0))
+    return records
