@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp, window
+from promptbook.analytics_common import as_of_date, require_limit, share_bp, window, with_share
 from promptbook.errors import validation
 from promptbook.store import Conn, query_dicts
 
@@ -223,3 +223,26 @@ def contract_expiry_horizon(
     for row in horizon:
         row["fee_share_bp"] = share_bp(int(row["fees_cents"]), total)
     return horizon
+
+
+def cover_depth_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Understudy cover: roles with a cover against roles without."""
+    depth = query_dicts(
+        conn,
+        """
+        SELECT p.title,
+               COUNT(DISTINCT r.id) AS roles,
+               COUNT(DISTINCT CASE WHEN c.is_cover = 1
+                                   AND c.status = 'accepted'
+                              THEN r.id END) AS covered_roles,
+               COALESCE(SUM(CASE WHEN c.is_cover = 1
+                                 AND c.status = 'accepted'
+                            THEN 1 ELSE 0 END), 0) AS covers
+        FROM productions p
+        JOIN roles r ON r.production_id = p.id AND r.active = 1
+        LEFT JOIN castings c ON c.role_id = r.id
+        WHERE p.active = 1
+        GROUP BY p.id, p.title ORDER BY p.title
+        """,
+    )
+    return with_share(depth, "cover_bp", "covered_roles", "roles")
