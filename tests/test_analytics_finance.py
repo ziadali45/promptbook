@@ -9,6 +9,7 @@ from promptbook.analytics_finance import (
     account_activity,
     bank_reconciliation_health,
     donations_by_campaign,
+    donor_retention,
     grant_pipeline,
     journal_activity,
     payables_by_supplier,
@@ -191,3 +192,23 @@ def test_period_comparison(db: sqlite3.Connection) -> None:
     )
     assert comparison["delta_cents"]["donations_cents"] == 3000
     assert comparison["current"]["donations_cents"] == 4000
+
+
+def test_donor_retention(db: sqlite3.Connection) -> None:
+    ada = seed_row(db, "donors", name="Ada")
+    bob = seed_row(db, "donors", name="Bob")
+    seed_row(
+        db, "donations", donor_id=ada, donated_on="2027-01-05", amount_cents=1000, status="received"
+    )
+    for donor in (ada, bob):
+        seed_row(
+            db,
+            "donations",
+            donor_id=donor,
+            donated_on="2027-03-05",
+            amount_cents=2000,
+            status="received",
+        )
+    result = donor_retention(db, since="2027-03-01", until="2027-03-31")
+    assert result["retention_bp"] == 5000
+    assert result["new_donors"] == 1
