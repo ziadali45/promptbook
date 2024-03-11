@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window
+from promptbook.analytics_common import as_of_date, share_bp, window, with_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -23,9 +23,7 @@ def cue_readiness(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY p.title, c.kind
         """,
     )
-    for row in rows:
-        row["ready_bp"] = share_bp(int(row["ready_cues"]), int(row["cues"]))
-    return rows
+    return with_share(rows, "ready_bp", "ready_cues", "cues")
 
 
 def equipment_by_condition(conn: Conn) -> list[dict[str, Any]]:

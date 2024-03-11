@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window
+from promptbook.analytics_common import as_of_date, share_bp, window, with_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -26,9 +26,7 @@ def receivables_by_customer(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
-    for row in rows:
-        row["overdue_bp"] = share_bp(int(row["overdue_cents"]), int(row["outstanding_cents"]))
-    return rows
+    return with_share(rows, "overdue_bp", "overdue_cents", "outstanding_cents")
 
 
 def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
@@ -48,9 +46,7 @@ def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
-    for row in rows:
-        row["overdue_bp"] = share_bp(int(row["overdue_cents"]), int(row["outstanding_cents"]))
-    return rows
+    return with_share(rows, "overdue_bp", "overdue_cents", "outstanding_cents")
 
 
 def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:

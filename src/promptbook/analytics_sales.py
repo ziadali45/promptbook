@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp, window
+from promptbook.analytics_common import as_of_date, require_limit, share_bp, window, with_share
 from promptbook.errors import not_found
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
@@ -35,9 +35,7 @@ def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[s
         """,
         (start, end),
     )
-    for row in rows:
-        row["fill_bp"] = share_bp(int(row["seats_sold"]), int(row["seats_offered"]))
-    return rows
+    return with_share(rows, "fill_bp", "seats_sold", "seats_offered")
 
 
 def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
