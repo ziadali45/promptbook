@@ -217,3 +217,24 @@ def budget_forecast(conn: Conn, production_id: int, *, as_of: str) -> dict[str, 
         "variance_cents": planned - forecast,
         "forecast_bp": share_bp(forecast, planned),
     }
+
+
+def rights_royalty_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Live rights licences: royalty rate and advance still at risk."""
+    licences = query_dicts(
+        conn,
+        """
+        SELECT p.title, r.rights_holder, r.territory, r.royalty_bp,
+               r.advance_cents, r.ends_on,
+               CAST(julianday(r.ends_on) - julianday(?) AS INTEGER)
+                   AS days_remaining
+        FROM rights_licences r
+        JOIN productions p ON p.id = r.production_id
+        WHERE r.status IN ('signed', 'active') AND r.ends_on >= ?
+        ORDER BY r.ends_on, p.title
+        """,
+        (as_of_date(as_of), as_of_date(as_of)),
+    )
+    for licence in licences:
+        licence["expiring_soon"] = int(licence["days_remaining"]) <= 90
+    return licences
