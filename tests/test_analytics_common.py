@@ -9,6 +9,7 @@ from promptbook.analytics_common import (
     require_threshold_bp,
     share_bp,
     window,
+    with_share,
 )
 
 
@@ -42,3 +43,13 @@ def test_window_and_as_of_and_share() -> None:
     assert share_bp(1, 4) == 2500
     assert share_bp(5, 0) == 0
     assert share_bp(0, 9) == 0
+
+
+def test_with_share_attaches_bp_and_tolerates_none() -> None:
+    records: list[dict[str, object]] = [
+        {"sold": 3, "offered": 4},
+        {"sold": None, "offered": None},
+    ]
+    enriched = with_share(records, "fill_bp", "sold", "offered")  # type: ignore[arg-type]
+    assert enriched[0]["fill_bp"] == 7500
+    assert enriched[1]["fill_bp"] == 0
