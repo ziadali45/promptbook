@@ -9,6 +9,7 @@ from promptbook.analytics_inventory import (
     costume_cleaning_pipeline,
     costume_value_by_period,
     fitting_pipeline,
+    prop_condition_value,
     prop_shortage_by_production,
     prop_utilisation,
 )
@@ -108,3 +109,18 @@ def test_prop_shortage(db: sqlite3.Connection) -> None:
     shortage = prop_shortage_by_production(db)
     assert shortage[0]["over_reserved"] == 3
     assert shortage[0]["shortage_bp"] == 6000
+
+
+def test_prop_condition_value(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "props",
+        code="PROP-VASE",
+        name="Vase",
+        quantity=2,
+        condition="damaged",
+        replacement_cost_cents=1500,
+    )
+    values = prop_condition_value(db)
+    assert values[0]["replacement_cents"] == 3000
+    assert values[0]["value_share_bp"] == 10000
