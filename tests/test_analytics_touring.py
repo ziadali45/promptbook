@@ -9,6 +9,7 @@ from promptbook.analytics_touring import (
     freight_exposure,
     lodging_by_stop,
     per_diem_exposure,
+    tour_gap_days,
     tour_stop_economics,
     travel_cost_by_mode,
 )
@@ -117,3 +118,27 @@ def test_freight_exposure(db: sqlite3.Connection) -> None:
     freight = freight_exposure(db)
     assert freight[0]["cost_per_kg_cents"] == 50
     assert freight[0]["shipments"] == 1
+
+
+def test_tour_gap_days(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    tour = seed_row(db, "tours", production_id=production.id, code="TOUR-6", name="East")
+    seed_row(
+        db,
+        "tour_stops",
+        tour_id=tour,
+        city="York",
+        arrives_on="2027-04-01",
+        departs_on="2027-04-03",
+    )
+    seed_row(
+        db,
+        "tour_stops",
+        tour_id=tour,
+        city="Hull",
+        arrives_on="2027-04-12",
+        departs_on="2027-04-14",
+    )
+    gaps = tour_gap_days(db)
+    assert gaps[0]["gap_days"] == 9
+    assert gaps[0]["long_gap"] is True
