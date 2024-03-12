@@ -214,3 +214,26 @@ def membership_renewal_forecast(
     for row in forecast:
         row["risk_share_bp"] = share_bp(int(row["fees_at_risk_cents"]), total)
     return forecast
+
+
+def group_deposit_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Held group seats and deposits for upcoming performances."""
+    holds = query_dicts(
+        conn,
+        """
+        SELECT g.status, COUNT(*) AS bookings,
+               COALESCE(SUM(g.seats), 0) AS seats,
+               COALESCE(SUM(g.deposit_cents), 0) AS deposits_cents,
+               MIN(p.performance_on) AS next_performance
+        FROM group_bookings g
+        JOIN performances p ON p.id = g.performance_id
+        WHERE g.status IN ('held', 'confirmed')
+          AND p.performance_on >= ?
+        GROUP BY g.status ORDER BY g.status
+        """,
+        (as_of_date(as_of),),
+    )
+    total_seats = sum(int(hold["seats"]) for hold in holds)
+    for hold in holds:
+        hold["seat_share_bp"] = share_bp(int(hold["seats"]), total_seats)
+    return holds
