@@ -13,6 +13,7 @@ from promptbook.analytics_production import (
     decision_activity,
     milestone_health,
     readiness_by_production,
+    rights_royalty_exposure,
     risk_exposure_by_production,
     scene_progress,
 )
@@ -185,3 +186,23 @@ def test_budget_forecast(db: sqlite3.Connection) -> None:
     assert forecast["forecast_cents"] == 8000
     assert forecast["variance_cents"] == 2000
     assert forecast["forecast_bp"] == 8000
+
+
+def test_rights_royalty_exposure_flags_soon(db: sqlite3.Connection) -> None:
+    hamlet = make_production(db, code="PROD-RIGHTS", title="Rights Show")
+    seed_row(
+        db,
+        "rights_licences",
+        production_id=hamlet.id,
+        rights_holder="Estate",
+        territory="UK",
+        starts_on="2027-01-01",
+        ends_on="2027-04-15",
+        royalty_bp=800,
+        advance_cents=50000,
+        status="active",
+    )
+    licences = rights_royalty_exposure(db, as_of="2027-03-01")
+    assert licences[0]["days_remaining"] == 45
+    assert licences[0]["expiring_soon"] is True
+    assert licences[0]["royalty_bp"] == 800
