@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import require_limit, share_bp, window
+from promptbook.analytics_common import require_limit, share_bp, window, with_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -114,3 +114,19 @@ def campaign_spend_pace(conn: Conn, *, since: str, until: str) -> list[dict[str,
         running += int(week["spent_cents"])
         week["cumulative_spent_cents"] = running
     return pace
+
+
+def asset_pipeline_by_kind(conn: Conn) -> list[dict[str, Any]]:
+    """Marketing assets by kind, approved share of everything made."""
+    pipeline = query_dicts(
+        conn,
+        """
+        SELECT kind, COUNT(*) AS assets,
+               SUM(status IN ('approved', 'published')) AS approved,
+               SUM(status = 'in_review') AS in_review,
+               SUM(status = 'draft') AS drafts
+        FROM assets
+        GROUP BY kind ORDER BY assets DESC, kind
+        """,
+    )
+    return with_share(pipeline, "approved_bp", "approved", "assets")
