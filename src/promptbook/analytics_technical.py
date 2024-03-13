@@ -174,3 +174,22 @@ def risk_assessment_exposure(conn: Conn) -> list[dict[str, Any]]:
     for row in exposure:
         row["exposure_bp"] = share_bp(int(row["exposure"]), widest)
     return exposure
+
+
+def safety_check_pass_rate(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Safety outcomes per equipment category inside a window."""
+    outcomes = query_dicts(
+        conn,
+        """
+        SELECT e.category, COUNT(*) AS checks,
+               SUM(s.result = 'pass') AS passes,
+               SUM(s.result = 'fail') AS fails,
+               SUM(s.result = 'advisory') AS advisories
+        FROM safety_checks s
+        JOIN equipment e ON e.id = s.equipment_id
+        WHERE s.checked_on BETWEEN ? AND ?
+        GROUP BY e.category ORDER BY fails DESC, e.category
+        """,
+        window(since, until),
+    )
+    return with_share(outcomes, "pass_bp", "passes", "checks")
