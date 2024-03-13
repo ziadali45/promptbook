@@ -11,6 +11,7 @@ from promptbook.analytics_people import (
     availability_pressure,
     contract_expiry_horizon,
     contract_fees_by_person,
+    cover_depth_by_production,
     emergency_contact_coverage,
     rehearsal_load,
     skills_coverage,
@@ -172,3 +173,39 @@ def test_contract_expiry_horizon(db: sqlite3.Connection) -> None:
     horizon = contract_expiry_horizon(db, as_of="2027-03-01", horizon_days=60)
     assert horizon[0]["contracts"] == 1
     assert horizon[0]["fee_share_bp"] == 10000
+
+
+def test_cover_depth_counts_only_accepted_covers(db: sqlite3.Connection) -> None:
+    show = make_production(db, code="PROD-COVER", title="Cover Show")
+    lead = seed_row(
+        db,
+        "roles",
+        production_id=show.id,
+        code="ROLE-LEAD",
+        name="Lead",
+        kind="principal",
+        billing_order=1,
+    )
+    seed_row(
+        db,
+        "roles",
+        production_id=show.id,
+        code="ROLE-SIDE",
+        name="Side",
+        kind="supporting",
+        billing_order=2,
+    )
+    understudy = make_person(db, code="PER-UNDER", name="Uma Under")
+    seed_row(
+        db,
+        "castings",
+        role_id=lead,
+        person_id=understudy.id,
+        status="accepted",
+        is_cover=1,
+        fee_cents=9000,
+    )
+    depth = cover_depth_by_production(db)
+    assert depth[0]["roles"] == 2
+    assert depth[0]["covered_roles"] == 1
+    assert depth[0]["cover_bp"] == 5000
