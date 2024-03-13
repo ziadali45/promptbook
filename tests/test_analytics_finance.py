@@ -11,6 +11,7 @@ from promptbook.analytics_finance import (
     donations_by_campaign,
     donor_retention,
     grant_pipeline,
+    grant_restriction_mix,
     journal_activity,
     payables_by_supplier,
     payment_mix,
@@ -212,3 +213,31 @@ def test_donor_retention(db: sqlite3.Connection) -> None:
     result = donor_retention(db, since="2027-03-01", until="2027-03-31")
     assert result["retention_bp"] == 5000
     assert result["new_donors"] == 1
+
+
+def test_grant_restriction_mix(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "grants",
+        code="GRANT-R",
+        funder="Arts Council",
+        amount_cents=100000,
+        received_cents=25000,
+        restricted=1,
+        status="receiving",
+    )
+    seed_row(
+        db,
+        "grants",
+        code="GRANT-U",
+        funder="City",
+        amount_cents=40000,
+        received_cents=40000,
+        restricted=0,
+        status="awarded",
+    )
+    mix = grant_restriction_mix(db)
+    assert mix[0]["restricted"] == 1
+    assert mix[0]["pending_cents"] == 75000
+    assert mix[0]["received_bp"] == 2500
+    assert mix[1]["received_bp"] == 10000
