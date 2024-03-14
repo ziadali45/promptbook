@@ -8,6 +8,7 @@ from conftest import make_performance, make_person, make_production, raises_code
 from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
+    group_deposit_exposure,
     lost_property_ageing,
     mailing_list_health,
     membership_by_tier,
@@ -165,3 +166,29 @@ def test_membership_renewal_forecast(db: sqlite3.Connection) -> None:
     assert forecast[0]["fees_at_risk_cents"] == 3000
     with raises_code("horizon_invalid"):
         membership_renewal_forecast(db, as_of="2027-03-01", horizon_days=0)
+
+
+def test_group_deposit_exposure(db: sqlite3.Connection) -> None:
+    _show, perf = make_performance(db, capacity=80)
+    seed_row(
+        db,
+        "group_bookings",
+        performance_id=perf,
+        organiser="School",
+        seats=30,
+        deposit_cents=15000,
+        status="held",
+    )
+    seed_row(
+        db,
+        "group_bookings",
+        performance_id=perf,
+        organiser="Club",
+        seats=10,
+        deposit_cents=5000,
+        status="confirmed",
+    )
+    holds = group_deposit_exposure(db, as_of="2027-02-01")
+    by_status = {hold["status"]: hold for hold in holds}
+    assert by_status["held"]["seat_share_bp"] == 7500
+    assert by_status["confirmed"]["deposits_cents"] == 5000
