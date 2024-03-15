@@ -12,6 +12,7 @@ from promptbook.analytics_technical import (
     house_counts_by_production,
     incident_rate,
     risk_assessment_exposure,
+    safety_check_pass_rate,
     safety_due_by_category,
     set_piece_progress,
 )
@@ -133,3 +134,20 @@ def test_risk_assessment_exposure(db: sqlite3.Connection) -> None:
     assert exposure[0]["scope"] == "company-wide"
     assert exposure[0]["exposure"] == 12
     assert exposure[0]["without_controls"] == 1
+
+
+def test_safety_check_pass_rate(db: sqlite3.Connection) -> None:
+    rig = seed_row(db, "equipment", code="EQ-RIG", name="Rig", category="rigging", condition="good")
+    for result in ("pass", "pass", "pass", "fail"):
+        seed_row(
+            db,
+            "safety_checks",
+            equipment_id=rig,
+            checked_on="2027-02-10",
+            result=result,
+            next_due_on="2027-08-10",
+        )
+    outcomes = safety_check_pass_rate(db, since="2027-02-01", until="2027-02-28")
+    assert outcomes[0]["checks"] == 4
+    assert outcomes[0]["fails"] == 1
+    assert outcomes[0]["pass_bp"] == 7500
