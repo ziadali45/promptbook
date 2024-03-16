@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_performance, seed_row
 from promptbook.analytics_marketing import (
     asset_approval,
+    asset_pipeline_by_kind,
     campaign_return,
     campaign_spend_pace,
     channel_efficiency,
@@ -124,3 +125,20 @@ def test_campaign_spend_pace(db: sqlite3.Connection) -> None:
     pace = campaign_spend_pace(db, since="2027-02-01", until="2027-02-28")
     assert pace[0]["cumulative_spent_cents"] == 1500
     assert pace[0]["attributed_cents"] == 3000
+
+
+def test_asset_pipeline_by_kind(db: sqlite3.Connection) -> None:
+    show_id, _perf = make_performance(db, capacity=40)
+    for code, status in (
+        ("AST-1", "approved"),
+        ("AST-2", "published"),
+        ("AST-3", "draft"),
+        ("AST-4", "in_review"),
+    ):
+        seed_row(
+            db, "assets", production_id=show_id, code=code, kind="poster", title=code, status=status
+        )
+    pipeline = asset_pipeline_by_kind(db)
+    assert pipeline[0]["assets"] == 4
+    assert pipeline[0]["approved_bp"] == 5000
+    assert pipeline[0]["drafts"] == 1
