@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp
+from promptbook.analytics_common import as_of_date, require_limit, share_bp
 from promptbook.store import Conn, query_dicts
 
 
@@ -133,3 +133,24 @@ def prop_condition_value(conn: Conn) -> list[dict[str, Any]]:
     for row in values:
         row["value_share_bp"] = share_bp(int(row["replacement_cents"]), total)
     return values
+
+
+def prop_location_value(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Where prop value physically sits, by storage location."""
+    locations = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(location, ''), 'unrecorded') AS location,
+               COUNT(*) AS prop_kinds, SUM(quantity) AS items,
+               COALESCE(SUM(quantity * replacement_cost_cents), 0)
+                   AS replacement_cents
+        FROM props WHERE active = 1
+        GROUP BY location ORDER BY replacement_cents DESC, location
+        LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    grand = sum(int(place["replacement_cents"]) for place in locations)
+    for place in locations:
+        place["value_share_bp"] = share_bp(int(place["replacement_cents"]), grand)
+    return locations
