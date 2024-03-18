@@ -139,3 +139,22 @@ def tour_gap_days(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
     for gap in gaps:
         gap["long_gap"] = int(gap["gap_days"]) >= 7
     return gaps
+
+
+def guarantee_coverage(conn: Conn) -> list[dict[str, Any]]:
+    """Tour stops where box office already covers the guarantee."""
+    coverage = query_dicts(
+        conn,
+        """
+        SELECT t.code AS tour_code, s.city, s.status,
+               s.guarantee_cents, s.box_office_cents, s.split_bp,
+               s.box_office_cents - s.guarantee_cents AS headroom_cents
+        FROM tour_stops s JOIN tours t ON t.id = s.tour_id
+        WHERE s.status IN ('confirmed', 'played')
+        ORDER BY headroom_cents, t.code, s.city
+        """,
+    )
+    for stop in coverage:
+        stop["covered"] = int(stop["headroom_cents"]) >= 0
+        stop["coverage_bp"] = share_bp(int(stop["box_office_cents"]), int(stop["guarantee_cents"]))
+    return coverage
