@@ -106,3 +106,23 @@ def company_dashboard(conn: Conn, *, as_of: str) -> dict[str, Any]:
         dashboard["payables_cents"]
     )
     return dashboard
+
+
+def audit_action_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """What kinds of change dominate the audit trail in a window."""
+    mix = query_dicts(
+        conn,
+        """
+        SELECT action, COUNT(*) AS events,
+               COUNT(DISTINCT actor) AS actors,
+               COUNT(DISTINCT entity || ':' || entity_id) AS records
+        FROM audit_log
+        WHERE substr(created_at, 1, 10) BETWEEN ? AND ?
+        GROUP BY action ORDER BY events DESC, action
+        """,
+        window(since, until),
+    )
+    total_events = sum(int(kind["events"]) for kind in mix)
+    for kind in mix:
+        kind["event_share_bp"] = share_bp(int(kind["events"]), total_events)
+    return mix
