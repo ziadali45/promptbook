@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_person, make_production, seed_row
 from promptbook.analytics_touring import (
     freight_exposure,
+    guarantee_coverage,
     lodging_by_stop,
     per_diem_exposure,
     tour_gap_days,
@@ -142,3 +143,23 @@ def test_tour_gap_days(db: sqlite3.Connection) -> None:
     gaps = tour_gap_days(db)
     assert gaps[0]["gap_days"] == 9
     assert gaps[0]["long_gap"] is True
+
+
+def test_guarantee_coverage_flags_shortfall(db: sqlite3.Connection) -> None:
+    touring = make_production(db, code="PROD-TOUR", title="Road Show")
+    tour = seed_row(db, "tours", production_id=touring.id, code="TOUR-G", name="Guarantees")
+    seed_row(
+        db,
+        "tour_stops",
+        tour_id=tour,
+        city="York",
+        arrives_on="2027-05-01",
+        departs_on="2027-05-02",
+        guarantee_cents=200000,
+        box_office_cents=150000,
+        status="played",
+    )
+    stops = guarantee_coverage(db)
+    assert stops[0]["covered"] is False
+    assert stops[0]["coverage_bp"] == 7500
+    assert stops[0]["headroom_cents"] == -50000
