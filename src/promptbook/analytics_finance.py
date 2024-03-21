@@ -259,3 +259,33 @@ def grant_restriction_mix(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(buckets, "received_bp", "received_cents", "awarded_cents")
+
+
+def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Open receivables bucketed by days past due."""
+    day = as_of_date(as_of)
+    buckets = query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'current'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN '1-30'
+                 WHEN julianday(?) - julianday(due_on) <= 60 THEN '31-60'
+                 WHEN julianday(?) - julianday(due_on) <= 90 THEN '61-90'
+                 ELSE 'over-90'
+               END AS bucket,
+               COUNT(*) AS invoices,
+               COALESCE(SUM(amount_cents - paid_cents), 0)
+                   AS outstanding_cents
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid')
+        GROUP BY bucket
+        """,
+        (day, day, day, day),
+    )
+    order = {"current": 0, "1-30": 1, "31-60": 2, "61-90": 3, "over-90": 4}
+    buckets.sort(key=lambda bucket: order[str(bucket["bucket"])])
+    total = sum(int(bucket["outstanding_cents"]) for bucket in buckets)
+    for bucket in buckets:
+        bucket["share_bp"] = share_bp(int(bucket["outstanding_cents"]), total)
+    return buckets
