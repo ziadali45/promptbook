@@ -16,6 +16,7 @@ from promptbook.analytics_sales import (
     sellout_forecast,
     ticket_type_mix,
     venue_fill,
+    weekday_demand,
 )
 
 
@@ -141,3 +142,13 @@ def test_repeat_buyer_rate(db: sqlite3.Connection) -> None:
     result = repeat_buyer_rate(db, since="2027-02-01", until="2027-02-28")
     assert result["buyers"] == 2
     assert result["repeat_bp"] == 5000
+
+
+def test_weekday_demand_names_saturday(db: sqlite3.Connection) -> None:
+    # make_performance plays 2027-03-01, a Monday.
+    _show, perf = make_performance(db, capacity=60)
+    _sale(db, perf, 12)
+    demand = weekday_demand(db, since="2027-03-01", until="2027-03-31")
+    assert demand[0]["weekday"] == "Monday"
+    assert demand[0]["seats_sold"] == 12
+    assert demand[0]["seats_per_show"] == 12
