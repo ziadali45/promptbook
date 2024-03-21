@@ -10,6 +10,7 @@ from promptbook.analytics_inventory import (
     costume_value_by_period,
     fitting_pipeline,
     prop_condition_value,
+    prop_location_value,
     prop_shortage_by_production,
     prop_utilisation,
 )
@@ -124,3 +125,27 @@ def test_prop_condition_value(db: sqlite3.Connection) -> None:
     values = prop_condition_value(db)
     assert values[0]["replacement_cents"] == 3000
     assert values[0]["value_share_bp"] == 10000
+
+
+def test_prop_location_value(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "props",
+        code="PROP-SOFA",
+        name="Sofa",
+        quantity=1,
+        location="Store A",
+        replacement_cost_cents=90000,
+    )
+    seed_row(
+        db,
+        "props",
+        code="PROP-LAMP",
+        name="Lamp",
+        quantity=3,
+        location="Store B",
+        replacement_cost_cents=10000,
+    )
+    places = prop_location_value(db)
+    assert places[0]["location"] == "Store A"
+    assert places[0]["value_share_bp"] == 7500
