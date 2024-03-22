@@ -12,6 +12,7 @@ from promptbook.analytics_finance import (
     donor_retention,
     grant_pipeline,
     grant_restriction_mix,
+    invoice_ageing_buckets,
     journal_activity,
     payables_by_supplier,
     payment_mix,
@@ -241,3 +242,31 @@ def test_grant_restriction_mix(db: sqlite3.Connection) -> None:
     assert mix[0]["pending_cents"] == 75000
     assert mix[0]["received_bp"] == 2500
     assert mix[1]["received_bp"] == 10000
+
+
+def test_invoice_ageing_buckets_ordered(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "invoices",
+        code="INV-NEW",
+        customer="City",
+        issued_on="2027-03-01",
+        due_on="2027-03-20",
+        amount_cents=10000,
+        paid_cents=0,
+        status="sent",
+    )
+    seed_row(
+        db,
+        "invoices",
+        code="INV-OLD",
+        customer="City",
+        issued_on="2026-11-01",
+        due_on="2026-11-20",
+        amount_cents=30000,
+        paid_cents=0,
+        status="sent",
+    )
+    buckets = invoice_ageing_buckets(db, as_of="2027-03-10")
+    assert [bucket["bucket"] for bucket in buckets] == ["current", "over-90"]
+    assert buckets[1]["share_bp"] == 7500
