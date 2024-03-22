@@ -13,6 +13,7 @@ from promptbook.analytics_production import (
     decision_activity,
     milestone_health,
     readiness_by_production,
+    rehearsal_focus_mix,
     rights_royalty_exposure,
     risk_exposure_by_production,
     scene_progress,
@@ -206,3 +207,17 @@ def test_rights_royalty_exposure_flags_soon(db: sqlite3.Connection) -> None:
     assert licences[0]["days_remaining"] == 45
     assert licences[0]["expiring_soon"] is True
     assert licences[0]["royalty_bp"] == 800
+
+
+def test_rehearsal_focus_mix(db: sqlite3.Connection) -> None:
+    drama = make_production(db, code="PROD-FOCUS", title="Focus Show")
+    for day, focus in (
+        ("2027-03-02", "blocking"),
+        ("2027-03-03", "blocking"),
+        ("2027-03-04", "blocking"),
+        ("2027-03-05", "music"),
+    ):
+        seed_row(db, "rehearsals", production_id=drama.id, rehearsal_on=day, focus=focus)
+    focuses = rehearsal_focus_mix(db, since="2027-03-01", until="2027-03-31")
+    assert focuses[0]["focus"] == "blocking"
+    assert focuses[0]["share_bp"] == 7500
