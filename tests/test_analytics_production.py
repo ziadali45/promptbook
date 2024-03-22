@@ -217,7 +217,15 @@ def test_rehearsal_focus_mix(db: sqlite3.Connection) -> None:
         ("2027-03-04", "blocking"),
         ("2027-03-05", "music"),
     ):
-        seed_row(db, "rehearsals", production_id=drama.id, rehearsal_on=day, focus=focus)
+        seed_row(
+            db,
+            "rehearsals",
+            production_id=drama.id,
+            rehearsal_on=day,
+            starts_at="10:00",
+            ends_at="13:00",
+            focus=focus,
+        )
     focuses = rehearsal_focus_mix(db, since="2027-03-01", until="2027-03-31")
     assert focuses[0]["focus"] == "blocking"
     assert focuses[0]["share_bp"] == 7500
