@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_production, raises_code, seed_row
 from promptbook.analytics_operations import (
     actor_role_coverage,
+    audit_action_mix,
     audit_by_actor,
     company_dashboard,
     stale_draft_counts,
@@ -63,3 +64,20 @@ def test_company_dashboard(db: sqlite3.Connection) -> None:
     assert dashboard["open_productions"] == 1
     assert dashboard["net_receivables_cents"] == 0
     assert dashboard["as_of"] == "2027-03-01"
+
+
+def test_audit_action_mix(db: sqlite3.Connection) -> None:
+    for action, entity_id in (("create", 1), ("create", 2), ("create", 3), ("update", 1)):
+        seed_row(
+            db,
+            "audit_log",
+            actor="sam",
+            action=action,
+            entity="production",
+            entity_id=entity_id,
+            created_at="2027-03-05T10:00:00",
+        )
+    mix = audit_action_mix(db, since="2027-03-01", until="2027-03-31")
+    assert mix[0]["action"] == "create"
+    assert mix[0]["event_share_bp"] == 7500
+    assert mix[0]["records"] == 3
