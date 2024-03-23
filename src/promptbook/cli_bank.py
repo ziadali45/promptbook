@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import bank
+from promptbook import bank, bank_lines
 from promptbook.cli_core import actor_call, record_handler
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import as_of_report_leaf, child_leaves, register_family_leaves
@@ -72,12 +72,12 @@ _LINE: tuple[ArgSpec, ...] = (
 BANK_LINE_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="bank line",
     specs=_LINE,
-    creator=bank.create_bank_line,
-    lister=bank.list_bank_lines,
-    getter=bank.get_bank_line,
-    updater=bank.update_bank_line,
-    statuses=bank.LINE_STATUSES,
-    setter=bank.set_bank_line_status,
+    creator=bank_lines.create_bank_line,
+    lister=bank_lines.list_bank_lines,
+    getter=bank_lines.get_bank_line,
+    updater=bank_lines.update_bank_line,
+    statuses=bank_lines.LINE_STATUSES,
+    setter=bank_lines.set_bank_line_status,
     list_fields=("id", "line_on", "description", "amount_cents", "status", "matched_kind"),
     add_specs=(("line_on", "text", None),),
     add_required=("line_on", "description", "amount_cents"),
@@ -87,7 +87,7 @@ BANK_LINE_LEAVES: tuple[Leaf, ...] = child_leaves(
             "match a bank line to a record",
             record_handler(
                 lambda a, c: actor_call(
-                    bank.match_bank_line,
+                    bank_lines.match_bank_line,
                     c,
                     a.id,
                     matched_kind=a.matched_kind,
@@ -95,7 +95,7 @@ BANK_LINE_LEAVES: tuple[Leaf, ...] = child_leaves(
                 )
             ),
             args_with(
-                (("matched_kind", "choice", bank.MATCH_KINDS), ("matched_id", "int", None)),
+                (("matched_kind", "choice", bank_lines.MATCH_KINDS), ("matched_id", "int", None)),
                 ID,
                 required=("id", "matched_kind"),
             ),
@@ -103,7 +103,7 @@ BANK_LINE_LEAVES: tuple[Leaf, ...] = child_leaves(
         as_of_report_leaf(
             "unmatched",
             "unmatched bank lines by age",
-            bank.unmatched_lines,
+            bank_lines.unmatched_lines,
             ("line_id", "line_on", "description", "amount_cents", "days_waiting"),
         ),
     ),
