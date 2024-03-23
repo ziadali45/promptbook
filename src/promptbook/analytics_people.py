@@ -246,3 +246,28 @@ def cover_depth_by_production(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(depth, "cover_bp", "covered_roles", "roles")
+
+
+def late_arrival_rate(
+    conn: Conn, *, since: str, until: str, limit: int = 50
+) -> list[dict[str, Any]]:
+    """People most often late to rehearsal calls in a window."""
+    latecomers = query_dicts(
+        conn,
+        """
+        SELECT p.name, COUNT(*) AS calls,
+               SUM(c.status = 'late') AS late,
+               SUM(c.status = 'absent') AS absent,
+               SUM(c.status IN ('attended', 'late')) AS present
+        FROM rehearsal_calls c
+        JOIN rehearsals r ON r.id = c.rehearsal_id
+        JOIN people p ON p.id = c.person_id
+        WHERE r.rehearsal_on BETWEEN ? AND ?
+          AND c.status IN ('attended', 'late', 'absent', 'excused')
+        GROUP BY p.id, p.name
+        HAVING late > 0
+        ORDER BY late DESC, p.name LIMIT ?
+        """,
+        (*window(since, until), require_limit(limit)),
+    )
+    return with_share(latecomers, "late_bp", "late", "calls")
