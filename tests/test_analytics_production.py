@@ -224,6 +224,7 @@ def test_rehearsal_focus_mix(db: sqlite3.Connection) -> None:
             rehearsal_on=day,
             starts_at="10:00",
             ends_at="13:00",
+            called_by="sam",
             focus=focus,
         )
     focuses = rehearsal_focus_mix(db, since="2027-03-01", until="2027-03-31")
