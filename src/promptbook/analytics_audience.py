@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp, window
+from promptbook.analytics_common import as_of_date, require_limit, share_bp, window, with_share
 from promptbook.errors import validation
 from promptbook.store import Conn, query_dicts
 
@@ -237,3 +237,21 @@ def group_deposit_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for hold in holds:
         hold["seat_share_bp"] = share_bp(int(hold["seats"]), total_seats)
     return holds
+
+
+def survey_recommend_share(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Recommend intent and average rating per production."""
+    verdicts = query_dicts(
+        conn,
+        """
+        SELECT p.title, COUNT(*) AS responses,
+               SUM(s.recommend = 1) AS recommenders,
+               CAST(AVG(s.rating) * 100 AS INTEGER) AS rating_x100
+        FROM surveys s
+        JOIN productions p ON p.id = s.production_id
+        WHERE s.submitted_on BETWEEN ? AND ?
+        GROUP BY p.id, p.title ORDER BY responses DESC, p.title
+        """,
+        window(since, until),
+    )
+    return with_share(verdicts, "recommend_bp", "recommenders", "responses")
