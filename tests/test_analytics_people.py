@@ -13,6 +13,7 @@ from promptbook.analytics_people import (
     contract_fees_by_person,
     cover_depth_by_production,
     emergency_contact_coverage,
+    late_arrival_rate,
     rehearsal_load,
     skills_coverage,
     training_expiry_by_course,
@@ -209,3 +210,27 @@ def test_cover_depth_counts_only_accepted_covers(db: sqlite3.Connection) -> None
     assert depth[0]["roles"] == 2
     assert depth[0]["covered_roles"] == 1
     assert depth[0]["cover_bp"] == 5000
+
+
+def test_late_arrival_rate(db: sqlite3.Connection) -> None:
+    tardy = make_person(db, code="PER-LATE", name="Lena Late")
+    drama = make_production(db, code="PROD-LATE", title="Late Show")
+    for day, status in (
+        ("2027-03-02", "late"),
+        ("2027-03-03", "late"),
+        ("2027-03-04", "attended"),
+        ("2027-03-05", "attended"),
+    ):
+        rehearsal = seed_row(
+            db,
+            "rehearsals",
+            production_id=drama.id,
+            rehearsal_on=day,
+            starts_at="10:00",
+            ends_at="13:00",
+            called_by="sam",
+        )
+        seed_row(db, "rehearsal_calls", rehearsal_id=rehearsal, person_id=tardy.id, status=status)
+    latecomers = late_arrival_rate(db, since="2027-03-01", until="2027-03-31")
+    assert latecomers[0]["late"] == 2
+    assert latecomers[0]["late_bp"] == 5000
