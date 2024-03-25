@@ -158,3 +158,28 @@ def guarantee_coverage(conn: Conn) -> list[dict[str, Any]]:
         stop["covered"] = int(stop["headroom_cents"]) >= 0
         stop["coverage_bp"] = share_bp(int(stop["box_office_cents"]), int(stop["guarantee_cents"]))
     return coverage
+
+
+def accommodation_night_cost(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
+    """Room-nights and spend per tour stop, priciest first."""
+    stays = query_dicts(
+        conn,
+        """
+        SELECT s.city, COUNT(*) AS bookings,
+               COALESCE(SUM(a.rooms * CAST(
+                   julianday(a.checkout_on) - julianday(a.checkin_on)
+                   AS INTEGER)), 0) AS room_nights,
+               COALESCE(SUM(a.rooms * a.rate_cents * CAST(
+                   julianday(a.checkout_on) - julianday(a.checkin_on)
+                   AS INTEGER)), 0) AS spend_cents
+        FROM accommodation a
+        JOIN tour_stops s ON s.id = a.tour_stop_id
+        WHERE a.status != 'cancelled'
+        GROUP BY s.id, s.city ORDER BY spend_cents DESC, s.city LIMIT ?
+        """,
+        (require_limit(limit),),
+    )
+    for stay in stays:
+        nights = int(stay["room_nights"]) or 1
+        stay["per_night_cents"] = int(stay["spend_cents"]) // nights
+    return stays
