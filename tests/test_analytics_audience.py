@@ -15,6 +15,7 @@ from promptbook.analytics_audience import (
     membership_renewal_forecast,
     patron_consent_mix,
     survey_by_production,
+    survey_recommend_share,
     usher_coverage,
 )
 
@@ -192,3 +193,19 @@ def test_group_deposit_exposure(db: sqlite3.Connection) -> None:
     by_status = {hold["status"]: hold for hold in holds}
     assert by_status["held"]["seat_share_bp"] == 7500
     assert by_status["confirmed"]["deposits_cents"] == 5000
+
+
+def test_survey_recommend_share(db: sqlite3.Connection) -> None:
+    hit = make_production(db, code="PROD-HIT", title="Hit Show")
+    for rating, recommend in ((5, 1), (4, 1), (5, 1), (2, 0)):
+        seed_row(
+            db,
+            "surveys",
+            production_id=hit.id,
+            submitted_on="2027-03-10",
+            rating=rating,
+            recommend=recommend,
+        )
+    verdicts = survey_recommend_share(db, since="2027-03-01", until="2027-03-31")
+    assert verdicts[0]["recommend_bp"] == 7500
+    assert verdicts[0]["rating_x100"] == 400
