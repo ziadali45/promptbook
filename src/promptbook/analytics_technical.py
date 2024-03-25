@@ -193,3 +193,21 @@ def safety_check_pass_rate(conn: Conn, *, since: str, until: str) -> list[dict[s
         window(since, until),
     )
     return with_share(outcomes, "pass_bp", "passes", "checks")
+
+
+def consumable_reorder_urgency(conn: Conn) -> list[dict[str, Any]]:
+    """Consumables at or below reorder level, emptiest first."""
+    shortages = query_dicts(
+        conn,
+        """
+        SELECT code, name, stock, reorder_level,
+               reorder_level - stock AS shortfall
+        FROM consumables
+        WHERE active = 1 AND stock <= reorder_level
+        ORDER BY stock, shortfall DESC, code
+        """,
+    )
+    for item in shortages:
+        item["empty"] = int(item["stock"]) == 0
+        item["stock_bp"] = share_bp(int(item["stock"]), int(item["reorder_level"]) or 1)
+    return shortages
