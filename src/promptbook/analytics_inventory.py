@@ -154,3 +154,21 @@ def prop_location_value(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
     for place in locations:
         place["value_share_bp"] = share_bp(int(place["replacement_cents"]), grand)
     return locations
+
+
+def costume_condition_value(conn: Conn) -> list[dict[str, Any]]:
+    """Costume stock value grouped by condition."""
+    wardrobe = query_dicts(
+        conn,
+        """
+        SELECT condition, COUNT(*) AS costumes,
+               COALESCE(SUM(cost_cents), 0) AS value_cents,
+               SUM(cleaning_state != 'clean') AS awaiting_cleaning
+        FROM costumes WHERE active = 1
+        GROUP BY condition ORDER BY value_cents DESC, condition
+        """,
+    )
+    wardrobe_total = sum(int(row["value_cents"]) for row in wardrobe)
+    for row in wardrobe:
+        row["value_share_bp"] = share_bp(int(row["value_cents"]), wardrobe_total)
+    return wardrobe
