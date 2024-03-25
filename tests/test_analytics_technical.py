@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_performance, make_production, seed_row
 from promptbook.analytics_technical import (
+    consumable_reorder_urgency,
     consumable_stock_health,
     cue_readiness,
     equipment_by_condition,
@@ -151,3 +152,13 @@ def test_safety_check_pass_rate(db: sqlite3.Connection) -> None:
     assert outcomes[0]["checks"] == 4
     assert outcomes[0]["fails"] == 1
     assert outcomes[0]["pass_bp"] == 7500
+
+
+def test_consumable_reorder_urgency(db: sqlite3.Connection) -> None:
+    seed_row(db, "consumables", code="CON-TAPE", name="Tape", stock=0, reorder_level=6)
+    seed_row(db, "consumables", code="CON-GEL", name="Gel", stock=3, reorder_level=4)
+    seed_row(db, "consumables", code="CON-ROPE", name="Rope", stock=20, reorder_level=5)
+    shortages = consumable_reorder_urgency(db)
+    assert [item["code"] for item in shortages] == ["CON-TAPE", "CON-GEL"]
+    assert shortages[0]["empty"] is True
+    assert shortages[1]["stock_bp"] == 7500
