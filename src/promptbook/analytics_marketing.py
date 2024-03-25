@@ -130,3 +130,25 @@ def asset_pipeline_by_kind(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(pipeline, "approved_bp", "approved", "assets")
+
+
+def press_outlet_yield(
+    conn: Conn, *, since: str, until: str, limit: int = 50
+) -> list[dict[str, Any]]:
+    """Which outlets actually show up when invited."""
+    outlets = query_dicts(
+        conn,
+        """
+        SELECT i.outlet, COUNT(*) AS invitations,
+               SUM(i.status = 'attended') AS attended,
+               SUM(i.status = 'no_show') AS no_shows,
+               COALESCE(SUM(i.seats), 0) AS seats_offered
+        FROM press_invitations i
+        JOIN performances p ON p.id = i.performance_id
+        WHERE p.performance_on BETWEEN ? AND ?
+        GROUP BY i.outlet
+        ORDER BY attended DESC, invitations DESC, i.outlet LIMIT ?
+        """,
+        (*window(since, until), require_limit(limit)),
+    )
+    return with_share(outlets, "attendance_bp", "attended", "invitations")
