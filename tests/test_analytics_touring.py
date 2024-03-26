@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import make_person, make_production, seed_row
 from promptbook.analytics_touring import (
+    accommodation_night_cost,
     freight_exposure,
     guarantee_coverage,
     lodging_by_stop,
@@ -163,3 +164,31 @@ def test_guarantee_coverage_flags_shortfall(db: sqlite3.Connection) -> None:
     assert stops[0]["covered"] is False
     assert stops[0]["coverage_bp"] == 7500
     assert stops[0]["headroom_cents"] == -50000
+
+
+def test_accommodation_night_cost(db: sqlite3.Connection) -> None:
+    road = make_production(db, code="PROD-ROAD", title="Road Show")
+    tour = seed_row(db, "tours", production_id=road.id, code="TOUR-H", name="Hotels")
+    stop = seed_row(
+        db,
+        "tour_stops",
+        tour_id=tour,
+        city="York",
+        arrives_on="2027-05-01",
+        departs_on="2027-05-04",
+    )
+    seed_row(
+        db,
+        "accommodation",
+        tour_stop_id=stop,
+        property="Inn",
+        rooms=2,
+        checkin_on="2027-05-01",
+        checkout_on="2027-05-04",
+        rate_cents=9000,
+        status="confirmed",
+    )
+    stays = accommodation_night_cost(db)
+    assert stays[0]["room_nights"] == 6
+    assert stays[0]["spend_cents"] == 54000
+    assert stays[0]["per_night_cents"] == 9000
