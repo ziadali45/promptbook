@@ -12,6 +12,7 @@ from promptbook.analytics_marketing import (
     campaign_spend_pace,
     channel_efficiency,
     press_conversion,
+    press_outlet_yield,
 )
 
 
@@ -142,3 +143,20 @@ def test_asset_pipeline_by_kind(db: sqlite3.Connection) -> None:
     assert pipeline[0]["assets"] == 4
     assert pipeline[0]["approved_bp"] == 5000
     assert pipeline[0]["drafts"] == 1
+
+
+def test_press_outlet_yield(db: sqlite3.Connection) -> None:
+    _show, perf = make_performance(db, capacity=50)
+    for status in ("attended", "attended", "attended", "no_show"):
+        seed_row(
+            db,
+            "press_invitations",
+            performance_id=perf,
+            outlet="Daily Stage",
+            reviewer="Rae",
+            seats=2,
+            status=status,
+        )
+    outlets = press_outlet_yield(db, since="2027-03-01", until="2027-03-31")
+    assert outlets[0]["attendance_bp"] == 7500
+    assert outlets[0]["seats_offered"] == 8
