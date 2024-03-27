@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_person, make_production, seed_row
 from promptbook.analytics_inventory import (
     costume_cleaning_pipeline,
+    costume_condition_value,
     costume_value_by_period,
     fitting_pipeline,
     prop_condition_value,
@@ -149,3 +150,28 @@ def test_prop_location_value(db: sqlite3.Connection) -> None:
     places = prop_location_value(db)
     assert places[0]["location"] == "Store A"
     assert places[0]["value_share_bp"] == 7500
+
+
+def test_costume_condition_value(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "costumes",
+        code="COS-GOWN",
+        name="Gown",
+        condition="good",
+        cleaning_state="needs_cleaning",
+        cost_cents=30000,
+    )
+    seed_row(
+        db,
+        "costumes",
+        code="COS-CAPE",
+        name="Cape",
+        condition="worn",
+        cleaning_state="clean",
+        cost_cents=10000,
+    )
+    wardrobe = costume_condition_value(db)
+    assert wardrobe[0]["condition"] == "good"
+    assert wardrobe[0]["value_share_bp"] == 7500
+    assert wardrobe[0]["awaiting_cleaning"] == 1
