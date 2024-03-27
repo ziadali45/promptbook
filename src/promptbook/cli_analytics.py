@@ -136,4 +136,40 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         analytics_operations.audit_by_actor,
         ("actor", "entity", "events", "records_touched", "event_share_bp"),
     ),
+    (
+        "dashboard",
+        "one-screen company snapshot",
+        lambda a, c: analytics_operations.company_dashboard(_conn(c), as_of=a.as_of),
+        args_with((("as_of", "text", None),), required=("as_of",)),
+    ),
+    window_report_leaf(
+        "weekday-demand",
+        "seats sold by performance weekday",
+        analytics_sales.weekday_demand,
+        ("weekday", "performances", "seats_sold", "revenue_cents", "seats_per_show"),
+    ),
+    as_of_report_leaf(
+        "invoice-ageing",
+        "open receivables by days past due",
+        analytics_finance.invoice_ageing_buckets,
+        ("bucket", "invoices", "outstanding_cents", "share_bp"),
+    ),
+    plain_report_leaf(
+        "guarantees",
+        "box office against tour guarantees",
+        analytics_touring.guarantee_coverage,
+        ("tour_code", "city", "guarantee_cents", "box_office_cents", "coverage_bp"),
+    ),
+    plain_report_leaf(
+        "reorder",
+        "consumables at or below reorder level",
+        analytics_technical.consumable_reorder_urgency,
+        ("code", "name", "stock", "reorder_level", "shortfall", "empty"),
+    ),
+    plain_report_leaf(
+        "cover-depth",
+        "understudy cover by production",
+        analytics_people.cover_depth_by_production,
+        ("title", "roles", "covered_roles", "covers", "cover_bp"),
+    ),
 )
