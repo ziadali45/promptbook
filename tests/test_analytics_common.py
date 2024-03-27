@@ -10,6 +10,7 @@ from promptbook.analytics_common import (
     share_bp,
     window,
     with_share,
+    with_total_share,
 )
 
 
@@ -53,3 +54,10 @@ def test_with_share_attaches_bp_and_tolerates_none() -> None:
     enriched = with_share(records, "fill_bp", "sold", "offered")  # type: ignore[arg-type]
     assert enriched[0]["fill_bp"] == 7500
     assert enriched[1]["fill_bp"] == 0
+
+
+def test_with_total_share_splits_the_column() -> None:
+    buckets: list[dict[str, object]] = [{"seats": 30}, {"seats": 10}, {"seats": None}]
+    enriched = with_total_share(buckets, "seat_bp", "seats")  # type: ignore[arg-type]
+    assert [bucket["seat_bp"] for bucket in enriched] == [7500, 2500, 0]
+    assert with_total_share([], "seat_bp", "seats") == []
