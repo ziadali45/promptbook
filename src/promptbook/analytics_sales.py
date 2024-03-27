@@ -5,7 +5,14 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp, window, with_share
+from promptbook.analytics_common import (
+    as_of_date,
+    require_limit,
+    share_bp,
+    window,
+    with_share,
+    with_total_share,
+)
 from promptbook.errors import not_found
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
@@ -56,10 +63,7 @@ def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         """,
         (start, end),
     )
-    gross = sum(int(row["revenue_cents"]) for row in rows)
-    for row in rows:
-        row["revenue_share_bp"] = share_bp(int(row["revenue_cents"]), gross)
-    return rows
+    return with_total_share(rows, "revenue_share_bp", "revenue_cents")
 
 
 def performance_fill_ranking(

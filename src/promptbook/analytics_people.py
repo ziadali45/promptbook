@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp, window, with_share
+from promptbook.analytics_common import (
+    as_of_date,
+    require_limit,
+    share_bp,
+    window,
+    with_share,
+    with_total_share,
+)
 from promptbook.errors import validation
 from promptbook.store import Conn, query_dicts
 
@@ -50,10 +57,7 @@ def contract_fees_by_person(conn: Conn, *, limit: int = 50) -> list[dict[str, An
         """,
         (require_limit(limit),),
     )
-    total = sum(int(row["fees_cents"]) for row in rows)
-    for row in rows:
-        row["fee_share_bp"] = share_bp(int(row["fees_cents"]), total)
-    return rows
+    return with_total_share(rows, "fee_share_bp", "fees_cents")
 
 
 def skills_coverage(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
@@ -93,9 +97,7 @@ def training_expiry_by_course(conn: Conn, *, as_of: str) -> list[dict[str, Any]]
         """,
         (day, day, day, day),
     )
-    for row in rows:
-        row["lapsed_bp"] = share_bp(int(row["lapsed"] or 0), int(row["records"]))
-    return rows
+    return with_share(rows, "lapsed_bp", "lapsed", "records")
 
 
 def availability_pressure(
