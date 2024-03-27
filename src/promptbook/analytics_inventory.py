@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp
+from promptbook.analytics_common import (
+    as_of_date,
+    require_limit,
+    share_bp,
+    with_total_share,
+)
 from promptbook.store import Conn, query_dicts
 
 
@@ -46,10 +51,7 @@ def costume_cleaning_pipeline(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY cleaning_state ORDER BY costumes DESC, cleaning_state
         """,
     )
-    total = sum(int(row["costumes"]) for row in rows)
-    for row in rows:
-        row["costume_share_bp"] = share_bp(int(row["costumes"]), total)
-    return rows
+    return with_total_share(rows, "costume_share_bp", "costumes")
 
 
 def fitting_pipeline(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:

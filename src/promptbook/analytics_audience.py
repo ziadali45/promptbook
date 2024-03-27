@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, require_limit, share_bp, window, with_share
+from promptbook.analytics_common import (
+    as_of_date,
+    require_limit,
+    share_bp,
+    window,
+    with_share,
+    with_total_share,
+)
 from promptbook.errors import validation
 from promptbook.store import Conn, query_dicts
 
@@ -25,10 +32,7 @@ def membership_by_tier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day, day),
     )
-    total = sum(int(row["members"]) for row in rows)
-    for row in rows:
-        row["member_share_bp"] = share_bp(int(row["members"]), total)
-    return rows
+    return with_total_share(rows, "member_share_bp", "members")
 
 
 def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -47,9 +51,7 @@ def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str
         """,
         (start, end),
     )
-    for row in rows:
-        row["recommend_bp"] = share_bp(int(row["recommends"]), int(row["responses"]))
-    return rows
+    return with_share(rows, "recommend_bp", "recommends", "responses")
 
 
 def access_by_kind(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -70,10 +72,7 @@ def access_by_kind(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
         """,
         (start, end),
     )
-    total = sum(int(row["seats"]) for row in rows)
-    for row in rows:
-        row["seat_share_bp"] = share_bp(int(row["seats"]), total)
-    return rows
+    return with_total_share(rows, "seat_share_bp", "seats")
 
 
 def group_booking_pressure(
@@ -100,9 +99,7 @@ def group_booking_pressure(
         """,
         (start, end, require_limit(limit)),
     )
-    for row in rows:
-        row["group_share_bp"] = share_bp(int(row["group_seats"]), int(row["capacity"]))
-    return rows
+    return with_share(rows, "group_share_bp", "group_seats", "capacity")
 
 
 def patron_consent_mix(conn: Conn) -> list[dict[str, Any]]:

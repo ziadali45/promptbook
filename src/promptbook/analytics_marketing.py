@@ -48,9 +48,7 @@ def press_conversion(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         """,
         (start, end),
     )
-    for row in rows:
-        row["attendance_bp"] = share_bp(int(row["attended"] or 0), int(row["invitations"]))
-    return rows
+    return with_share(rows, "attendance_bp", "attended", "invitations")
 
 
 def asset_approval(conn: Conn) -> list[dict[str, Any]]:

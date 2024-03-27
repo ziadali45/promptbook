@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window, with_share
+from promptbook.analytics_common import (
+    as_of_date,
+    share_bp,
+    window,
+    with_share,
+    with_total_share,
+)
 from promptbook.store import Conn, query_dicts
 
 
@@ -37,10 +43,7 @@ def equipment_by_condition(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY category, condition ORDER BY category, condition
         """,
     )
-    total = sum(int(row["items"]) for row in rows)
-    for row in rows:
-        row["item_share_bp"] = share_bp(int(row["items"]), total)
-    return rows
+    return with_total_share(rows, "item_share_bp", "items")
 
 
 def safety_due_by_category(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
@@ -65,9 +68,7 @@ def safety_due_by_category(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
-    for row in rows:
-        row["overdue_bp"] = share_bp(int(row["overdue"] or 0), int(row["items"]))
-    return rows
+    return with_share(rows, "overdue_bp", "overdue", "items")
 
 
 def house_counts_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -89,9 +90,7 @@ def house_counts_by_production(conn: Conn, *, since: str, until: str) -> list[di
         """,
         (start, end),
     )
-    for row in rows:
-        row["house_bp"] = share_bp(int(row["house_total"]), int(row["capacity_total"]))
-    return rows
+    return with_share(rows, "house_bp", "house_total", "capacity_total")
 
 
 def set_piece_progress(conn: Conn) -> list[dict[str, Any]]:

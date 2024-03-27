@@ -53,3 +53,11 @@ def with_share(
     for record in records:
         record[field] = share_bp(int(record[part] or 0), int(record[whole] or 0))
     return records
+
+
+def with_total_share(records: list[dict[str, Any]], field: str, part: str) -> list[dict[str, Any]]:
+    """Attach each record's share of the column total."""
+    total = sum(int(record[part] or 0) for record in records)
+    for record in records:
+        record[field] = share_bp(int(record[part] or 0), total)
+    return records
