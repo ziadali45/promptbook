@@ -42,3 +42,20 @@ def test_analytics_touring_inventory_marketing_leaves(cli: CliRunner) -> None:
     for leaf in ("tour-stops", "props", "campaigns", "budget-burn", "risk-exposure"):
         result = cli.ok("analytics", leaf)
         assert result["total"] == 0, leaf
+
+
+def test_analytics_dashboard_leaf(cli: CliRunner) -> None:
+    cli.ok("productions", "add", "--code", "PROD-DASH", "--title", "Dashboard Show")
+    snapshot = cli.ok("analytics", "dashboard", "--as-of", "2027-03-01")
+    assert snapshot["open_productions"] == 1
+    assert snapshot["ticket_revenue_cents"] == 0
+    assert snapshot["as_of"] == "2027-03-01"
+
+
+def test_analytics_new_report_leaves(cli: CliRunner) -> None:
+    demand = cli.ok("analytics", "weekday-demand", "--since", "2027-03-01", "--until", "2027-03-31")
+    assert demand["total"] == 0
+    ageing = cli.ok("analytics", "invoice-ageing", "--as-of", "2027-03-15")
+    assert ageing == {"total": 0, "items": []}
+    for leaf in ("guarantees", "reorder", "cover-depth"):
+        assert cli.ok("analytics", leaf)["total"] == 0, leaf
