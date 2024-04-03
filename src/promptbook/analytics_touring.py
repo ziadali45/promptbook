@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import require_limit, share_bp, window
+from promptbook.analytics_common import require_limit, share_bp, window, with_total_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -183,3 +183,21 @@ def accommodation_night_cost(conn: Conn, *, limit: int = 50) -> list[dict[str, A
         nights = int(stay["room_nights"]) or 1
         stay["per_night_cents"] = int(stay["spend_cents"]) // nights
     return stays
+
+
+def freight_by_carrier(conn: Conn) -> list[dict[str, Any]]:
+    """Freight weight and cost concentration per carrier."""
+    carriers = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(carrier, ''), 'unrecorded') AS carrier,
+               COUNT(*) AS shipments,
+               COALESCE(SUM(weight_kg), 0) AS weight_kg,
+               COALESCE(SUM(cost_cents), 0) AS cost_cents,
+               SUM(status = 'in_transit') AS in_transit
+        FROM freight
+        WHERE status != 'cancelled'
+        GROUP BY carrier ORDER BY cost_cents DESC, carrier
+        """,
+    )
+    return with_total_share(carriers, "cost_share_bp", "cost_cents")
