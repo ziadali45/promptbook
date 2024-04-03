@@ -252,3 +252,19 @@ def survey_recommend_share(conn: Conn, *, since: str, until: str) -> list[dict[s
         window(since, until),
     )
     return with_share(verdicts, "recommend_bp", "recommenders", "responses")
+
+
+def patron_kind_mix(conn: Conn) -> list[dict[str, Any]]:
+    """Active patrons by kind, with contactable share per kind."""
+    kinds = query_dicts(
+        conn,
+        """
+        SELECT kind, COUNT(*) AS patrons,
+               SUM(consent_email = 1) AS email_consented,
+               SUM(consent_post = 1) AS post_consented,
+               SUM(email != '') AS with_email
+        FROM patrons WHERE active = 1
+        GROUP BY kind ORDER BY patrons DESC, kind
+        """,
+    )
+    return with_share(kinds, "email_consent_bp", "email_consented", "patrons")
