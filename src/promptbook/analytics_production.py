@@ -258,3 +258,26 @@ def rehearsal_focus_mix(conn: Conn, *, since: str, until: str) -> list[dict[str,
     for focus in focuses:
         focus["share_bp"] = share_bp(int(focus["rehearsals"]), total_calls)
     return focuses
+
+
+def budget_category_burn(conn: Conn) -> list[dict[str, Any]]:
+    """Planned versus actual spend per budget category, all shows."""
+    categories = query_dicts(
+        conn,
+        """
+        SELECT category, COUNT(*) AS lines,
+               COUNT(DISTINCT production_id) AS productions,
+               COALESCE(SUM(planned_cents), 0) AS planned_cents,
+               COALESCE(SUM(committed_cents), 0) AS committed_cents,
+               COALESCE(SUM(actual_cents), 0) AS actual_cents
+        FROM budget_lines
+        WHERE status IN ('approved', 'frozen')
+        GROUP BY category ORDER BY actual_cents DESC, category
+        """,
+    )
+    for category in categories:
+        category["burn_bp"] = share_bp(
+            int(category["actual_cents"]), int(category["planned_cents"])
+        )
+        category["overspent"] = int(category["actual_cents"]) > int(category["planned_cents"])
+    return categories
