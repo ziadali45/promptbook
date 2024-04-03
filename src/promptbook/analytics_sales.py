@@ -316,3 +316,23 @@ def weekday_demand(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
         entry["weekday"] = _WEEKDAYS[int(entry["weekday_index"])]
         entry["seats_per_show"] = int(entry["seats_sold"]) // max(int(entry["performances"]), 1)
     return demand
+
+
+def complimentary_share(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
+    """Free seats as a share of everything confirmed in a window."""
+    totals = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(SUM(quantity), 0) AS seats,
+               COALESCE(SUM(CASE WHEN unit_price_cents = 0
+                            THEN quantity ELSE 0 END), 0) AS comp_seats,
+               COALESCE(SUM(total_cents), 0) AS revenue_cents,
+               COUNT(DISTINCT performance_id) AS performances
+        FROM ticket_sales
+        WHERE status = 'confirmed' AND sold_on BETWEEN ? AND ?
+        """,
+        window(since, until),
+    )[0]
+    totals["comp_bp"] = share_bp(int(totals["comp_seats"]), int(totals["seats"]))
+    totals["paid_seats"] = int(totals["seats"]) - int(totals["comp_seats"])
+    return totals
