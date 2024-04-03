@@ -210,3 +210,19 @@ def consumable_reorder_urgency(conn: Conn) -> list[dict[str, Any]]:
         item["empty"] = int(item["stock"]) == 0
         item["stock_bp"] = share_bp(int(item["stock"]), int(item["reorder_level"]) or 1)
     return shortages
+
+
+def equipment_location_load(conn: Conn) -> list[dict[str, Any]]:
+    """Equipment counts and poor-condition items per location."""
+    locations = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(location, ''), 'unrecorded') AS location,
+               COUNT(*) AS items,
+               SUM(condition IN ('faulty', 'out_of_service')) AS attention,
+               COUNT(DISTINCT category) AS categories
+        FROM equipment WHERE active = 1
+        GROUP BY location ORDER BY items DESC, location
+        """,
+    )
+    return with_share(locations, "attention_bp", "attention", "items")
