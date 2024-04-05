@@ -273,3 +273,18 @@ def late_arrival_rate(
         (*window(since, until), require_limit(limit)),
     )
     return with_share(latecomers, "late_bp", "late", "calls")
+
+
+def skill_level_mix(conn: Conn) -> list[dict[str, Any]]:
+    """Recorded skills by proficiency level, people behind them."""
+    levels = query_dicts(
+        conn,
+        """
+        SELECT level, COUNT(*) AS records,
+               COUNT(DISTINCT person_id) AS people,
+               COUNT(DISTINCT skill) AS distinct_skills
+        FROM person_skills
+        GROUP BY level ORDER BY records DESC, level
+        """,
+    )
+    return with_total_share(levels, "record_share_bp", "records")
