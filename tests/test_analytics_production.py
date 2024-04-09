@@ -8,6 +8,7 @@ from conftest import make_person, make_production, make_role, seed_row
 from promptbook.analytics_production import (
     action_item_ageing,
     budget_burn_by_production,
+    budget_category_burn,
     budget_forecast,
     casting_coverage,
     decision_activity,
@@ -230,3 +231,20 @@ def test_rehearsal_focus_mix(db: sqlite3.Connection) -> None:
     focuses = rehearsal_focus_mix(db, since="2027-03-01", until="2027-03-31")
     assert focuses[0]["focus"] == "blocking"
     assert focuses[0]["share_bp"] == 7500
+
+
+def test_budget_category_burn_flags_overspend(db: sqlite3.Connection) -> None:
+    musical = make_production(db, code="PROD-MUS", title="Musical")
+    seed_row(
+        db,
+        "budget_lines",
+        production_id=musical.id,
+        category="set",
+        planned_cents=100000,
+        committed_cents=90000,
+        actual_cents=125000,
+        status="approved",
+    )
+    categories = budget_category_burn(db)
+    assert categories[0]["burn_bp"] == 12500
+    assert categories[0]["overspent"] is True
