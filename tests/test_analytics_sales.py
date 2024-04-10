@@ -8,6 +8,7 @@ from conftest import make_performance, raises_code, seed_row
 from promptbook.analytics_sales import (
     advance_sales_pace,
     capacity_by_production,
+    complimentary_share,
     performance_fill_ranking,
     price_band_sales,
     refund_rate_by_production,
@@ -152,3 +153,33 @@ def test_weekday_demand_names_saturday(db: sqlite3.Connection) -> None:
     assert demand[0]["weekday"] == "Monday"
     assert demand[0]["seats_sold"] == 12
     assert demand[0]["seats_per_show"] == 12
+
+
+def test_complimentary_share(db: sqlite3.Connection) -> None:
+    _show, perf = make_performance(db, capacity=40)
+    kind = seed_row(db, "ticket_types", performance_id=perf, code="STD", name="Standard")
+    seed_row(
+        db,
+        "ticket_sales",
+        performance_id=perf,
+        ticket_type_id=kind,
+        quantity=6,
+        unit_price_cents=1000,
+        total_cents=6000,
+        status="confirmed",
+        sold_on="2027-02-20",
+    )
+    seed_row(
+        db,
+        "ticket_sales",
+        performance_id=perf,
+        ticket_type_id=kind,
+        quantity=2,
+        unit_price_cents=0,
+        total_cents=0,
+        status="confirmed",
+        sold_on="2027-02-20",
+    )
+    totals = complimentary_share(db, since="2027-02-01", until="2027-02-28")
+    assert totals["comp_bp"] == 2500
+    assert totals["paid_seats"] == 6
