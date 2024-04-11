@@ -14,6 +14,7 @@ from promptbook.analytics_audience import (
     membership_by_tier,
     membership_renewal_forecast,
     patron_consent_mix,
+    patron_kind_mix,
     survey_by_production,
     survey_recommend_share,
     usher_coverage,
@@ -209,3 +210,19 @@ def test_survey_recommend_share(db: sqlite3.Connection) -> None:
     verdicts = survey_recommend_share(db, since="2027-03-01", until="2027-03-31")
     assert verdicts[0]["recommend_bp"] == 7500
     assert verdicts[0]["rating_x100"] == 400
+
+
+def test_patron_kind_mix(db: sqlite3.Connection) -> None:
+    for code, consent in (("PAT-1", 1), ("PAT-2", 1), ("PAT-3", 1), ("PAT-4", 0)):
+        seed_row(
+            db,
+            "patrons",
+            code=code,
+            name=code,
+            kind="individual",
+            email=f"{code.lower()}@example.org",
+            consent_email=consent,
+        )
+    kinds = patron_kind_mix(db)
+    assert kinds[0]["patrons"] == 4
+    assert kinds[0]["email_consent_bp"] == 7500
