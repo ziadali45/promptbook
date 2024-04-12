@@ -10,6 +10,7 @@ from promptbook.analytics_technical import (
     consumable_stock_health,
     cue_readiness,
     equipment_by_condition,
+    equipment_location_load,
     house_counts_by_production,
     incident_rate,
     risk_assessment_exposure,
@@ -162,3 +163,24 @@ def test_consumable_reorder_urgency(db: sqlite3.Connection) -> None:
     assert [item["code"] for item in shortages] == ["CON-TAPE", "CON-GEL"]
     assert shortages[0]["empty"] is True
     assert shortages[1]["stock_bp"] == 7500
+
+
+def test_equipment_location_load(db: sqlite3.Connection) -> None:
+    for code, condition in (
+        ("EQ-1", "good"),
+        ("EQ-2", "good"),
+        ("EQ-3", "good"),
+        ("EQ-4", "faulty"),
+    ):
+        seed_row(
+            db,
+            "equipment",
+            code=code,
+            name=code,
+            category="lighting",
+            condition=condition,
+            location="LX store",
+        )
+    locations = equipment_location_load(db)
+    assert locations[0]["items"] == 4
+    assert locations[0]["attention_bp"] == 2500
