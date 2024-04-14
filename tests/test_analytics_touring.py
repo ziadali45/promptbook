@@ -7,6 +7,7 @@ import sqlite3
 from conftest import make_person, make_production, seed_row
 from promptbook.analytics_touring import (
     accommodation_night_cost,
+    freight_by_carrier,
     freight_exposure,
     guarantee_coverage,
     lodging_by_stop,
@@ -192,3 +193,32 @@ def test_accommodation_night_cost(db: sqlite3.Connection) -> None:
     assert stays[0]["room_nights"] == 6
     assert stays[0]["spend_cents"] == 54000
     assert stays[0]["per_night_cents"] == 9000
+
+
+def test_freight_by_carrier(db: sqlite3.Connection) -> None:
+    road = make_production(db, code="PROD-FREIGHT", title="Freight Show")
+    tour = seed_row(db, "tours", production_id=road.id, code="TOUR-F", name="Freight")
+    seed_row(
+        db,
+        "freight",
+        tour_id=tour,
+        description="Set",
+        carrier="HaulCo",
+        weight_kg=800,
+        cost_cents=30000,
+        status="in_transit",
+    )
+    seed_row(
+        db,
+        "freight",
+        tour_id=tour,
+        description="Props",
+        carrier="VanCo",
+        weight_kg=100,
+        cost_cents=10000,
+        status="booked",
+    )
+    carriers = freight_by_carrier(db)
+    assert carriers[0]["carrier"] == "HaulCo"
+    assert carriers[0]["cost_share_bp"] == 7500
+    assert carriers[0]["in_transit"] == 1
