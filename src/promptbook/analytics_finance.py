@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window, with_share
+from promptbook.analytics_common import (
+    as_of_date,
+    share_bp,
+    window,
+    with_share,
+    with_total_share,
+)
 from promptbook.store import Conn, query_dicts
 
 
@@ -289,3 +295,23 @@ def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     for bucket in buckets:
         bucket["share_bp"] = share_bp(int(bucket["outstanding_cents"]), total)
     return buckets
+
+
+def disputed_bill_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Disputed supplier bills, oldest dispute first."""
+    disputes = query_dicts(
+        conn,
+        """
+        SELECT supplier, COUNT(*) AS bills,
+               COALESCE(SUM(amount_cents - paid_cents), 0)
+                   AS disputed_cents,
+               MIN(due_on) AS earliest_due,
+               CAST(julianday(?) - julianday(MIN(due_on)) AS INTEGER)
+                   AS days_overdue
+        FROM bills
+        WHERE status = 'disputed'
+        GROUP BY supplier ORDER BY disputed_cents DESC, supplier
+        """,
+        (as_of_date(as_of),),
+    )
+    return with_total_share(disputes, "dispute_share_bp", "disputed_cents")
