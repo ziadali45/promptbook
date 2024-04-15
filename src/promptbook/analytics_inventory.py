@@ -8,6 +8,7 @@ from promptbook.analytics_common import (
     as_of_date,
     require_limit,
     share_bp,
+    with_share,
     with_total_share,
 )
 from promptbook.store import Conn, query_dicts
@@ -174,3 +175,23 @@ def costume_condition_value(conn: Conn) -> list[dict[str, Any]]:
     for row in wardrobe:
         row["value_share_bp"] = share_bp(int(row["value_cents"]), wardrobe_total)
     return wardrobe
+
+
+def fitting_due_pressure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Open fittings by production, overdue alterations flagged."""
+    day = as_of_date(as_of)
+    pressure = query_dicts(
+        conn,
+        """
+        SELECT p.title, COUNT(*) AS open_fittings,
+               SUM(f.status = 'alterations') AS in_alterations,
+               SUM(f.due_on IS NOT NULL AND f.due_on < ?) AS overdue,
+               MIN(f.due_on) AS next_due
+        FROM costume_fittings f
+        JOIN productions p ON p.id = f.production_id
+        WHERE f.status IN ('scheduled', 'fitted', 'alterations')
+        GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
+        """,
+        (day,),
+    )
+    return with_share(pressure, "overdue_bp", "overdue", "open_fittings")
