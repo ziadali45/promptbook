@@ -15,6 +15,7 @@ from promptbook.analytics_people import (
     emergency_contact_coverage,
     late_arrival_rate,
     rehearsal_load,
+    skill_level_mix,
     skills_coverage,
     training_expiry_by_course,
 )
@@ -234,3 +235,19 @@ def test_late_arrival_rate(db: sqlite3.Connection) -> None:
     latecomers = late_arrival_rate(db, since="2027-03-01", until="2027-03-31")
     assert latecomers[0]["late"] == 2
     assert latecomers[0]["late_bp"] == 5000
+
+
+def test_skill_level_mix(db: sqlite3.Connection) -> None:
+    expert = make_person(db, code="PER-EXP", name="Eve Expert")
+    novice = make_person(db, code="PER-NOV", name="Ned Novice")
+    for person, skill, level in (
+        (expert.id, "rigging", "expert"),
+        (expert.id, "lighting", "expert"),
+        (expert.id, "sound", "expert"),
+        (novice.id, "rigging", "learning"),
+    ):
+        seed_row(db, "person_skills", person_id=person, skill=skill, level=level)
+    levels = skill_level_mix(db)
+    assert levels[0]["level"] == "expert"
+    assert levels[0]["record_share_bp"] == 7500
+    assert levels[0]["distinct_skills"] == 3
