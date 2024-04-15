@@ -281,3 +281,23 @@ def budget_category_burn(conn: Conn) -> list[dict[str, Any]]:
         )
         category["overspent"] = int(category["actual_cents"]) > int(category["planned_cents"])
     return categories
+
+
+def scene_running_time(conn: Conn) -> list[dict[str, Any]]:
+    """Estimated running time per production from its scenes."""
+    timings = query_dicts(
+        conn,
+        """
+        SELECT p.title, COUNT(*) AS scenes,
+               COALESCE(SUM(s.estimated_minutes), 0) AS estimated_minutes,
+               SUM(s.status = 'cut') AS cut_scenes,
+               SUM(s.status = 'staged') AS staged_scenes
+        FROM scenes s
+        JOIN productions p ON p.id = s.production_id
+        WHERE p.active = 1
+        GROUP BY p.id, p.title ORDER BY estimated_minutes DESC, p.title
+        """,
+    )
+    for timing in timings:
+        timing["staged_bp"] = share_bp(int(timing["staged_scenes"] or 0), int(timing["scenes"]))
+    return timings
