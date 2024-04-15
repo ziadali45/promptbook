@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import require_limit, share_bp, window, with_share
+from promptbook.analytics_common import (
+    require_limit,
+    share_bp,
+    window,
+    with_share,
+    with_total_share,
+)
 from promptbook.store import Conn, query_dicts
 
 
@@ -150,3 +156,18 @@ def press_outlet_yield(
         (*window(since, until), require_limit(limit)),
     )
     return with_share(outlets, "attendance_bp", "attended", "invitations")
+
+
+def campaign_status_mix(conn: Conn) -> list[dict[str, Any]]:
+    """Campaigns and their budgets grouped by lifecycle status."""
+    statuses = query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS campaigns,
+               COALESCE(SUM(budget_cents), 0) AS budget_cents,
+               COUNT(DISTINCT production_id) AS productions
+        FROM campaigns
+        GROUP BY status ORDER BY campaigns DESC, status
+        """,
+    )
+    return with_total_share(statuses, "budget_share_bp", "budget_cents")
