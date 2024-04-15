@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, share_bp, window
+from promptbook.analytics_common import as_of_date, share_bp, window, with_total_share
 from promptbook.store import Conn, query_dicts
 from promptbook.validation import require_stale_days
 
@@ -126,3 +126,21 @@ def audit_action_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     for kind in mix:
         kind["event_share_bp"] = share_bp(int(kind["events"]), total_events)
     return mix
+
+
+def audit_daily_volume(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Audit events per day, busiest day first."""
+    volume = query_dicts(
+        conn,
+        """
+        SELECT substr(created_at, 1, 10) AS day,
+               COUNT(*) AS events,
+               COUNT(DISTINCT actor) AS actors,
+               COUNT(DISTINCT entity) AS entities
+        FROM audit_log
+        WHERE substr(created_at, 1, 10) BETWEEN ? AND ?
+        GROUP BY day ORDER BY events DESC, day
+        """,
+        window(since, until),
+    )
+    return with_total_share(volume, "event_share_bp", "events")
