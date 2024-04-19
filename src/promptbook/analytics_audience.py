@@ -268,3 +268,26 @@ def patron_kind_mix(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(kinds, "email_consent_bp", "email_consented", "patrons")
+
+
+def usher_no_show_rate(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Front-of-house reliability: no-shows against worked shifts."""
+    reliability = query_dicts(
+        conn,
+        """
+        SELECT pe.name,
+               SUM(u.status = 'worked') AS worked,
+               SUM(u.status = 'no_show') AS no_shows,
+               COUNT(*) AS shifts
+        FROM usher_shifts u
+        JOIN performances pf ON pf.id = u.performance_id
+        JOIN people pe ON pe.id = u.person_id
+        WHERE pf.performance_on BETWEEN ? AND ?
+          AND u.status IN ('worked', 'no_show')
+        GROUP BY pe.id, pe.name
+        HAVING no_shows > 0
+        ORDER BY no_shows DESC, pe.name
+        """,
+        window(since, until),
+    )
+    return with_share(reliability, "no_show_bp", "no_shows", "shifts")
