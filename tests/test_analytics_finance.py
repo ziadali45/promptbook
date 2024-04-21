@@ -8,6 +8,7 @@ from conftest import raises_code, seed_row
 from promptbook.analytics_finance import (
     account_activity,
     bank_reconciliation_health,
+    disputed_bill_exposure,
     donations_by_campaign,
     donor_retention,
     grant_pipeline,
@@ -270,3 +271,30 @@ def test_invoice_ageing_buckets_ordered(db: sqlite3.Connection) -> None:
     buckets = invoice_ageing_buckets(db, as_of="2027-03-10")
     assert [bucket["bucket"] for bucket in buckets] == ["current", "over-90"]
     assert buckets[1]["share_bp"] == 7500
+
+
+def test_disputed_bill_exposure(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "bills",
+        supplier="TimberCo",
+        received_on="2027-01-05",
+        due_on="2027-02-01",
+        amount_cents=40000,
+        paid_cents=10000,
+        status="disputed",
+    )
+    seed_row(
+        db,
+        "bills",
+        supplier="PaintCo",
+        received_on="2027-01-06",
+        due_on="2027-02-02",
+        amount_cents=10000,
+        paid_cents=0,
+        status="disputed",
+    )
+    disputes = disputed_bill_exposure(db, as_of="2027-03-01")
+    assert disputes[0]["supplier"] == "TimberCo"
+    assert disputes[0]["disputed_cents"] == 30000
+    assert disputes[0]["dispute_share_bp"] == 7500
