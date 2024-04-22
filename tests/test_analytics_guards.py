@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 import pytest
+
 from conftest import raises_code
 from promptbook.analytics_audience import membership_renewal_forecast
 from promptbook.analytics_finance import period_comparison
