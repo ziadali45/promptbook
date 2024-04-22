@@ -18,6 +18,7 @@ from promptbook.analytics_production import (
     rights_royalty_exposure,
     risk_exposure_by_production,
     scene_progress,
+    scene_running_time,
 )
 
 
@@ -248,3 +249,26 @@ def test_budget_category_burn_flags_overspend(db: sqlite3.Connection) -> None:
     categories = budget_category_burn(db)
     assert categories[0]["burn_bp"] == 12500
     assert categories[0]["overspent"] is True
+
+
+def test_scene_running_time(db: sqlite3.Connection) -> None:
+    tragedy = make_production(db, code="PROD-TRAG", title="Tragedy")
+    for number, minutes, status in (
+        (1, 30, "staged"),
+        (2, 25, "staged"),
+        (3, 20, "staged"),
+        (4, 10, "cut"),
+    ):
+        seed_row(
+            db,
+            "scenes",
+            production_id=tragedy.id,
+            act_number=1,
+            scene_number=number,
+            title=f"Scene {number}",
+            estimated_minutes=minutes,
+            status=status,
+        )
+    timings = scene_running_time(db)
+    assert timings[0]["estimated_minutes"] == 85
+    assert timings[0]["staged_bp"] == 7500
