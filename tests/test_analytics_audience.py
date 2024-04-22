@@ -18,6 +18,7 @@ from promptbook.analytics_audience import (
     survey_by_production,
     survey_recommend_share,
     usher_coverage,
+    usher_no_show_rate,
 )
 
 
@@ -226,3 +227,22 @@ def test_patron_kind_mix(db: sqlite3.Connection) -> None:
     kinds = patron_kind_mix(db)
     assert kinds[0]["patrons"] == 4
     assert kinds[0]["email_consent_bp"] == 7500
+
+
+def test_usher_no_show_rate(db: sqlite3.Connection) -> None:
+    _show, perf = make_performance(db, capacity=70)
+    usher = make_person(db, code="PER-USHER", name="Ute Usher", kind="front_of_house")
+    for status in ("worked", "worked", "worked", "no_show"):
+        seed_row(
+            db,
+            "usher_shifts",
+            performance_id=perf,
+            person_id=usher.id,
+            role="door",
+            starts_at="18:30",
+            ends_at="22:30",
+            status=status,
+        )
+    reliability = usher_no_show_rate(db, since="2027-03-01", until="2027-03-31")
+    assert reliability[0]["no_show_bp"] == 2500
+    assert reliability[0]["worked"] == 3
