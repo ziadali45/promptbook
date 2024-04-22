@@ -47,4 +47,10 @@ def test_missing_record_forecasts(db: sqlite3.Connection) -> None:
 
 def test_period_comparison_window_guard(db: sqlite3.Connection) -> None:
     with raises_code("window_inverted"):
-        period_comparison(db, since="2027-03-31", until="2027-03-01")
+        period_comparison(
+            db,
+            since="2027-03-31",
+            until="2027-03-01",
+            prior_since="2027-02-01",
+            prior_until="2027-02-28",
+        )
