@@ -9,6 +9,7 @@ from promptbook.analytics_operations import (
     actor_role_coverage,
     audit_action_mix,
     audit_by_actor,
+    audit_daily_volume,
     company_dashboard,
     stale_draft_counts,
 )
@@ -81,3 +82,24 @@ def test_audit_action_mix(db: sqlite3.Connection) -> None:
     assert mix[0]["action"] == "create"
     assert mix[0]["event_share_bp"] == 7500
     assert mix[0]["records"] == 3
+
+
+def test_audit_daily_volume(db: sqlite3.Connection) -> None:
+    for day, entity_id in (
+        ("2027-03-05", 1),
+        ("2027-03-05", 2),
+        ("2027-03-05", 3),
+        ("2027-03-06", 4),
+    ):
+        seed_row(
+            db,
+            "audit_log",
+            actor="sam",
+            action="create",
+            entity="production",
+            entity_id=entity_id,
+            created_at=f"{day}T10:00:00",
+        )
+    volume = audit_daily_volume(db, since="2027-03-01", until="2027-03-31")
+    assert volume[0]["day"] == "2027-03-05"
+    assert volume[0]["event_share_bp"] == 7500
