@@ -9,6 +9,7 @@ from promptbook.analytics_inventory import (
     costume_cleaning_pipeline,
     costume_condition_value,
     costume_value_by_period,
+    fitting_due_pressure,
     fitting_pipeline,
     prop_condition_value,
     prop_location_value,
@@ -175,3 +176,28 @@ def test_costume_condition_value(db: sqlite3.Connection) -> None:
     assert wardrobe[0]["condition"] == "good"
     assert wardrobe[0]["value_share_bp"] == 7500
     assert wardrobe[0]["awaiting_cleaning"] == 1
+
+
+def test_fitting_due_pressure(db: sqlite3.Connection) -> None:
+    opera = make_production(db, code="PROD-OPERA", title="Opera")
+    gown = seed_row(db, "costumes", code="COS-OPERA", name="Opera gown")
+    wearer = make_person(db, code="PER-SINGER", name="Sue Singer")
+    for status, due in (
+        ("alterations", "2027-02-20"),
+        ("scheduled", "2027-03-10"),
+        ("fitted", "2027-03-12"),
+        ("scheduled", "2027-03-15"),
+    ):
+        seed_row(
+            db,
+            "costume_fittings",
+            costume_id=gown,
+            person_id=wearer.id,
+            production_id=opera.id,
+            fitting_on="2027-02-15",
+            status=status,
+            due_on=due,
+        )
+    pressure = fitting_due_pressure(db, as_of="2027-03-01")
+    assert pressure[0]["open_fittings"] == 4
+    assert pressure[0]["overdue_bp"] == 2500
