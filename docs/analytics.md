@@ -66,3 +66,33 @@ more. Props compares owned quantity with live assignments.
 Campaigns compare spend with attributed revenue against
 the budget. Cues reports checked cues per production and
 kind, so draft cues cannot hide inside a total.
+
+## Forecasts, dashboard, and ageing
+
+```text
+promptbook analytics attendance --since 2027-03-01 --until 2027-03-31 --limit 20
+promptbook analytics sellout --id 12 --as-of 2027-03-01
+promptbook analytics budget-forecast --id 3 --as-of 2027-03-01
+promptbook analytics audit --since 2027-03-01 --until 2027-03-31
+promptbook analytics dashboard --as-of 2027-03-01
+promptbook analytics weekday-demand --since 2027-03-01 --until 2027-03-31
+promptbook analytics invoice-ageing --as-of 2027-03-15
+promptbook analytics guarantees
+promptbook analytics reorder
+promptbook analytics cover-depth
+```
+
+Attendance refuses a zero or negative limit rather than
+defaulting it. Sellout projects confirmed sales pace to the
+performance date and names a missing performance instead of
+guessing. Budget forecast annualises actual spend against
+the production window. The dashboard is a single object,
+not a list: open productions, upcoming performances,
+confirmed ticket revenue, receivables, payables, open
+risks, and overdue actions. Invoice ageing buckets open
+receivables as current, 1-30, 31-60, 61-90, and over-90
+days past due. Guarantees flags tour stops whose box
+office has not covered the guarantee. Reorder lists
+consumables at or below their reorder level, emptiest
+first. Cover depth shows which productions have accepted
+understudy cover per role.
