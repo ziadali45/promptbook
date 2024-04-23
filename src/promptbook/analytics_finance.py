@@ -57,7 +57,7 @@ def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
 
 def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
     """Grant value and cash received per pipeline status."""
-    rows = query_dicts(
+    pipeline = query_dicts(
         conn,
         """
         SELECT status, COUNT(*) AS grants,
@@ -67,16 +67,15 @@ def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
         FROM grants GROUP BY status ORDER BY awarded_cents DESC, status
         """,
     )
-    for row in rows:
-        row["received_bp"] = share_bp(int(row["received_cents"]), int(row["awarded_cents"]))
-        row["outstanding_cents"] = int(row["awarded_cents"]) - int(row["received_cents"])
-    return rows
+    for stage in pipeline:
+        stage["received_bp"] = share_bp(int(stage["received_cents"]), int(stage["awarded_cents"]))
+        stage["outstanding_cents"] = int(stage["awarded_cents"]) - int(stage["received_cents"])
+    return pipeline
 
 
 def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Received donation value and donor reach per campaign label."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    campaigns = query_dicts(
         conn,
         """
         SELECT campaign, COUNT(*) AS donations,
@@ -87,12 +86,12 @@ def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[st
         WHERE status = 'received' AND donated_on BETWEEN ? AND ?
         GROUP BY campaign ORDER BY received_cents DESC, campaign
         """,
-        (start, end),
+        window(since, until),
     )
-    for row in rows:
-        count = int(row["donations"]) or 1
-        row["average_cents"] = int(row["received_cents"]) // count
-    return rows
+    for campaign in campaigns:
+        gift_count = int(campaign["donations"]) or 1
+        campaign["average_cents"] = int(campaign["received_cents"]) // gift_count
+    return campaigns
 
 
 def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
