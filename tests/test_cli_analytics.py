@@ -59,3 +59,23 @@ def test_analytics_new_report_leaves(cli: CliRunner) -> None:
     assert ageing == {"total": 0, "items": []}
     for leaf in ("guarantees", "reorder", "cover-depth"):
         assert cli.ok("analytics", leaf)["total"] == 0, leaf
+
+
+def test_analytics_dispute_and_campaign_leaves(cli: CliRunner) -> None:
+    disputed = cli.ok("analytics", "disputed-bills", "--as-of", "2027-03-15")
+    assert disputed == {"total": 0, "items": []}
+    statuses = cli.ok("analytics", "campaign-status")
+    assert statuses["total"] == 0
+    pressure = cli.ok("analytics", "fitting-pressure", "--as-of", "2027-03-15")
+    assert pressure["total"] == 0
+
+
+def test_analytics_volume_scene_usher_leaves(cli: CliRunner) -> None:
+    volume = cli.ok("analytics", "audit-volume", "--since", "2027-03-01", "--until", "2027-03-31")
+    assert volume["total"] == 0
+    scenes = cli.ok("analytics", "scene-time")
+    assert scenes == {"total": 0, "items": []}
+    ushers = cli.ok(
+        "analytics", "usher-reliability", "--since", "2027-03-01", "--until", "2027-03-31"
+    )
+    assert ushers["total"] == 0
