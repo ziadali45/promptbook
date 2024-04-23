@@ -19,7 +19,7 @@ from promptbook.store import Conn, query_dicts
 def membership_by_tier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Active memberships and fee income per tier on a date."""
     day = as_of_date(as_of)
-    rows = query_dicts(
+    tiers = query_dicts(
         conn,
         """
         SELECT tier, COUNT(*) AS members,
@@ -32,13 +32,12 @@ def membership_by_tier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day, day),
     )
-    return with_total_share(rows, "member_share_bp", "members")
+    return with_total_share(tiers, "member_share_bp", "members")
 
 
 def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Survey volume, mean rating, and recommendation share per show."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    surveys = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title, COUNT(s.id) AS responses,
@@ -49,15 +48,14 @@ def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str
         WHERE s.submitted_on BETWEEN ? AND ?
         GROUP BY p.id, p.title ORDER BY responses DESC, p.title
         """,
-        (start, end),
+        window(since, until),
     )
-    return with_share(rows, "recommend_bp", "recommends", "responses")
+    return with_share(surveys, "recommend_bp", "recommends", "responses")
 
 
 def access_by_kind(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Access booking demand per kind across performances in a window."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    access_kinds = query_dicts(
         conn,
         """
         SELECT a.kind, COUNT(*) AS bookings, SUM(a.seats) AS seats,
@@ -70,17 +68,17 @@ def access_by_kind(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
           AND a.status != 'cancelled'
         GROUP BY a.kind ORDER BY seats DESC, a.kind
         """,
-        (start, end),
+        window(since, until),
     )
-    return with_total_share(rows, "seat_share_bp", "seats")
+    return with_total_share(access_kinds, "seat_share_bp", "seats")
 
 
 def group_booking_pressure(
     conn: Conn, *, since: str, until: str, limit: int = 20
 ) -> list[dict[str, Any]]:
     """Group seats held against capacity for upcoming performances."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    window_start, window_end = window(since, until)
+    pressures = query_dicts(
         conn,
         """
         SELECT perf.id AS performance_id, perf.performance_on, p.title,
@@ -97,9 +95,9 @@ def group_booking_pressure(
         GROUP BY perf.id, perf.performance_on, p.title, perf.capacity
         ORDER BY group_seats DESC, perf.performance_on LIMIT ?
         """,
-        (start, end, require_limit(limit)),
+        (window_start, window_end, require_limit(limit)),
     )
-    return with_share(rows, "group_share_bp", "group_seats", "capacity")
+    return with_share(pressures, "group_share_bp", "group_seats", "capacity")
 
 
 def patron_consent_mix(conn: Conn) -> list[dict[str, Any]]:
