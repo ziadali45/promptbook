@@ -20,8 +20,7 @@ from promptbook.timeutil import parse_date
 
 def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Seats offered, sold, and fill share per production in a window."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    capacities = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title,
@@ -40,15 +39,14 @@ def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[s
         GROUP BY p.id, p.title
         ORDER BY seats_sold DESC, p.title
         """,
-        (start, end),
+        window(since, until),
     )
-    return with_share(rows, "fill_bp", "seats_sold", "seats_offered")
+    return with_share(capacities, "fill_bp", "seats_sold", "seats_offered")
 
 
 def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Confirmed ticket revenue and refund share per sales channel."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    channels = query_dicts(
         conn,
         """
         SELECT channel,
@@ -61,17 +59,17 @@ def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         FROM ticket_sales WHERE sold_on BETWEEN ? AND ?
         GROUP BY channel ORDER BY revenue_cents DESC, channel
         """,
-        (start, end),
+        window(since, until),
     )
-    return with_total_share(rows, "revenue_share_bp", "revenue_cents")
+    return with_total_share(channels, "revenue_share_bp", "revenue_cents")
 
 
 def performance_fill_ranking(
     conn: Conn, *, since: str, until: str, limit: int = 20
 ) -> list[dict[str, Any]]:
     """Fullest performances in a window, emptiest seats exposed."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    span_start, span_end = window(since, until)
+    ranking = query_dicts(
         conn,
         """
         SELECT perf.id AS performance_id, perf.performance_on, p.title,
@@ -87,18 +85,17 @@ def performance_fill_ranking(
         GROUP BY perf.id, perf.performance_on, p.title, perf.capacity
         ORDER BY seats_sold DESC, perf.performance_on LIMIT ?
         """,
-        (start, end, require_limit(limit)),
+        (span_start, span_end, require_limit(limit)),
     )
-    for row in rows:
-        row["fill_bp"] = share_bp(int(row["seats_sold"]), int(row["capacity"]))
-        row["seats_left"] = max(int(row["capacity"]) - int(row["seats_sold"]), 0)
-    return rows
+    for ranked in ranking:
+        ranked["fill_bp"] = share_bp(int(ranked["seats_sold"]), int(ranked["capacity"]))
+        ranked["seats_left"] = max(int(ranked["capacity"]) - int(ranked["seats_sold"]), 0)
+    return ranking
 
 
 def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Refunded share of gross ticket value per production."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    refund_rates = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title,
@@ -113,12 +110,12 @@ def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dic
         WHERE s.sold_on BETWEEN ? AND ?
         GROUP BY p.id, p.title ORDER BY refunded_cents DESC, p.title
         """,
-        (start, end),
+        window(since, until),
     )
-    for row in rows:
-        gross = int(row["kept_cents"]) + int(row["refunded_cents"])
-        row["refund_bp"] = share_bp(int(row["refunded_cents"]), gross)
-    return rows
+    for rate in refund_rates:
+        gross_value = int(rate["kept_cents"]) + int(rate["refunded_cents"])
+        rate["refund_bp"] = share_bp(int(rate["refunded_cents"]), gross_value)
+    return refund_rates
 
 
 def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
