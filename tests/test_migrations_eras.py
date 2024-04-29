@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from promptbook import migrations_audience, migrations_finance
-from promptbook import migrations_foundation, migrations_people_touring
-from promptbook import migrations_production, migrations_technical
+from promptbook import (
+    migrations_audience,
+    migrations_finance,
+    migrations_foundation,
+    migrations_people_touring,
+    migrations_production,
+    migrations_technical,
+)
 from promptbook.migrations import MIGRATIONS
 
 ERA_MODULES = (
