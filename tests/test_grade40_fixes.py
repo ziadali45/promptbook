@@ -8,6 +8,7 @@ import stat
 from pathlib import Path
 
 import pytest
+
 from promptbook import observability
 from promptbook.store import init_db, insert_row, mutation
 
