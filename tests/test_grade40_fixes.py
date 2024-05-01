@@ -8,9 +8,10 @@ import stat
 from pathlib import Path
 
 import pytest
+from conftest import seed_row
 
 from promptbook import observability
-from promptbook.store import init_db, insert_row, mutation
+from promptbook.store import init_db, mutation
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX file modes only")
@@ -23,7 +24,7 @@ def test_database_file_is_owner_only(tmp_path: Path) -> None:
 
 def test_failed_mutation_rolls_back_every_row(db: sqlite3.Connection) -> None:
     with pytest.raises(RuntimeError, match="boom"), mutation(db, "sam"):
-        insert_row(db, "patrons", {"code": "PAT-ROLL", "name": "Rollback"})
+        seed_row(db, "patrons", code="PAT-ROLL", name="Rollback")
         raise RuntimeError("boom")
     count = db.execute("SELECT COUNT(*) FROM patrons WHERE code = 'PAT-ROLL'").fetchone()[0]
     assert count == 0
@@ -31,9 +32,9 @@ def test_failed_mutation_rolls_back_every_row(db: sqlite3.Connection) -> None:
 
 def test_nested_mutation_savepoint_keeps_outer_work(db: sqlite3.Connection) -> None:
     with mutation(db, "sam"):
-        insert_row(db, "patrons", {"code": "PAT-OUTER", "name": "Outer"})
+        seed_row(db, "patrons", code="PAT-OUTER", name="Outer")
         with pytest.raises(RuntimeError, match="inner"), mutation(db, "sam"):
-            insert_row(db, "patrons", {"code": "PAT-INNER", "name": "Inner"})
+            seed_row(db, "patrons", code="PAT-INNER", name="Inner")
             raise RuntimeError("inner")
     codes = [
         row[0]
