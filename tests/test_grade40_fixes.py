@@ -8,8 +8,8 @@ import stat
 from pathlib import Path
 
 import pytest
-from conftest import seed_row
 
+from conftest import seed_row
 from promptbook import observability
 from promptbook.store import init_db, mutation
 
