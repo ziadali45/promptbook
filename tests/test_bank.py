@@ -7,14 +7,16 @@ import sqlite3
 from conftest import CliRunner, act, raises_code
 from promptbook.bank import (
     create_bank_account,
-    create_bank_line,
     create_statement,
     list_bank_accounts,
-    match_bank_line,
     set_bank_account_active,
-    set_bank_line_status,
     set_statement_status,
     statement_summary,
+)
+from promptbook.bank_lines import (
+    create_bank_line,
+    match_bank_line,
+    set_bank_line_status,
     unmatched_lines,
 )
 from promptbook.donors import create_donation, create_donor

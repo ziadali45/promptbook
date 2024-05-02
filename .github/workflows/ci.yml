@@ -37,6 +37,10 @@ jobs:
         run: python tools/editorconfig_check.py
       - name: Dependency audit
         run: pip-audit
+      - name: SBOM generation check
+        run: |
+          python tools/sbom.py > /tmp/sbom.cdx.json
+          python -c "import json; d=json.load(open('/tmp/sbom.cdx.json')); assert d['bomFormat']=='CycloneDX' and d['components']"
       - name: Secret scan
         run: |
           ! git grep -nE '(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{32,})' -- . ':!uv.lock'

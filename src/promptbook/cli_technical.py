@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import technical
+from promptbook import consumables, equipment, technical
 from promptbook.cli_core import ArgSpec, Leaf
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import (
@@ -83,8 +83,8 @@ SHOW_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
 _EQUIPMENT: tuple[ArgSpec, ...] = (
     CODE,
     NAME,
-    ("category", "choice", technical.EQUIPMENT_CATEGORIES),
-    ("condition", "choice", technical.EQUIPMENT_CONDITIONS),
+    ("category", "choice", equipment.EQUIPMENT_CATEGORIES),
+    ("condition", "choice", equipment.EQUIPMENT_CONDITIONS),
     ("location", "text", None),
     NOTES,
 )
@@ -92,25 +92,25 @@ _EQUIPMENT: tuple[ArgSpec, ...] = (
 EQUIPMENT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="equipment",
     specs=_EQUIPMENT,
-    creator=technical.create_equipment,
-    lister=technical.list_equipment,
-    getter=technical.get_equipment,
-    updater=technical.update_equipment,
-    set_active=technical.set_equipment_active,
+    creator=equipment.create_equipment,
+    lister=equipment.list_equipment,
+    getter=equipment.get_equipment,
+    updater=equipment.update_equipment,
+    set_active=equipment.set_equipment_active,
     list_fields=("id", "code", "name", "category", "condition", "active"),
     add_required=("code", "name"),
     extra=(
         as_of_report_leaf(
             "overdue-checks",
             "equipment past its safety check date",
-            technical.overdue_checks,
+            equipment.overdue_checks,
             ("equipment_id", "code", "name", "next_due_on", "days_overdue"),
         ),
     ),
 )
 
 _CHECK: tuple[ArgSpec, ...] = (
-    ("result", "choice", technical.CHECK_RESULTS),
+    ("result", "choice", equipment.CHECK_RESULTS),
     ("checked_by", "text", None),
     NOTES,
 )
@@ -118,10 +118,10 @@ _CHECK: tuple[ArgSpec, ...] = (
 CHECK_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="safety check",
     specs=_CHECK,
-    creator=technical.record_safety_check,
-    lister=technical.list_safety_checks,
-    getter=technical.get_safety_check,
-    updater=technical.update_safety_check,
+    creator=equipment.record_safety_check,
+    lister=equipment.list_safety_checks,
+    getter=equipment.get_safety_check,
+    updater=equipment.update_safety_check,
     statuses=(),
     setter=None,
     list_fields=("id", "checked_on", "result", "next_due_on"),
@@ -142,24 +142,24 @@ _CONSUMABLE: tuple[ArgSpec, ...] = (
 CONSUMABLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
     entity="consumable",
     specs=_CONSUMABLE,
-    creator=technical.create_consumable,
-    lister=technical.list_consumables,
-    getter=technical.get_consumable,
-    updater=technical.update_consumable,
-    set_active=technical.set_consumable_active,
+    creator=consumables.create_consumable,
+    lister=consumables.list_consumables,
+    getter=consumables.get_consumable,
+    updater=consumables.update_consumable,
+    set_active=consumables.set_consumable_active,
     list_fields=("id", "code", "name", "stock", "reorder_level", "active"),
     add_required=("code", "name"),
     extra=(
         plain_report_leaf(
             "low-stock",
             "consumables at reorder level",
-            technical.low_stock,
+            consumables.low_stock,
             ("consumable_id", "code", "name", "stock", "reorder_level"),
         ),
         (
             "adjust",
             "adjust consumable stock",
-            lambda a, c: technical.adjust_stock(_conn(c), a.id, actor="cli", delta=a.delta),
+            lambda a, c: consumables.adjust_stock(_conn(c), a.id, actor="cli", delta=a.delta),
             args_with(
                 (("id", "int", None), ("delta", "int", None)),
                 required=("id", "delta"),
@@ -181,12 +181,12 @@ _RISK: tuple[ArgSpec, ...] = (
 RISK_ASSESSMENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     entity="risk assessment",
     specs=_RISK,
-    creator=technical.create_risk_assessment,
-    lister=technical.list_risk_assessments,
-    getter=technical.get_risk_assessment,
-    updater=technical.update_risk_assessment,
-    setter=technical.set_risk_assessment_status,
-    statuses=technical.RISK_STATUSES,
+    creator=consumables.create_risk_assessment,
+    lister=consumables.list_risk_assessments,
+    getter=consumables.get_risk_assessment,
+    updater=consumables.update_risk_assessment,
+    setter=consumables.set_risk_assessment_status,
+    statuses=consumables.RISK_STATUSES,
     list_fields=("id", "activity", "likelihood", "impact", "status"),
     add_specs=(
         ("assessed_on", "text", None),
@@ -197,7 +197,7 @@ RISK_ASSESSMENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         plain_report_leaf(
             "high",
             "approved high-scoring risk assessments",
-            technical.high_risks,
+            consumables.high_risks,
             ("risk_assessment_id", "activity", "score", "assessed_on"),
         ),
     ),

@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from promptbook import __version__
+from promptbook.cli_analytics import ANALYTICS_LEAVES
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
     GROUP_LEAVES,
@@ -154,6 +155,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("donors", "donors", DONOR_LEAVES),
     ("donations", "donations", DONATION_LEAVES),
     ("reports", "finance reports", REPORT_LEAVES),
+    ("analytics", "cross-production analytics", ANALYTICS_LEAVES),
     ("bank-accounts", "bank accounts", BANK_ACCOUNT_LEAVES),
     ("bank-statements", "bank statements", BANK_STATEMENT_LEAVES),
     ("bank-lines", "bank statement lines", BANK_LINE_LEAVES),
