@@ -38,6 +38,17 @@ promptbook castings status --id 1 --status accepted
 promptbook castings board --id 1
 ```
 
+First-run checklist:
+
+1. Install with `pip install -e ".[dev]"` (or use the container image).
+2. Initialise a database file; it is created owner-only (`0600`).
+3. Add one production, one person, and one role as above.
+4. Offer and accept a casting, then read the casting board.
+5. Run `promptbook healthcheck` and
+   `promptbook analytics dashboard --as-of 2027-03-01`.
+6. Back up with the transfer export before experimenting;
+   see [Import, export, and backup](docs/transfer.md).
+
 Every command prints JSON. Exit code 0 means answered, 1 means
 a conflict or missing record, and 2 means unusable input.
 Invalid values are refused with a stable error code; nothing
