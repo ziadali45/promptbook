@@ -74,6 +74,13 @@ reproduce against a throwaway database.
 | Audit log | Actor spoofing | Caller-asserted attribution, documented as non-authentication |
 | Role grants | Self-escalation | Self-grant refused; creator cannot approve own record |
 
+These controls are exercised by tests:
+`tests/test_grade40_fixes.py` pins the owner-only database
+mode and transaction rollback/savepoint behaviour, and the
+transfer tests pin SHA-256 bundle verification before
+restore. CI also runs a tracked-file secret scan and
+`pip-audit` on every change.
+
 Rotate `SENTRY_DSN` by issuing a new DSN in the provider
 and updating the environment; no other secret exists to
 rotate. Retain backups only as long as the underlying
