@@ -11,7 +11,7 @@ from promptbook.store import Conn, query_dicts
 
 def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
     """Readiness completion share per active production."""
-    rows = query_dicts(
+    readiness = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title, p.status,
@@ -25,13 +25,13 @@ def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY blocked_items DESC, p.title
         """,
     )
-    return with_share(rows, "ready_bp", "done_items", "items")
+    return with_share(readiness, "ready_bp", "done_items", "items")
 
 
 def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Milestone outcomes per production, with overdue pending count."""
     day = as_of_date(as_of)
-    rows = query_dicts(
+    health = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title, COUNT(m.id) AS milestones,
@@ -45,12 +45,12 @@ def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
-    return with_share(rows, "reached_bp", "reached", "milestones")
+    return with_share(health, "reached_bp", "reached", "milestones")
 
 
 def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
     """Planned, committed, and actual budget burn per production."""
-    rows = query_dicts(
+    burns = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title,
@@ -64,15 +64,15 @@ def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY p.id, p.title ORDER BY actual_cents DESC, p.title
         """,
     )
-    for row in rows:
-        row["burn_bp"] = share_bp(int(row["actual_cents"]), int(row["planned_cents"]))
-        row["remaining_cents"] = int(row["planned_cents"]) - int(row["actual_cents"])
-    return rows
+    for burn in burns:
+        burn["burn_bp"] = share_bp(int(burn["actual_cents"]), int(burn["planned_cents"]))
+        burn["remaining_cents"] = int(burn["planned_cents"]) - int(burn["actual_cents"])
+    return burns
 
 
 def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
     """Open risk count and likelihood-impact exposure per production."""
-    rows = query_dicts(
+    exposures = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title,
@@ -86,10 +86,10 @@ def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY p.id, p.title ORDER BY exposure DESC, p.title
         """,
     )
-    widest = max((int(row["exposure"]) for row in rows), default=0)
-    for row in rows:
-        row["exposure_bp"] = share_bp(int(row["exposure"]), widest)
-    return rows
+    widest_exposure = max((int(entry["exposure"]) for entry in exposures), default=0)
+    for entry in exposures:
+        entry["exposure_bp"] = share_bp(int(entry["exposure"]), widest_exposure)
+    return exposures
 
 
 def scene_progress(conn: Conn) -> list[dict[str, Any]]:
