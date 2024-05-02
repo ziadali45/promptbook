@@ -8,13 +8,15 @@ from conftest import CliRunner, act, make_performance, raises_code
 from promptbook.marketing import (
     campaign_summary,
     channel_report,
-    create_asset,
     create_campaign,
+    record_spend,
+    set_campaign_status,
+)
+from promptbook.press import (
+    create_asset,
     invite_press,
     press_quotes,
-    record_spend,
     set_asset_status,
-    set_campaign_status,
     set_press_invitation_status,
     update_press_invitation,
 )

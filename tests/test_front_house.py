@@ -8,15 +8,17 @@ from conftest import CliRunner, act, make_performance, make_person, raises_code
 from promptbook.front_house import (
     create_incident,
     create_lost_property,
-    create_merchandise,
     create_shift,
+    open_incidents,
+    set_lost_property_status,
+    stale_lost_property,
+)
+from promptbook.merchandise import (
+    create_merchandise,
     get_merchandise,
     merch_summary,
-    open_incidents,
     sell_merchandise,
-    set_lost_property_status,
     set_merchandise_active,
-    stale_lost_property,
 )
 from promptbook.people import set_person_active
 

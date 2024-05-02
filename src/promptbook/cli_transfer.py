@@ -10,7 +10,7 @@ from typing import Any
 from promptbook import transfer
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_specs import ArgSpec, Leaf, args_with
+from promptbook.cli_specs import ArgSpec, Leaf, args_with, defaulted
 from promptbook.errors import validation
 from promptbook.store import Conn
 
@@ -105,7 +105,9 @@ TRANSFER_LEAVES: tuple[Leaf, ...] = (
         "audit",
         "recent audit trail entries",
         lambda a, c: list_result(
-            transfer.audit_trail(_conn(c), actor=a.actor, entity=a.entity, limit=a.limit or 50),
+            transfer.audit_trail(
+                _conn(c), actor=a.actor, entity=a.entity, limit=defaulted(a.limit, 50)
+            ),
             ("id", "actor", "action", "entity", "entity_id", "created_at"),
         ),
         args_with(

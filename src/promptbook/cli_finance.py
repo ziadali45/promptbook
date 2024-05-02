@@ -29,6 +29,7 @@ from promptbook.cli_specs import (
     ArgSpec,
     Leaf,
     args_with,
+    defaulted,
     spec_values,
 )
 
@@ -331,7 +332,7 @@ REPORT_LEAVES: tuple[Leaf, ...] = (
         "cashflow",
         "cashflow forecast",
         lambda a, c: list_result(
-            finance_reports.cashflow_forecast(_conn(c), as_of=a.as_of, weeks=a.weeks or 8),
+            finance_reports.cashflow_forecast(_conn(c), as_of=a.as_of, weeks=defaulted(a.weeks, 8)),
             ("week_start", "inflow_cents", "outflow_cents", "net_cents"),
         ),
         args_with(
