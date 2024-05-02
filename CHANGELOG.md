@@ -6,6 +6,28 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2024-12-28
+
+### Added
+
+- Cross-production analytics: box office, production
+  health, finance, audience, people, touring, inventory,
+  marketing, and operations reports with basis-point
+  shares, forecasts, a company dashboard, and ageing
+  buckets, exposed through `promptbook analytics`.
+- CycloneDX SBOM generated from the committed lockfile in
+  CI and release workflows.
+
+### Changed
+
+- Migrations split into era modules and bank lines,
+  equipment, consumables, mailing, merchandise, and press
+  split out of their parent modules, each under the size
+  cap with same-commit deletions.
+- CLI numeric flags no longer silently default an explicit
+  zero; invalid values reach domain validation and are
+  refused with a stable error code.
+
 ## [0.6.0] - 2024-12-28
 
 ### Added
