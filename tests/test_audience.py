@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import CliRunner, act, make_performance, make_production, raises_code
+from promptbook.access_bookings import create_access_booking
 from promptbook.audience import (
-    create_access_booking,
     create_group_booking,
     create_membership,
     create_patron,
