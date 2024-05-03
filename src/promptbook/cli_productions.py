@@ -93,8 +93,6 @@ REHEARSAL_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=rehearsals.list_rehearsals,
     getter=rehearsals.get_rehearsal,
     updater=rehearsals.update_rehearsal,
-    statuses=(),
-    setter=None,
     list_fields=("id", "rehearsal_on", "starts_at", "ends_at", "venue", "focus"),
     add_specs=(
         ("rehearsal_on", "text", None),
