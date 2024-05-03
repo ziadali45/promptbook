@@ -147,8 +147,6 @@ MERCH_SALE_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=merchandise.list_merch_sales,
     getter=merchandise.get_merch_sale,
     updater=merchandise.update_merch_sale,
-    statuses=(),
-    setter=None,
     list_fields=("id", "sold_on", "quantity", "total_cents", "channel"),
     add_specs=(
         ("sold_on", "text", None),
