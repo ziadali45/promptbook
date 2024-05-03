@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import audience, mailing
+from promptbook import access_bookings, audience, mailing
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, register_family_leaves
@@ -112,7 +112,7 @@ GROUP_LEAVES: tuple[Leaf, ...] = child_leaves(
 
 
 _ACCESS: tuple[ArgSpec, ...] = (
-    ("kind", "choice", audience.ACCESS_KINDS),
+    ("kind", "choice", access_bookings.ACCESS_KINDS),
     ("seats", "int", None),
     ("companion_seats", "int", None),
     NOTES,
@@ -121,12 +121,12 @@ _ACCESS: tuple[ArgSpec, ...] = (
 ACCESS_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="access booking",
     specs=_ACCESS,
-    creator=audience.create_access_booking,
-    lister=audience.list_access_bookings,
-    getter=audience.get_access_booking,
-    updater=audience.update_access_booking,
-    statuses=audience.ACCESS_STATUSES,
-    setter=audience.set_access_booking_status,
+    creator=access_bookings.create_access_booking,
+    lister=access_bookings.list_access_bookings,
+    getter=access_bookings.get_access_booking,
+    updater=access_bookings.update_access_booking,
+    statuses=access_bookings.ACCESS_STATUSES,
+    setter=access_bookings.set_access_booking_status,
     list_fields=("id", "kind", "seats", "companion_seats", "status"),
     add_specs=(("patron_id", "int", None),),
     add_required=("kind",),
