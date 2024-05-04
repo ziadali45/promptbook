@@ -9,8 +9,8 @@ from promptbook.cli_register import (
     child_leaves,
     plain_report_leaf,
     register_family_leaves,
-    window_report_leaf,
 )
+from promptbook.cli_report_leaves import window_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _VENUE: tuple[ArgSpec, ...] = (

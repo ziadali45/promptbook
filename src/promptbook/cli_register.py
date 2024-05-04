@@ -23,7 +23,6 @@ from promptbook.cli_core import (
 from promptbook.cli_specs import (
     ACTIVE,
     ID,
-    WINDOW_ARGS,
     ArgSpec,
     Configure,
     Handler,
@@ -60,28 +59,6 @@ def register_leaves(
         update_leaf("update", f"{article} {entity}", specs, updater),
         active_leaf("set-active", f"{article} {entity}", set_active),
         *extra,
-    )
-
-
-def id_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf taking ``--id`` and printing rows as a list."""
-
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c), a.id), fields),
-        args_with((ID,), required=("id",)),
-    )
-
-
-def window_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf taking ``--since``/``--until``."""
-
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c), since=a.since, until=a.until), fields),
-        WINDOW_ARGS,
     )
 
 

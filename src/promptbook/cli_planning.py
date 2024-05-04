@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from promptbook import assignments, budgets, planning, risks
-from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf
 
 _BUDGET: tuple[ArgSpec, ...] = (

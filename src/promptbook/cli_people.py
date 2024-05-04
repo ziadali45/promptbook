@@ -5,7 +5,8 @@ from __future__ import annotations
 from promptbook import contracts, people_depth
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf, args_with
 
 _AVAILABILITY: tuple[ArgSpec, ...] = (
