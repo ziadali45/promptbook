@@ -13,7 +13,6 @@ from typing import Any
 from promptbook.cli_core import (
     active_leaf,
     actor_call,
-    list_result,
     page_handler,
     record_handler,
     require_conn,
@@ -59,27 +58,6 @@ def register_leaves(
         update_leaf("update", f"{article} {entity}", specs, updater),
         active_leaf("set-active", f"{article} {entity}", set_active),
         *extra,
-    )
-
-
-def as_of_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf taking ``--as-of``."""
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c), as_of=a.as_of), fields),
-        args_with((("as_of", "text", None),), required=("as_of",)),
-    )
-
-
-def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf with no arguments."""
-
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c)), fields),
-        args_with(()),
     )
 
 

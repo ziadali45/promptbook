@@ -3,13 +3,8 @@
 from __future__ import annotations
 
 from promptbook import people, productions, rehearsals
-from promptbook.cli_register import (
-    child_leaves,
-    plain_report_leaf,
-    register_family_leaves,
-    status_leaf,
-)
-from promptbook.cli_report_leaves import window_report_leaf
+from promptbook.cli_register import child_leaves, register_family_leaves, status_leaf
+from promptbook.cli_report_leaves import plain_report_leaf, window_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 
 _PRODUCTION: tuple[ArgSpec, ...] = (

@@ -14,12 +14,8 @@ from promptbook.cli_core import (
     update_leaf,
 )
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import (
-    as_of_report_leaf,
-    plain_report_leaf,
-    register_family_leaves,
-    stateful_leaves,
-)
+from promptbook.cli_register import register_family_leaves, stateful_leaves
+from promptbook.cli_report_leaves import as_of_report_leaf, plain_report_leaf
 from promptbook.cli_specs import (
     CODE,
     ID,

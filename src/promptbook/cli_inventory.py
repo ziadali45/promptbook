@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 from promptbook import costumes, props
-from promptbook.cli_register import (
-    child_leaves,
-    plain_report_leaf,
-    register_family_leaves,
-)
-from promptbook.cli_report_leaves import id_report_leaf
+from promptbook.cli_register import child_leaves, register_family_leaves
+from promptbook.cli_report_leaves import id_report_leaf, plain_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 from promptbook.inventory import ASSIGNMENT_STATUSES, CONDITIONS
 
