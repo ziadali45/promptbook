@@ -34,3 +34,24 @@ def window_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ..
         lambda a, c: list_result(fn(require_conn(c), since=a.since, until=a.until), fields),
         WINDOW_ARGS,
     )
+
+
+def as_of_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf taking ``--as-of``."""
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c), as_of=a.as_of), fields),
+        args_with((("as_of", "text", None),), required=("as_of",)),
+    )
+
+
+def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
+    """Report leaf with no arguments."""
+
+    return (
+        name,
+        help_text,
+        lambda a, c: list_result(fn(require_conn(c)), fields),
+        args_with(()),
+    )

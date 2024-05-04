@@ -5,13 +5,8 @@ from __future__ import annotations
 from promptbook import front_house, merchandise
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import (
-    as_of_report_leaf,
-    child_leaves,
-    plain_report_leaf,
-    register_family_leaves,
-    stateful_leaves,
-)
+from promptbook.cli_register import child_leaves, register_family_leaves, stateful_leaves
+from promptbook.cli_report_leaves import as_of_report_leaf, plain_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with, defaulted
 
 _SHIFT: tuple[ArgSpec, ...] = (
