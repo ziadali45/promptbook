@@ -16,7 +16,8 @@ from promptbook import (
 )
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import as_of_report_leaf, plain_report_leaf, window_report_leaf
+from promptbook.cli_register import as_of_report_leaf, plain_report_leaf
+from promptbook.cli_report_leaves import window_report_leaf
 from promptbook.cli_specs import ID, Leaf, args_with, defaulted
 
 ANALYTICS_LEAVES: tuple[Leaf, ...] = (

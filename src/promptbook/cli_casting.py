@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from promptbook import castings, roles
 from promptbook.cli_core import active_leaf
-from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf
 from promptbook.cli_specs import NAME, NOTES, ArgSpec, Leaf
 
 _ROLE: tuple[ArgSpec, ...] = (
