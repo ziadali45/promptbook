@@ -29,8 +29,6 @@ from promptbook.cli_finance import (
     DONOR_LEAVES,
     ENTRY_LEAVES,
     ENTRY_REPORT_LEAVES,
-    GRANT_LEAVES,
-    GRANT_REPORT_LEAVES,
     INVOICE_LEAVES,
     INVOICE_REPORT_LEAVES,
     LINE_LEAVES,
@@ -44,6 +42,7 @@ from promptbook.cli_front import (
     MERCH_SALE_LEAVES,
     SHIFT_LEAVES,
 )
+from promptbook.cli_funding import GRANT_LEAVES, GRANT_REPORT_LEAVES
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
