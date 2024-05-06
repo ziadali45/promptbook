@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from promptbook import accounts, donors, finance_reports, invoices, journals
+from promptbook import accounts, finance_reports, invoices, journals
 from promptbook.cli_core import (
     actor_call,
     list_result,
@@ -216,39 +216,6 @@ PAYMENT_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
     show_leaf("show", "payment", invoices.get_payment),
-)
-
-_DONATION: tuple[ArgSpec, ...] = (
-    ("amount_cents", "text", None),
-    ("method", "choice", donors.METHODS),
-    ("campaign", "text", None),
-    NOTES,
-)
-
-DONATION_LEAVES: tuple[Leaf, ...] = stateful_leaves(
-    entity="donation",
-    specs=_DONATION,
-    creator=donors.create_donation,
-    lister=donors.list_donations,
-    getter=donors.get_donation,
-    updater=donors.update_donation,
-    statuses=donors.DONATION_STATUSES,
-    setter=donors.set_donation_status,
-    list_fields=("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
-    add_specs=(
-        ("donor_id", "int", None),
-        ("donated_on", "text", None),
-        ("production_id", "int", None),
-    ),
-    add_required=("donor_id", "donated_on", "amount_cents"),
-    extra=(
-        plain_report_leaf(
-            "campaigns",
-            "campaign totals",
-            donors.campaign_totals,
-            ("campaign", "donations", "total_cents"),
-        ),
-    ),
 )
 
 REPORT_LEAVES: tuple[Leaf, ...] = (
