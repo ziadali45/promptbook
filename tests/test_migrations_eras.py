@@ -6,6 +6,7 @@ from pathlib import Path
 
 from promptbook import (
     migrations_audience,
+    migrations_company,
     migrations_finance,
     migrations_foundation,
     migrations_people_touring,
@@ -21,12 +22,13 @@ ERA_MODULES = (
     migrations_finance,
     migrations_audience,
     migrations_technical,
+    migrations_company,
 )
 
 
 def test_migration_versions_are_contiguous_from_one() -> None:
     versions = [version for version, _name, _stmts in MIGRATIONS]
-    assert versions == list(range(1, 33))
+    assert versions == list(range(1, 34))
     assert all(statements for _v, _n, statements in MIGRATIONS)
     assert all(name.strip() for _v, name, _s in MIGRATIONS)
 
