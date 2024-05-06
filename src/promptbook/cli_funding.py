@@ -85,3 +85,37 @@ DONOR_LEAVES: tuple[Leaf, ...] = register_family_leaves(
         ),
     ),
 )
+
+
+_DONATION: tuple[ArgSpec, ...] = (
+    ("amount_cents", "text", None),
+    ("method", "choice", donors.METHODS),
+    ("campaign", "text", None),
+    NOTES,
+)
+
+DONATION_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="donation",
+    specs=_DONATION,
+    creator=donors.create_donation,
+    lister=donors.list_donations,
+    getter=donors.get_donation,
+    updater=donors.update_donation,
+    statuses=donors.DONATION_STATUSES,
+    setter=donors.set_donation_status,
+    list_fields=("id", "donor_id", "donated_on", "amount_cents", "campaign", "status"),
+    add_specs=(
+        ("donor_id", "int", None),
+        ("donated_on", "text", None),
+        ("production_id", "int", None),
+    ),
+    add_required=("donor_id", "donated_on", "amount_cents"),
+    extra=(
+        plain_report_leaf(
+            "campaigns",
+            "campaign totals",
+            donors.campaign_totals,
+            ("campaign", "donations", "total_cents"),
+        ),
+    ),
+)
