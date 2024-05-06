@@ -7,11 +7,11 @@ funding families each stay under the module size cap.
 
 from __future__ import annotations
 
-from promptbook import grants
+from promptbook import donors, grants
 from promptbook.cli_core import actor_call, record_handler
-from promptbook.cli_register import stateful_leaves
+from promptbook.cli_register import register_family_leaves, stateful_leaves
 from promptbook.cli_report_leaves import plain_report_leaf
-from promptbook.cli_specs import CODE, ID, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _GRANT: tuple[ArgSpec, ...] = (
     CODE,
@@ -53,5 +53,35 @@ GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
         "funding summary",
         grants.funding_summary,
         ("restricted", "grants", "awarded_cents", "received_cents", "outstanding_cents"),
+    ),
+)
+
+
+_DONOR: tuple[ArgSpec, ...] = (
+    NAME,
+    ("email", "text", None),
+    ("kind", "choice", donors.KINDS),
+    NOTES,
+)
+
+DONOR_LEAVES: tuple[Leaf, ...] = register_family_leaves(
+    entity="donor",
+    specs=_DONOR,
+    creator=donors.create_donor,
+    lister=donors.list_donors,
+    getter=donors.get_donor,
+    updater=donors.update_donor,
+    set_active=donors.set_donor_active,
+    list_fields=("id", "name", "email", "kind", "active"),
+    add_required=("name",),
+    choice_field="kind",
+    choice_values=donors.KINDS,
+    extra=(
+        plain_report_leaf(
+            "totals",
+            "donor totals",
+            donors.donor_totals,
+            ("donor_id", "donor_name", "donations", "total_cents"),
+        ),
     ),
 )
