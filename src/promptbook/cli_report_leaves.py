@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.cli_core import list_result, require_conn
-from promptbook.cli_specs import ID, WINDOW_ARGS, Leaf, args_with
+from promptbook.cli_core import actor_call, list_result, record_handler, require_conn
+from promptbook.cli_specs import ID, WINDOW_ARGS, ArgSpec, Leaf, args_with, spec_values
 
 
 def id_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
@@ -54,4 +54,26 @@ def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...
         help_text,
         lambda a, c: list_result(fn(require_conn(c)), fields),
         args_with(()),
+    )
+
+
+def status_leaf(
+    entity: str,
+    setter: Any,
+    statuses: tuple[str, ...],
+    name: str = "status",
+    specs: tuple[ArgSpec, ...] = (),
+) -> Leaf:
+    """Status leaf taking ``--id``, ``--status``, and extras."""
+    return (
+        name,
+        f"set {entity} status",
+        record_handler(
+            lambda a, c: actor_call(setter, c, a.id, status=a.status, **spec_values(a, specs))
+        ),
+        args_with(
+            (("status", "choice", statuses), *specs),
+            ID,
+            required=("id", "status"),
+        ),
     )

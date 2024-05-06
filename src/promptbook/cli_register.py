@@ -19,6 +19,7 @@ from promptbook.cli_core import (
     show_leaf,
     update_leaf,
 )
+from promptbook.cli_report_leaves import status_leaf
 from promptbook.cli_specs import (
     ACTIVE,
     ID,
@@ -58,28 +59,6 @@ def register_leaves(
         update_leaf("update", f"{article} {entity}", specs, updater),
         active_leaf("set-active", f"{article} {entity}", set_active),
         *extra,
-    )
-
-
-def status_leaf(
-    entity: str,
-    setter: Any,
-    statuses: tuple[str, ...],
-    name: str = "status",
-    specs: tuple[ArgSpec, ...] = (),
-) -> Leaf:
-    """Status leaf taking ``--id``, ``--status``, and extras."""
-    return (
-        name,
-        f"set {entity} status",
-        record_handler(
-            lambda a, c: actor_call(setter, c, a.id, status=a.status, **spec_values(a, specs))
-        ),
-        args_with(
-            (("status", "choice", statuses), *specs),
-            ID,
-            required=("id", "status"),
-        ),
     )
 
 
