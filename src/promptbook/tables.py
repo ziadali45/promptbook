@@ -276,5 +276,13 @@ TABLES: dict[str, tuple[str, ...]] = {
     "actor_roles": ("id", "actor", "role", "granted_by",
                     "active", "notes", "created_at",
                     "updated_at"),
+    "audition_sessions": ("id", "production_id", "role_id",
+                          "session_on", "starts_at", "ends_at",
+                          "venue", "panel", "capacity", "status",
+                          "notes", "created_at", "updated_at"),
+    "auditionees": ("id", "session_id", "person_id", "name",
+                    "email", "slot_at", "status", "score",
+                    "decision", "notes", "created_at",
+                    "updated_at"),
 }
 # fmt: on
