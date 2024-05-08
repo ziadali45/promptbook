@@ -9,11 +9,16 @@ has actually seen the auditionee.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
+from promptbook.roles import get_role
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields
 
 SESSION_STATUSES = ("scheduled", "open", "closed", "cancelled")
 SESSION_TRANSITIONS = {
@@ -53,3 +58,39 @@ set_session_status = status_setter(
 list_sessions = _SESSIONS.child_lister(
     get_production, "production_id", "session_on", SESSION_STATUSES
 )
+
+
+def create_session(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    session_on: str,
+    starts_at: str,
+    ends_at: str,
+    role_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> AuditionSession:
+    """Schedule a session; the window must run forwards."""
+    get_production(conn, production_id)
+    if role_id is not None:
+        role = get_role(conn, role_id)
+        if role.production_id != production_id:
+            raise conflict("audition_role_mismatch", "role belongs to another production")
+    cleaned = clean_fields(values, _SESSION_SPECS, partial=False)
+    start = parse_time("starts_at", starts_at)
+    finish = parse_time("ends_at", ends_at)
+    if finish <= start:
+        raise conflict("audition_window_invalid", "session must end after it starts")
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "role_id": role_id,
+        "session_on": parse_date("session_on", session_on).isoformat(),
+        "starts_at": start,
+        "ends_at": finish,
+        "capacity": cleaned.get("capacity") or 12,
+        "status": "scheduled",
+    }
+    return _SESSIONS.create(conn, row, actor, now)
