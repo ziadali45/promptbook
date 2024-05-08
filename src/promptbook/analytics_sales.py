@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import Any
 
 from promptbook.analytics_common import (
-    as_of_date,
     require_limit,
     share_bp,
     window,
     with_share,
     with_total_share,
 )
-from promptbook.errors import not_found
 from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_date
 
 
 def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -220,45 +216,6 @@ def price_band_sales(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     for band in bands:
         band["revenue_share_bp"] = share_bp(int(band["revenue_cents"]), gross)
     return bands
-
-
-def sellout_forecast(conn: Conn, performance_id: int, *, as_of: str) -> dict[str, Any]:
-    """Projected sellout date from the recent confirmed sales pace."""
-    day = parse_date("as_of", as_of_date(as_of))
-    rows = query_dicts(
-        conn,
-        """
-        SELECT perf.capacity, perf.performance_on,
-               COALESCE(SUM(s.quantity), 0) AS sold,
-               MIN(s.sold_on) AS first_sale
-        FROM performances perf
-        LEFT JOIN ticket_sales s
-          ON s.performance_id = perf.id AND s.status = 'confirmed'
-        WHERE perf.id = ? GROUP BY perf.capacity, perf.performance_on
-        """,
-        (performance_id,),
-    )
-    if not rows:
-        raise not_found("performance", performance_id)
-    row = rows[0]
-    sold, capacity = int(row["sold"]), int(row["capacity"])
-    result: dict[str, Any] = {
-        "performance_id": performance_id,
-        "capacity": capacity,
-        "sold": sold,
-        "seats_left": max(capacity - sold, 0),
-        "performance_on": row["performance_on"],
-        "projected_sellout_on": None,
-    }
-    if sold >= capacity and capacity > 0:
-        result["projected_sellout_on"] = day.isoformat()
-    elif sold > 0 and row["first_sale"]:
-        span = max((day - parse_date("first_sale", str(row["first_sale"]))).days, 1)
-        pace = sold / span
-        days_left = int((capacity - sold) / pace) + 1
-        result["projected_sellout_on"] = (day + timedelta(days=days_left)).isoformat()
-        result["seats_per_day_x10"] = int(pace * 10)
-    return result
 
 
 def repeat_buyer_rate(conn: Conn, *, since: str, until: str) -> dict[str, Any]:

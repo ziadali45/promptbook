@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from promptbook import (
     analytics_audience,
+    analytics_boxoffice,
     analytics_finance,
     analytics_inventory,
     analytics_marketing,
@@ -125,7 +126,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     (
         "sellout",
         "projected sellout for a performance",
-        lambda a, c: analytics_sales.sellout_forecast(_conn(c), a.id, as_of=a.as_of),
+        lambda a, c: analytics_boxoffice.sellout_forecast(_conn(c), a.id, as_of=a.as_of),
         args_with((("as_of", "text", None),), ID, required=("id", "as_of")),
     ),
     (
