@@ -35,3 +35,30 @@ MIGRATION_33: tuple[str, ...] = (
     )""",
     "CREATE INDEX auditionee_session_idx ON auditionees (session_id, status)",
 )
+
+
+MIGRATION_34: tuple[str, ...] = (
+    """
+    CREATE TABLE payroll_runs (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        period_start TEXT NOT NULL, period_end TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE payslip_lines (
+        id INTEGER PRIMARY KEY,
+        run_id INTEGER NOT NULL REFERENCES payroll_runs (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        contract_id INTEGER REFERENCES contracts (id),
+        gross_cents INTEGER NOT NULL DEFAULT 0,
+        deductions_cents INTEGER NOT NULL DEFAULT 0,
+        net_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'pending',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX payslip_run_idx ON payslip_lines (run_id, status)",
+)

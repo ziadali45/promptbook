@@ -284,5 +284,12 @@ TABLES: dict[str, tuple[str, ...]] = {
                     "email", "slot_at", "status", "score",
                     "decision", "notes", "created_at",
                     "updated_at"),
+    "payroll_runs": ("id", "code", "period_start", "period_end",
+                     "status", "notes", "created_at",
+                     "updated_at"),
+    "payslip_lines": ("id", "run_id", "person_id", "contract_id",
+                      "gross_cents", "deductions_cents",
+                      "net_cents", "status", "notes",
+                      "created_at", "updated_at"),
 }
 # fmt: on
