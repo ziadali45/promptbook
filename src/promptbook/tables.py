@@ -291,5 +291,12 @@ TABLES: dict[str, tuple[str, ...]] = {
                       "gross_cents", "deductions_cents",
                       "net_cents", "status", "notes",
                       "created_at", "updated_at"),
+    "gift_vouchers": ("id", "code", "face_cents", "balance_cents",
+                      "purchaser", "issued_on", "expires_on",
+                      "status", "notes", "created_at",
+                      "updated_at"),
+    "voucher_redemptions": ("id", "voucher_id", "performance_id",
+                            "redeemed_on", "amount_cents", "notes",
+                            "created_at", "updated_at"),
 }
 # fmt: on
