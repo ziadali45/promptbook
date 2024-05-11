@@ -94,3 +94,42 @@ def create_session(
         "status": "scheduled",
     }
     return _SESSIONS.create(conn, row, actor, now)
+
+
+AUDITIONEE_STATUSES = ("booked", "seen", "no_show", "withdrawn")
+AUDITIONEE_TRANSITIONS = {
+    "booked": ("seen", "no_show", "withdrawn"),
+    "seen": (),
+    "no_show": ("booked",),
+    "withdrawn": ("booked",),
+}
+DECISIONS = ("pending", "offered", "reserve", "rejected")
+
+
+@dataclass(frozen=True)
+class Auditionee(TimestampedRecord):
+    session_id: int
+    person_id: int | None
+    name: str
+    email: str
+    slot_at: str
+    status: str
+    score: int | None
+    decision: str
+    notes: str
+
+
+_AUDITIONEES = Family("auditionees", Auditionee, "auditionee")
+_AUDITIONEE_SPECS: dict[str, FieldSpec] = {
+    "name": ("text", 160),
+    "email": ("optional_text", 200),
+    "notes": ("optional_text", 500),
+}
+get_auditionee = _AUDITIONEES.get
+update_auditionee = _AUDITIONEES.updater(_AUDITIONEE_SPECS)
+set_auditionee_status = status_setter(
+    "auditionees", "auditionee", get_auditionee, AUDITIONEE_STATUSES, AUDITIONEE_TRANSITIONS
+)
+list_auditionees = _AUDITIONEES.child_lister(
+    get_session, "session_id", "slot_at", AUDITIONEE_STATUSES
+)
