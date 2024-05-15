@@ -15,10 +15,10 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.roles import get_role
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 SESSION_STATUSES = ("scheduled", "open", "closed", "cancelled")
 SESSION_TRANSITIONS = {
@@ -133,3 +133,41 @@ set_auditionee_status = status_setter(
 list_auditionees = _AUDITIONEES.child_lister(
     get_session, "session_id", "slot_at", AUDITIONEE_STATUSES
 )
+
+
+def book_auditionee(
+    conn: Conn,
+    session_id: int,
+    *,
+    actor: str,
+    slot_at: str = "",
+    person_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Auditionee:
+    """Book an auditionee; a full or cancelled session refuses."""
+    cleaned = clean_fields(values, _AUDITIONEE_SPECS, partial=False)
+    require_present(cleaned, "auditionee", "name")
+    slot = parse_time("slot_at", slot_at) if slot_at else ""
+    with mutation(conn, actor, now):
+        session = get_session(conn, session_id)
+        if session.status in ("closed", "cancelled"):
+            raise conflict("audition_session_closed", "session is not taking bookings")
+        if slot and not session.starts_at <= slot < session.ends_at:
+            raise conflict("audition_slot_outside", "slot falls outside the session window")
+        booked = query_dicts(
+            conn,
+            "SELECT COUNT(*) AS taken FROM auditionees WHERE session_id = ? AND status = 'booked'",
+            (session_id,),
+        )[0]
+        if int(booked["taken"]) >= session.capacity:
+            raise conflict("audition_session_full", "session is at capacity")
+        row = {
+            **cleaned,
+            "session_id": session_id,
+            "person_id": person_id,
+            "slot_at": slot,
+            "status": "booked",
+            "decision": "pending",
+        }
+        return _AUDITIONEES.create(conn, row, actor, now)
