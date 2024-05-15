@@ -9,9 +9,14 @@ change once the run is approved.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.validation import FieldSpec
+from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 RUN_STATUSES = ("draft", "calculated", "approved", "paid", "cancelled")
 RUN_TRANSITIONS = {
@@ -41,3 +46,44 @@ _RUN_SPECS: dict[str, FieldSpec] = {
 get_run = _RUNS.get
 update_run = _RUNS.updater(_RUN_SPECS, unique_field="code")
 list_runs = _RUNS.lister("period_start", {"status": RUN_STATUSES}, active=False)
+
+
+def create_run(
+    conn: Conn,
+    *,
+    actor: str,
+    period_start: str,
+    period_end: str,
+    now: Stamp = None,
+    **values: Any,
+) -> PayrollRun:
+    """Open a draft run; the pay period must run forwards."""
+    cleaned = clean_fields(values, _RUN_SPECS, partial=False)
+    require_present(cleaned, "payroll_run", "code")
+    start = parse_date("period_start", period_start)
+    finish = parse_date("period_end", period_end)
+    if finish < start:
+        raise conflict("payroll_period_invalid", "period must end on or after it starts")
+    row = {
+        **cleaned,
+        "period_start": start.isoformat(),
+        "period_end": finish.isoformat(),
+        "status": "draft",
+    }
+    return _RUNS.create(conn, row, actor, now, unique_field="code")
+
+
+def _run_guard(conn: Conn, run: PayrollRun, target: str, extra: dict[str, Any]) -> None:
+    if target == "approved":
+        counted = query_dicts(
+            conn,
+            "SELECT COUNT(*) AS lines FROM payslip_lines WHERE run_id = ?",
+            (run.id,),
+        )[0]
+        if int(counted["lines"]) == 0:
+            raise conflict("payroll_run_empty", "a run with no payslip lines cannot be approved")
+
+
+set_run_status = status_setter(
+    "payroll_runs", "payroll_run", get_run, RUN_STATUSES, RUN_TRANSITIONS, guard=_run_guard
+)
