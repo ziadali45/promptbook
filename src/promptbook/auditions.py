@@ -15,7 +15,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.roles import get_role
-from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -171,3 +171,46 @@ def book_auditionee(
             "decision": "pending",
         }
         return _AUDITIONEES.create(conn, row, actor, now)
+
+
+def record_score(
+    conn: Conn,
+    auditionee_id: int,
+    *,
+    actor: str,
+    score: int,
+    now: Stamp = None,
+) -> Auditionee:
+    """Score an auditionee the panel has seen, 0 to 100."""
+    if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
+        raise conflict("audition_score_invalid", "score must be an integer 0..100")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        hopeful = get_auditionee(conn, auditionee_id)
+        if hopeful.status != "seen":
+            raise conflict("audition_not_seen", "only a seen auditionee can be scored")
+        update_row(conn, "auditionees", auditionee_id, {"score": score, "updated_at": stamp})
+        return get_auditionee(conn, auditionee_id)
+
+
+def record_decision(
+    conn: Conn,
+    auditionee_id: int,
+    *,
+    actor: str,
+    decision: str,
+    now: Stamp = None,
+) -> Auditionee:
+    """Record the casting decision for a seen auditionee."""
+    if decision not in DECISIONS or decision == "pending":
+        raise conflict("audition_decision_invalid", f"unknown decision {decision}")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        hopeful = get_auditionee(conn, auditionee_id)
+        if hopeful.status != "seen":
+            raise conflict("audition_not_seen", "only a seen auditionee gets a decision")
+        update_row(
+            conn,
+            "auditionees",
+            auditionee_id,
+            {"decision": decision, "updated_at": stamp},
+        )
+        return get_auditionee(conn, auditionee_id)
