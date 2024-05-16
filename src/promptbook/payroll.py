@@ -87,3 +87,28 @@ def _run_guard(conn: Conn, run: PayrollRun, target: str, extra: dict[str, Any]) 
 set_run_status = status_setter(
     "payroll_runs", "payroll_run", get_run, RUN_STATUSES, RUN_TRANSITIONS, guard=_run_guard
 )
+
+LINE_STATUSES = ("pending", "paid", "void")
+
+
+@dataclass(frozen=True)
+class PayslipLine(TimestampedRecord):
+    run_id: int
+    person_id: int
+    contract_id: int | None
+    gross_cents: int
+    deductions_cents: int
+    net_cents: int
+    status: str
+    notes: str
+
+
+_LINES = Family("payslip_lines", PayslipLine, "payslip_line")
+_LINE_SPECS: dict[str, FieldSpec] = {
+    "gross_cents": _PAY_MONEY,
+    "deductions_cents": _PAY_MONEY,
+    "notes": ("optional_text", 500),
+}
+get_line = _LINES.get
+update_line = _LINES.updater({"notes": ("optional_text", 500)})
+list_lines = _LINES.child_lister(get_run, "run_id", "id", LINE_STATUSES)
