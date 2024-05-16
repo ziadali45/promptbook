@@ -11,9 +11,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.contracts import get_contract
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.people import get_person
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -112,3 +114,41 @@ _LINE_SPECS: dict[str, FieldSpec] = {
 get_line = _LINES.get
 update_line = _LINES.updater({"notes": ("optional_text", 500)})
 list_lines = _LINES.child_lister(get_run, "run_id", "id", LINE_STATUSES)
+
+
+def add_line(
+    conn: Conn,
+    run_id: int,
+    person_id: int,
+    *,
+    actor: str,
+    contract_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> PayslipLine:
+    """Add a line to a draft run; net is gross minus deductions."""
+    cleaned = clean_fields(values, _LINE_SPECS, partial=False)
+    gross = int(cleaned.get("gross_cents") or 0)
+    deductions = int(cleaned.get("deductions_cents") or 0)
+    if deductions > gross:
+        raise conflict("payroll_deductions_exceed", "deductions cannot exceed gross pay")
+    with mutation(conn, actor, now):
+        run = get_run(conn, run_id)
+        if run.status not in ("draft", "calculated"):
+            raise conflict("payroll_run_locked", "lines cannot change after approval")
+        get_person(conn, person_id)
+        if contract_id is not None:
+            contract = get_contract(conn, contract_id)
+            if contract.person_id != person_id:
+                raise conflict("payroll_contract_mismatch", "contract belongs to another person")
+        row = {
+            **cleaned,
+            "run_id": run_id,
+            "person_id": person_id,
+            "contract_id": contract_id,
+            "gross_cents": gross,
+            "deductions_cents": deductions,
+            "net_cents": gross - deductions,
+            "status": "pending",
+        }
+        return _LINES.create(conn, row, actor, now)
