@@ -92,3 +92,21 @@ def issue_voucher(
 set_voucher_status = status_setter(
     "gift_vouchers", "gift_voucher", get_voucher, VOUCHER_STATUSES, VOUCHER_TRANSITIONS
 )
+
+
+@dataclass(frozen=True)
+class VoucherRedemption(TimestampedRecord):
+    voucher_id: int
+    performance_id: int | None
+    redeemed_on: str
+    amount_cents: int
+    notes: str
+
+
+_REDEMPTIONS = Family("voucher_redemptions", VoucherRedemption, "voucher_redemption")
+_REDEMPTION_SPECS: dict[str, FieldSpec] = {
+    "amount_cents": _VOUCHER_MONEY,
+    "notes": ("optional_text", 500),
+}
+get_redemption = _REDEMPTIONS.get
+list_redemptions = _REDEMPTIONS.child_lister(get_voucher, "voucher_id", "redeemed_on")
