@@ -13,7 +13,8 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp
+from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp, mutation, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -110,3 +111,47 @@ _REDEMPTION_SPECS: dict[str, FieldSpec] = {
 }
 get_redemption = _REDEMPTIONS.get
 list_redemptions = _REDEMPTIONS.child_lister(get_voucher, "voucher_id", "redeemed_on")
+
+
+def redeem_voucher(
+    conn: Conn,
+    voucher_id: int,
+    *,
+    actor: str,
+    redeemed_on: str,
+    performance_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> VoucherRedemption:
+    """Draw down a voucher balance, refusing over-redemption."""
+    cleaned = clean_fields(values, _REDEMPTION_SPECS, partial=False)
+    amount = int(cleaned.get("amount_cents") or 0)
+    if amount <= 0:
+        raise conflict("voucher_amount_required", "a redemption needs an amount")
+    day = parse_date("redeemed_on", redeemed_on)
+    if performance_id is not None:
+        get_performance(conn, performance_id)
+    with mutation(conn, actor, now) as (_actor, stamp):
+        voucher = get_voucher(conn, voucher_id)
+        if voucher.status not in ("active", "part_used"):
+            raise conflict("voucher_not_redeemable", "voucher cannot be redeemed")
+        if voucher.expires_on and day.isoformat() > voucher.expires_on:
+            raise conflict("voucher_expired", "voucher expired before this redemption")
+        if amount > voucher.balance_cents:
+            raise conflict("voucher_overredeemed", "redemption exceeds the balance")
+        balance = voucher.balance_cents - amount
+        status = "redeemed" if balance == 0 else "part_used"
+        update_row(
+            conn,
+            "gift_vouchers",
+            voucher_id,
+            {"balance_cents": balance, "status": status, "updated_at": stamp},
+        )
+        row = {
+            **cleaned,
+            "voucher_id": voucher_id,
+            "performance_id": performance_id,
+            "redeemed_on": day.isoformat(),
+            "amount_cents": amount,
+        }
+        return _REDEMPTIONS.create(conn, row, actor, now)
