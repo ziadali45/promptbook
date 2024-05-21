@@ -214,3 +214,42 @@ def record_decision(
             {"decision": decision, "updated_at": stamp},
         )
         return get_auditionee(conn, auditionee_id)
+
+
+def session_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Booked, seen, and offered counts per session."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS session_id, s.session_on, s.capacity, s.status,
+               COUNT(a.id) AS auditionees,
+               COALESCE(SUM(a.status = 'seen'), 0) AS seen,
+               COALESCE(SUM(a.decision = 'offered'), 0) AS offered,
+               COALESCE(SUM(a.decision = 'reserve'), 0) AS reserves
+        FROM audition_sessions s
+        LEFT JOIN auditionees a ON a.session_id = s.id
+        WHERE s.production_id = ?
+        GROUP BY s.id, s.session_on, s.capacity, s.status
+        ORDER BY s.session_on, s.id
+        """,
+        (production_id,),
+    )
+
+
+def decision_board(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Seen auditionees ranked by score for one production."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT a.id AS auditionee_id, a.name, a.score, a.decision,
+               s.session_on, r.name AS role_name
+        FROM auditionees a
+        JOIN audition_sessions s ON s.id = a.session_id
+        LEFT JOIN roles r ON r.id = s.role_id
+        WHERE s.production_id = ? AND a.status = 'seen'
+        ORDER BY a.score DESC, a.name
+        """,
+        (production_id,),
+    )
