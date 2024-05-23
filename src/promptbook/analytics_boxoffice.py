@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from promptbook.analytics_common import as_of_date
+from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.errors import not_found
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
@@ -53,4 +53,30 @@ def sellout_forecast(conn: Conn, performance_id: int, *, as_of: str) -> dict[str
         days_left = int((capacity - sold) / pace) + 1
         result["projected_sellout_on"] = (day + timedelta(days=days_left)).isoformat()
         result["seats_per_day_x10"] = int(pace * 10)
+    return result
+
+
+def repeat_buyer_rate(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
+    """Share of identified buyers who bought more than once."""
+    start, end = window(since, until)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT COUNT(*) AS buyers,
+               COALESCE(SUM(orders > 1), 0) AS repeat_buyers,
+               COALESCE(SUM(orders), 0) AS orders,
+               COALESCE(SUM(revenue), 0) AS revenue_cents
+        FROM (
+            SELECT buyer_email, COUNT(*) AS orders,
+                   SUM(total_cents) AS revenue
+            FROM ticket_sales
+            WHERE status = 'confirmed' AND buyer_email != ''
+              AND sold_on BETWEEN ? AND ?
+            GROUP BY buyer_email
+        )
+        """,
+        (start, end),
+    )
+    result = dict(rows[0])
+    result["repeat_bp"] = share_bp(int(result["repeat_buyers"]), int(result["buyers"]))
     return result
