@@ -5,11 +5,15 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_performance, raises_code, seed_row
-from promptbook.analytics_boxoffice import repeat_buyer_rate, sellout_forecast, weekday_demand
+from promptbook.analytics_boxoffice import (
+    complimentary_share,
+    repeat_buyer_rate,
+    sellout_forecast,
+    weekday_demand,
+)
 from promptbook.analytics_sales import (
     advance_sales_pace,
     capacity_by_production,
-    complimentary_share,
     performance_fill_ranking,
     price_band_sales,
     refund_rate_by_production,
