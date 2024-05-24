@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -155,3 +155,46 @@ def redeem_voucher(
             "amount_cents": amount,
         }
         return _REDEMPTIONS.create(conn, row, actor, now)
+
+
+def voucher_liability(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """Outstanding voucher balance the company still owes."""
+    day = parse_date("as_of", as_of).isoformat()
+    totals = query_dicts(
+        conn,
+        """
+        SELECT COUNT(*) AS vouchers,
+               COALESCE(SUM(balance_cents), 0) AS liability_cents,
+               COALESCE(SUM(face_cents), 0) AS face_cents,
+               COALESCE(SUM(CASE WHEN expires_on IS NOT NULL
+                                  AND expires_on < ?
+                            THEN balance_cents ELSE 0 END), 0)
+                   AS expired_balance_cents
+        FROM gift_vouchers
+        WHERE status IN ('active', 'part_used')
+        """,
+        (day,),
+    )[0]
+    totals["as_of"] = day
+    totals["spent_cents"] = int(totals["face_cents"]) - int(totals["liability_cents"])
+    return totals
+
+
+def redemption_totals(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Redemptions grouped by month in a window."""
+    start = parse_date("since", since).isoformat()
+    finish = parse_date("until", until).isoformat()
+    if finish < start:
+        raise conflict("window_inverted", "until must be on or after since")
+    return query_dicts(
+        conn,
+        """
+        SELECT substr(redeemed_on, 1, 7) AS month,
+               COUNT(*) AS redemptions,
+               SUM(amount_cents) AS amount_cents
+        FROM voucher_redemptions
+        WHERE redeemed_on BETWEEN ? AND ?
+        GROUP BY month ORDER BY month
+        """,
+        (start, finish),
+    )
