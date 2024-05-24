@@ -19,6 +19,7 @@ from promptbook.cli_audience import (
 from promptbook.cli_bank import BANK_ACCOUNT_LEAVES, BANK_LINE_LEAVES, BANK_STATEMENT_LEAVES
 from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
+from promptbook.cli_company import SESSION_LEAVES
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_finance import (
@@ -186,6 +187,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("assets", "marketing assets", ASSET_LEAVES),
     ("transfer", "import, export, backup, audit", TRANSFER_LEAVES),
     ("actor-roles", "actor roles", ACTOR_ROLE_LEAVES),
+    ("audition-sessions", "audition sessions", SESSION_LEAVES),
 )
 
 
