@@ -152,3 +152,43 @@ def add_line(
             "status": "pending",
         }
         return _LINES.create(conn, row, actor, now)
+
+
+def run_totals(conn: Conn, run_id: int) -> dict[str, Any]:
+    """Gross, deductions, and net for one run."""
+    run = get_run(conn, run_id)
+    totals = query_dicts(
+        conn,
+        """
+        SELECT COUNT(*) AS lines,
+               COALESCE(SUM(gross_cents), 0) AS gross_cents,
+               COALESCE(SUM(deductions_cents), 0) AS deductions_cents,
+               COALESCE(SUM(net_cents), 0) AS net_cents,
+               COUNT(DISTINCT person_id) AS people
+        FROM payslip_lines WHERE run_id = ? AND status != 'void'
+        """,
+        (run_id,),
+    )[0]
+    totals["run_id"] = run.id
+    totals["code"] = run.code
+    totals["status"] = run.status
+    return totals
+
+
+def person_pay_history(conn: Conn, person_id: int) -> list[dict[str, Any]]:
+    """Every payslip line for one person, newest period first."""
+    get_person(conn, person_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT l.id AS line_id, r.code AS run_code,
+               r.period_start, r.period_end,
+               l.gross_cents, l.deductions_cents, l.net_cents,
+               l.status
+        FROM payslip_lines l
+        JOIN payroll_runs r ON r.id = l.run_id
+        WHERE l.person_id = ?
+        ORDER BY r.period_start DESC, l.id DESC
+        """,
+        (person_id,),
+    )
