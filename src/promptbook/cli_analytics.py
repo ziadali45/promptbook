@@ -150,7 +150,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     window_report_leaf(
         "weekday-demand",
         "seats sold by performance weekday",
-        analytics_sales.weekday_demand,
+        analytics_boxoffice.weekday_demand,
         ("weekday", "performances", "seats_sold", "revenue_cents", "seats_per_show"),
     ),
     as_of_report_leaf(
