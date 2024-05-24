@@ -218,34 +218,6 @@ def price_band_sales(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     return bands
 
 
-_WEEKDAYS = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
-
-
-def weekday_demand(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Seats sold by performance weekday, strongest day first."""
-    demand = query_dicts(
-        conn,
-        """
-        SELECT CAST(strftime('%w', p.performance_on) AS INTEGER)
-                   AS weekday_index,
-               COUNT(DISTINCT p.id) AS performances,
-               COALESCE(SUM(s.quantity), 0) AS seats_sold,
-               COALESCE(SUM(s.total_cents), 0) AS revenue_cents
-        FROM performances p
-        LEFT JOIN ticket_sales s
-          ON s.performance_id = p.id AND s.status = 'confirmed'
-        WHERE p.performance_on BETWEEN ? AND ?
-          AND p.status != 'cancelled'
-        GROUP BY weekday_index ORDER BY seats_sold DESC, weekday_index
-        """,
-        window(since, until),
-    )
-    for entry in demand:
-        entry["weekday"] = _WEEKDAYS[int(entry["weekday_index"])]
-        entry["seats_per_show"] = int(entry["seats_sold"]) // max(int(entry["performances"]), 1)
-    return demand
-
-
 def complimentary_share(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
     """Free seats as a share of everything confirmed in a window."""
     totals = query_dicts(

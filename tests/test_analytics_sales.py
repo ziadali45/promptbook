@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_performance, raises_code, seed_row
-from promptbook.analytics_boxoffice import repeat_buyer_rate, sellout_forecast
+from promptbook.analytics_boxoffice import repeat_buyer_rate, sellout_forecast, weekday_demand
 from promptbook.analytics_sales import (
     advance_sales_pace,
     capacity_by_production,
@@ -16,7 +16,6 @@ from promptbook.analytics_sales import (
     sales_by_channel,
     ticket_type_mix,
     venue_fill,
-    weekday_demand,
 )
 
 
