@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from promptbook import auditions
+from promptbook import auditions, payroll
 from promptbook.cli_core import actor_call, record_handler
-from promptbook.cli_register import child_leaves
+from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import id_report_leaf
-from promptbook.cli_specs import ID, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import CODE, ID, ID_ARGS, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _SESSION: tuple[ArgSpec, ...] = (
     ("venue", "text", None),
@@ -87,4 +88,53 @@ AUDITIONEE_LEAVES: tuple[Leaf, ...] = child_leaves(
             ),
         ),
     ),
+)
+
+
+_RUN: tuple[ArgSpec, ...] = (CODE, NOTES)
+
+PAYROLL_RUN_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="payroll run",
+    specs=_RUN,
+    creator=payroll.create_run,
+    lister=payroll.list_runs,
+    getter=payroll.get_run,
+    updater=payroll.update_run,
+    statuses=payroll.RUN_STATUSES,
+    setter=payroll.set_run_status,
+    list_fields=("id", "code", "period_start", "period_end", "status"),
+    add_specs=(("period_start", "text", None), ("period_end", "text", None)),
+    add_required=("code", "period_start", "period_end"),
+    extra=(
+        (
+            "totals",
+            "payroll run totals",
+            lambda a, c: payroll.run_totals(_conn(c), a.id),
+            ID_ARGS,
+        ),
+        id_report_leaf(
+            "history",
+            "pay history for a person",
+            payroll.person_pay_history,
+            ("line_id", "run_code", "period_start", "net_cents", "status"),
+        ),
+    ),
+)
+
+_LINE: tuple[ArgSpec, ...] = (
+    ("gross_cents", "text", None),
+    ("deductions_cents", "text", None),
+    NOTES,
+)
+
+PAYSLIP_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="payslip line",
+    specs=_LINE,
+    creator=payroll.add_line,
+    lister=payroll.list_lines,
+    getter=payroll.get_line,
+    updater=payroll.update_line,
+    list_fields=("id", "person_id", "gross_cents", "deductions_cents", "net_cents", "status"),
+    add_specs=(("person_id", "int", None), ("contract_id", "int", None)),
+    add_required=("person_id",),
 )
