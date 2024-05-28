@@ -24,6 +24,7 @@ from promptbook.cli_company import (
     PAYROLL_RUN_LEAVES,
     PAYSLIP_LEAVES,
     SESSION_LEAVES,
+    VOUCHER_LEAVES,
 )
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
@@ -196,6 +197,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("auditionees", "auditionees", AUDITIONEE_LEAVES),
     ("payroll-runs", "payroll runs", PAYROLL_RUN_LEAVES),
     ("payslip-lines", "payslip lines", PAYSLIP_LEAVES),
+    ("gift-vouchers", "gift vouchers", VOUCHER_LEAVES),
 )
 
 
