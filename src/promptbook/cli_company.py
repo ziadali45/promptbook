@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from promptbook import auditions, payroll
+from promptbook import auditions, payroll, vouchers
 from promptbook.cli_core import actor_call, record_handler
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, stateful_leaves
-from promptbook.cli_report_leaves import id_report_leaf
+from promptbook.cli_report_leaves import as_of_report_leaf, id_report_leaf
 from promptbook.cli_specs import CODE, ID, ID_ARGS, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _SESSION: tuple[ArgSpec, ...] = (
@@ -137,4 +137,57 @@ PAYSLIP_LEAVES: tuple[Leaf, ...] = child_leaves(
     list_fields=("id", "person_id", "gross_cents", "deductions_cents", "net_cents", "status"),
     add_specs=(("person_id", "int", None), ("contract_id", "int", None)),
     add_required=("person_id",),
+)
+
+
+_VOUCHER: tuple[ArgSpec, ...] = (
+    CODE,
+    ("face_cents", "text", None),
+    ("purchaser", "text", None),
+    NOTES,
+)
+
+VOUCHER_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="gift voucher",
+    specs=_VOUCHER,
+    creator=vouchers.issue_voucher,
+    lister=vouchers.list_vouchers,
+    getter=vouchers.get_voucher,
+    updater=vouchers.update_voucher,
+    statuses=vouchers.VOUCHER_STATUSES,
+    setter=vouchers.set_voucher_status,
+    list_fields=("id", "code", "face_cents", "balance_cents", "expires_on", "status"),
+    add_specs=(("issued_on", "text", None), ("expires_on", "text", None)),
+    add_required=("code", "face_cents", "issued_on"),
+    extra=(
+        (
+            "redeem",
+            "redeem part of a voucher",
+            record_handler(
+                lambda a, c: actor_call(
+                    vouchers.redeem_voucher,
+                    c,
+                    a.id,
+                    redeemed_on=a.redeemed_on,
+                    performance_id=a.performance_id,
+                    amount_cents=a.amount_cents,
+                )
+            ),
+            args_with(
+                (
+                    ("redeemed_on", "text", None),
+                    ("amount_cents", "text", None),
+                    ("performance_id", "int", None),
+                ),
+                ID,
+                required=("id", "redeemed_on", "amount_cents"),
+            ),
+        ),
+        as_of_report_leaf(
+            "liability",
+            "outstanding voucher liability",
+            lambda conn, as_of: [vouchers.voucher_liability(conn, as_of=as_of)],
+            ("vouchers", "liability_cents", "expired_balance_cents", "spent_cents"),
+        ),
+    ),
 )
