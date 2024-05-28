@@ -49,3 +49,35 @@ def test_audition_cli_round_trip(cli: CliRunner) -> None:
     board = cli.ok("audition-sessions", "board", "--id", str(show["id"]))
     assert board["items"][0]["name"] == "Sue"
 
+
+def test_payroll_cli_round_trip(cli: CliRunner) -> None:
+    person = cli.ok("people", "add", "--code", "PER-CLI", "--name", "Cli Person")
+    run = cli.ok(
+        "payroll-runs",
+        "add",
+        "--code",
+        "PAY-CLI",
+        "--period-start",
+        "2027-05-01",
+        "--period-end",
+        "2027-05-31",
+    )
+    line = cli.ok(
+        "payslip-lines",
+        "add",
+        "--id",
+        str(run["id"]),
+        "--person-id",
+        str(person["id"]),
+        "--gross-cents",
+        "2000",
+        "--deductions-cents",
+        "300",
+    )
+    assert line["net_cents"] == 170000
+    totals = cli.ok("payroll-runs", "totals", "--id", str(run["id"]))
+    assert totals["net_cents"] == 170000
+    history = cli.ok("payroll-runs", "history", "--id", str(person["id"]))
+    assert history["items"][0]["run_code"] == "PAY-CLI"
+
+
