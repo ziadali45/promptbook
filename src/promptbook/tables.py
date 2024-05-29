@@ -298,5 +298,14 @@ TABLES: dict[str, tuple[str, ...]] = {
     "voucher_redemptions": ("id", "voucher_id", "performance_id",
                             "redeemed_on", "amount_cents", "notes",
                             "created_at", "updated_at"),
+    "insurance_policies": ("id", "code", "insurer", "kind",
+                           "cover_cents", "premium_cents",
+                           "starts_on", "ends_on", "status",
+                           "notes", "created_at", "updated_at"),
+    "insurance_claims": ("id", "policy_id", "production_id",
+                         "claimed_on", "incident_on",
+                         "amount_cents", "settled_cents",
+                         "status", "notes", "created_at",
+                         "updated_at"),
 }
 # fmt: on
