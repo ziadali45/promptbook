@@ -118,3 +118,29 @@ MIGRATION_36: tuple[str, ...] = (
     )""",
     "CREATE INDEX claim_policy_idx ON insurance_claims (policy_id, status)",
 )
+
+
+MIGRATION_37: tuple[str, ...] = (
+    """
+    CREATE TABLE script_submissions (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL, writer TEXT NOT NULL,
+        submitted_on TEXT NOT NULL,
+        cast_size INTEGER, running_minutes INTEGER,
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE reader_reports (
+        id INTEGER PRIMARY KEY,
+        submission_id INTEGER NOT NULL REFERENCES script_submissions (id),
+        reader TEXT NOT NULL, reported_on TEXT NOT NULL,
+        score INTEGER, recommendation TEXT NOT NULL DEFAULT 'consider',
+        summary TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX report_submission_idx ON reader_reports (submission_id)",
+)
