@@ -89,3 +89,32 @@ MIGRATION_35: tuple[str, ...] = (
     )""",
     "CREATE INDEX redemption_voucher_idx ON voucher_redemptions (voucher_id)",
 )
+
+
+MIGRATION_36: tuple[str, ...] = (
+    """
+    CREATE TABLE insurance_policies (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        insurer TEXT NOT NULL, kind TEXT NOT NULL,
+        cover_cents INTEGER NOT NULL DEFAULT 0,
+        premium_cents INTEGER NOT NULL DEFAULT 0,
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE insurance_claims (
+        id INTEGER PRIMARY KEY,
+        policy_id INTEGER NOT NULL REFERENCES insurance_policies (id),
+        production_id INTEGER REFERENCES productions (id),
+        claimed_on TEXT NOT NULL, incident_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        settled_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX claim_policy_idx ON insurance_claims (policy_id, status)",
+)
