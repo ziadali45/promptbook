@@ -81,3 +81,30 @@ def test_payroll_cli_round_trip(cli: CliRunner) -> None:
     assert history["items"][0]["run_code"] == "PAY-CLI"
 
 
+def test_voucher_cli_round_trip(cli: CliRunner) -> None:
+    voucher = cli.ok(
+        "gift-vouchers",
+        "add",
+        "--code",
+        "GV-CLI",
+        "--face-cents",
+        "60",
+        "--issued-on",
+        "2027-05-01",
+        "--expires-on",
+        "2028-05-01",
+    )
+    assert voucher["balance_cents"] == 6000
+    spent = cli.ok(
+        "gift-vouchers",
+        "redeem",
+        "--id",
+        str(voucher["id"]),
+        "--redeemed-on",
+        "2027-06-01",
+        "--amount-cents",
+        "25",
+    )
+    assert spent["amount_cents"] == 2500
+    liability = cli.ok("gift-vouchers", "liability", "--as-of", "2027-06-02")
+    assert liability["items"][0]["liability_cents"] == 3500
