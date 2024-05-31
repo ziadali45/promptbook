@@ -144,3 +144,33 @@ MIGRATION_37: tuple[str, ...] = (
     )""",
     "CREATE INDEX report_submission_idx ON reader_reports (submission_id)",
 )
+
+
+MIGRATION_38: tuple[str, ...] = (
+    """
+    CREATE TABLE workshops (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL, facilitator TEXT NOT NULL DEFAULT '',
+        production_id INTEGER REFERENCES productions (id),
+        session_on TEXT NOT NULL,
+        starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
+        capacity INTEGER NOT NULL DEFAULT 20,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE workshop_enrolments (
+        id INTEGER PRIMARY KEY,
+        workshop_id INTEGER NOT NULL REFERENCES workshops (id),
+        name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+        places INTEGER NOT NULL DEFAULT 1,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'booked',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX enrolment_workshop_idx ON workshop_enrolments (workshop_id, status)",
+)
