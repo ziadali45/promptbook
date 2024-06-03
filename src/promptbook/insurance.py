@@ -85,3 +85,39 @@ def create_policy(
 set_policy_status = status_setter(
     "insurance_policies", "insurance_policy", get_policy, POLICY_STATUSES, POLICY_TRANSITIONS
 )
+
+
+CLAIM_STATUSES = ("open", "assessing", "settled", "rejected", "withdrawn")
+CLAIM_TRANSITIONS = {
+    "open": ("assessing", "rejected", "withdrawn"),
+    "assessing": ("settled", "rejected", "withdrawn"),
+    "settled": (),
+    "rejected": ("open",),
+    "withdrawn": ("open",),
+}
+
+
+@dataclass(frozen=True)
+class InsuranceClaim(TimestampedRecord):
+    policy_id: int
+    production_id: int | None
+    claimed_on: str
+    incident_on: str
+    amount_cents: int
+    settled_cents: int
+    status: str
+    notes: str
+
+    @property
+    def outstanding_cents(self) -> int:
+        return self.amount_cents - self.settled_cents
+
+
+_CLAIMS = Family("insurance_claims", InsuranceClaim, "insurance_claim")
+_CLAIM_SPECS: dict[str, FieldSpec] = {
+    "amount_cents": _COVER_MONEY,
+    "notes": ("optional_text", 500),
+}
+get_claim = _CLAIMS.get
+update_claim = _CLAIMS.updater({"notes": ("optional_text", 500)})
+list_claims = _CLAIMS.child_lister(get_policy, "policy_id", "claimed_on", CLAIM_STATUSES)
