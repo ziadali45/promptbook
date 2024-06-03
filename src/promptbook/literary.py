@@ -98,3 +98,27 @@ set_submission_status = status_setter(
     SUBMISSION_TRANSITIONS,
     guard=_submission_guard,
 )
+
+
+@dataclass(frozen=True)
+class ReaderReport(TimestampedRecord):
+    submission_id: int
+    reader: str
+    reported_on: str
+    score: int | None
+    recommendation: str
+    summary: str
+    notes: str
+
+
+_REPORTS = Family("reader_reports", ReaderReport, "reader_report")
+_REPORT_SPECS: dict[str, FieldSpec] = {
+    "reader": ("text", 160),
+    "score": ("int", (0, 100, False)),
+    "recommendation": ("choice", RECOMMENDATIONS),
+    "summary": ("optional_text", 1000),
+    "notes": ("optional_text", 500),
+}
+get_report = _REPORTS.get
+update_report = _REPORTS.updater(_REPORT_SPECS)
+list_reports = _REPORTS.child_lister(get_submission, "submission_id", "reported_on")
