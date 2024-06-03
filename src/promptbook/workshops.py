@@ -94,3 +94,36 @@ def create_workshop(
 set_workshop_status = status_setter(
     "workshops", "workshop", get_workshop, WORKSHOP_STATUSES, WORKSHOP_TRANSITIONS
 )
+
+
+ENROLMENT_STATUSES = ("booked", "attended", "no_show", "cancelled")
+ENROLMENT_TRANSITIONS = {
+    "booked": ("attended", "no_show", "cancelled"),
+    "attended": (),
+    "no_show": ("booked",),
+    "cancelled": ("booked",),
+}
+
+
+@dataclass(frozen=True)
+class WorkshopEnrolment(TimestampedRecord):
+    workshop_id: int
+    name: str
+    email: str
+    places: int
+    paid_cents: int
+    status: str
+    notes: str
+
+
+_ENROLMENTS = Family("workshop_enrolments", WorkshopEnrolment, "workshop_enrolment")
+_ENROLMENT_SPECS: dict[str, FieldSpec] = {
+    "name": ("text", 160),
+    "email": ("optional_text", 200),
+    "places": ("int", (1, 100, False)),
+    "paid_cents": _FEE_MONEY,
+    "notes": ("optional_text", 500),
+}
+get_enrolment = _ENROLMENTS.get
+update_enrolment = _ENROLMENTS.updater(_ENROLMENT_SPECS)
+list_enrolments = _ENROLMENTS.child_lister(get_workshop, "workshop_id", "id", ENROLMENT_STATUSES)
