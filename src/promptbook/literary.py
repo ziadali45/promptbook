@@ -12,7 +12,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -122,3 +122,36 @@ _REPORT_SPECS: dict[str, FieldSpec] = {
 get_report = _REPORTS.get
 update_report = _REPORTS.updater(_REPORT_SPECS)
 list_reports = _REPORTS.child_lister(get_submission, "submission_id", "reported_on")
+
+
+def add_report(
+    conn: Conn,
+    submission_id: int,
+    *,
+    actor: str,
+    reported_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> ReaderReport:
+    """Attach a reader report; reading starts on first report."""
+    cleaned = clean_fields(values, _REPORT_SPECS, partial=False)
+    require_present(cleaned, "reader_report", "reader")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        submission = get_submission(conn, submission_id)
+        if submission.status in ("commissioned", "declined"):
+            raise conflict("submission_closed", "submission is no longer being read")
+        row = {
+            **cleaned,
+            "submission_id": submission_id,
+            "reported_on": parse_date("reported_on", reported_on).isoformat(),
+            "recommendation": cleaned.get("recommendation") or "consider",
+        }
+        report = _REPORTS.create(conn, row, actor, now)
+        if submission.status == "received":
+            update_row(
+                conn,
+                "script_submissions",
+                submission_id,
+                {"status": "reading", "updated_at": stamp},
+            )
+        return report
