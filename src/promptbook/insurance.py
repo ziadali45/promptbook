@@ -12,7 +12,8 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp
+from promptbook.productions import get_production
+from promptbook.store import Conn, Stamp, mutation
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -121,3 +122,49 @@ _CLAIM_SPECS: dict[str, FieldSpec] = {
 get_claim = _CLAIMS.get
 update_claim = _CLAIMS.updater({"notes": ("optional_text", 500)})
 list_claims = _CLAIMS.child_lister(get_policy, "policy_id", "claimed_on", CLAIM_STATUSES)
+
+
+def open_claim(
+    conn: Conn,
+    policy_id: int,
+    *,
+    actor: str,
+    claimed_on: str,
+    incident_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> InsuranceClaim:
+    """Open a claim; the incident must fall inside cover."""
+    cleaned = clean_fields(values, _CLAIM_SPECS, partial=False)
+    amount = int(cleaned.get("amount_cents") or 0)
+    if amount <= 0:
+        raise conflict("claim_amount_required", "a claim needs an amount")
+    incident = parse_date("incident_on", incident_on).isoformat()
+    claimed = parse_date("claimed_on", claimed_on).isoformat()
+    if claimed < incident:
+        raise conflict("claim_before_incident", "claim cannot precede the incident")
+    if production_id is not None:
+        get_production(conn, production_id)
+    with mutation(conn, actor, now):
+        policy = get_policy(conn, policy_id)
+        if not policy.starts_on <= incident <= policy.ends_on:
+            raise conflict("claim_outside_cover", "incident falls outside the policy window")
+        if amount > policy.cover_cents and policy.cover_cents > 0:
+            raise conflict("claim_exceeds_cover", "claim exceeds the cover limit")
+        row = {
+            **cleaned,
+            "policy_id": policy_id,
+            "production_id": production_id,
+            "claimed_on": claimed,
+            "incident_on": incident,
+            "amount_cents": amount,
+            "settled_cents": 0,
+            "status": "open",
+        }
+        return _CLAIMS.create(conn, row, actor, now)
+
+
+set_claim_status = status_setter(
+    "insurance_claims", "insurance_claim", get_claim, CLAIM_STATUSES, CLAIM_TRANSITIONS
+)
