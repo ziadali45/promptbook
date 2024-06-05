@@ -32,3 +32,38 @@ def test_claim_inside_cover(db: sqlite3.Connection) -> None:
         claimed_on="2027-06-10",
         incident_on="2027-06-01",
         amount_cents=25_000,
+    )
+    assert claim.status == "open"
+    assert claim.outstanding_cents == 25_000
+    assert [row.id for row in list_claims(db, policy_id).items] == [claim.id]
+
+
+def test_claim_guards(db: sqlite3.Connection) -> None:
+    policy_id = _policy(db)
+    with raises_code("claim_outside_cover"):
+        act(
+            open_claim,
+            db,
+            policy_id,
+            claimed_on="2028-02-01",
+            incident_on="2028-01-15",
+            amount_cents=1_000,
+        )
+    with raises_code("claim_exceeds_cover"):
+        act(
+            open_claim,
+            db,
+            policy_id,
+            claimed_on="2027-06-10",
+            incident_on="2027-06-01",
+            amount_cents=2_000_000,
+        )
+    with raises_code("claim_before_incident"):
+        act(
+            open_claim,
+            db,
+            policy_id,
+            claimed_on="2027-05-01",
+            incident_on="2027-06-01",
+            amount_cents=1_000,
+        )
