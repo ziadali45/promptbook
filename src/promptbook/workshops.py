@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -127,3 +127,46 @@ _ENROLMENT_SPECS: dict[str, FieldSpec] = {
 get_enrolment = _ENROLMENTS.get
 update_enrolment = _ENROLMENTS.updater(_ENROLMENT_SPECS)
 list_enrolments = _ENROLMENTS.child_lister(get_workshop, "workshop_id", "id", ENROLMENT_STATUSES)
+
+
+def enrol(
+    conn: Conn,
+    workshop_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> WorkshopEnrolment:
+    """Enrol places against capacity; overbooking is refused."""
+    cleaned = clean_fields(values, _ENROLMENT_SPECS, partial=False)
+    require_present(cleaned, "workshop_enrolment", "name")
+    places = int(cleaned.get("places") or 1)
+    with mutation(conn, actor, now):
+        workshop = get_workshop(conn, workshop_id)
+        if workshop.status in ("completed", "cancelled"):
+            raise conflict("workshop_closed", "workshop is not taking enrolments")
+        taken = query_dicts(
+            conn,
+            "SELECT COALESCE(SUM(places), 0) AS taken FROM workshop_enrolments"
+            " WHERE workshop_id = ? AND status = 'booked'",
+            (workshop_id,),
+        )[0]
+        if int(taken["taken"]) + places > workshop.capacity:
+            raise conflict("workshop_full", "enrolment exceeds workshop capacity")
+        row = {
+            **cleaned,
+            "workshop_id": workshop_id,
+            "places": places,
+            "paid_cents": cleaned.get("paid_cents") or 0,
+            "status": "booked",
+        }
+        return _ENROLMENTS.create(conn, row, actor, now)
+
+
+set_enrolment_status = status_setter(
+    "workshop_enrolments",
+    "workshop_enrolment",
+    get_enrolment,
+    ENROLMENT_STATUSES,
+    ENROLMENT_TRANSITIONS,
+)
