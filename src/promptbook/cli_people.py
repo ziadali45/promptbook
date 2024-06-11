@@ -5,7 +5,8 @@ from __future__ import annotations
 from promptbook import contracts, people_depth
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf, args_with
 
 _AVAILABILITY: tuple[ArgSpec, ...] = (
@@ -20,8 +21,6 @@ AVAILABILITY_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=people_depth.list_availability,
     getter=people_depth.get_availability,
     updater=people_depth.update_availability,
-    statuses=(),
-    setter=None,
     list_fields=("id", "kind", "starts_on", "ends_on"),
     add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
     add_required=("starts_on", "ends_on"),
@@ -57,8 +56,6 @@ SKILL_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=people_depth.list_skills,
     getter=people_depth.get_skill,
     updater=people_depth.update_skill,
-    statuses=(),
-    setter=None,
     list_fields=("id", "skill", "level"),
     add_required=("skill",),
     extra=(
@@ -89,8 +86,6 @@ CONTACT_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=people_depth.list_contacts,
     getter=people_depth.get_contact,
     updater=people_depth.update_contact,
-    statuses=(),
-    setter=None,
     list_fields=("id", "name", "relationship", "phone", "is_primary"),
     add_required=("name", "phone"),
 )
@@ -108,8 +103,6 @@ TRAINING_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=people_depth.list_training,
     getter=people_depth.get_training,
     updater=people_depth.update_training,
-    statuses=(),
-    setter=None,
     list_fields=("id", "course", "provider", "completed_on", "expires_on"),
     add_specs=(("completed_on", "text", None), ("expires_on", "text", None)),
     add_required=("course", "completed_on"),

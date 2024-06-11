@@ -5,13 +5,8 @@ from __future__ import annotations
 from promptbook import front_house, merchandise
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import (
-    as_of_report_leaf,
-    child_leaves,
-    plain_report_leaf,
-    register_family_leaves,
-    stateful_leaves,
-)
+from promptbook.cli_register import child_leaves, register_family_leaves, stateful_leaves
+from promptbook.cli_report_leaves import as_of_report_leaf, plain_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with, defaulted
 
 _SHIFT: tuple[ArgSpec, ...] = (
@@ -147,8 +142,6 @@ MERCH_SALE_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=merchandise.list_merch_sales,
     getter=merchandise.get_merch_sale,
     updater=merchandise.update_merch_sale,
-    statuses=(),
-    setter=None,
     list_fields=("id", "sold_on", "quantity", "total_cents", "channel"),
     add_specs=(
         ("sold_on", "text", None),

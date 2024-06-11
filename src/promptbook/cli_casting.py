@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from promptbook import castings, roles
 from promptbook.cli_core import active_leaf
-from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf
 from promptbook.cli_specs import NAME, NOTES, ArgSpec, Leaf
 
 _ROLE: tuple[ArgSpec, ...] = (
@@ -23,8 +24,6 @@ ROLE_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=roles.list_roles,
     getter=roles.get_role,
     updater=roles.update_role,
-    statuses=(),
-    setter=None,
     list_fields=("id", "code", "name", "kind", "billing_order", "active"),
     add_required=("code", "name"),
     extra=(

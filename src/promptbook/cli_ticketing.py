@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from promptbook import performances, ticketing
-from promptbook.cli_register import child_leaves, id_report_leaf, window_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf, window_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf
 
 _PERFORMANCE: tuple[ArgSpec, ...] = (
@@ -70,8 +71,6 @@ TICKET_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=ticketing.list_ticket_types,
     getter=ticketing.get_ticket_type,
     updater=ticketing.update_ticket_type,
-    statuses=(),
-    setter=None,
     list_fields=("id", "code", "name", "price_cents", "allocation", "active"),
     add_required=("code", "name"),
     add_name="add-type",

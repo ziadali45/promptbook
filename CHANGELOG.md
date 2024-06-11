@@ -6,6 +6,28 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2024-12-28
+
+### Added
+
+- Auditions: sessions with capacity and slot guards,
+  auditionees, scores, casting decisions, and a decision
+  board per production.
+- Payroll runs and payslip lines with derived net pay, an
+  empty-run approval guard, run totals, and pay history.
+- Gift vouchers with balance-drawn redemptions, expiry
+  guards, and outstanding liability reporting.
+- Insurance policies and claims bounded by cover windows,
+  script submissions with reader reports, and education
+  workshops with capacity-guarded enrolments.
+
+### Changed
+
+- CLI register, finance, and sales-analytics modules split
+  at real seams (report leaves, funding leaves, box-office
+  analytics) with same-commit deletions; child leaves now
+  default to no status flow instead of repeating it.
+
 ## [0.7.0] - 2024-12-28
 
 ### Added

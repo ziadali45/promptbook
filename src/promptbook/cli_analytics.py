@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from promptbook import (
     analytics_audience,
+    analytics_boxoffice,
     analytics_finance,
     analytics_inventory,
     analytics_marketing,
@@ -16,7 +17,11 @@ from promptbook import (
 )
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import as_of_report_leaf, plain_report_leaf, window_report_leaf
+from promptbook.cli_report_leaves import (
+    as_of_report_leaf,
+    plain_report_leaf,
+    window_report_leaf,
+)
 from promptbook.cli_specs import ID, Leaf, args_with, defaulted
 
 ANALYTICS_LEAVES: tuple[Leaf, ...] = (
@@ -121,7 +126,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     (
         "sellout",
         "projected sellout for a performance",
-        lambda a, c: analytics_sales.sellout_forecast(_conn(c), a.id, as_of=a.as_of),
+        lambda a, c: analytics_boxoffice.sellout_forecast(_conn(c), a.id, as_of=a.as_of),
         args_with((("as_of", "text", None),), ID, required=("id", "as_of")),
     ),
     (
@@ -145,7 +150,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     window_report_leaf(
         "weekday-demand",
         "seats sold by performance weekday",
-        analytics_sales.weekday_demand,
+        analytics_boxoffice.weekday_demand,
         ("weekday", "performances", "seats_sold", "revenue_cents", "seats_per_show"),
     ),
     as_of_report_leaf(

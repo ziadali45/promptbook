@@ -1,0 +1,110 @@
+"""CLI round trips for auditions, payroll, and vouchers."""
+
+from __future__ import annotations
+
+from conftest import CliRunner
+
+
+def test_audition_cli_round_trip(cli: CliRunner) -> None:
+    show = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-CLI",
+        "--title",
+        "Cli Show",
+        "--opens-on",
+        "2027-05-01",
+        "--closes-on",
+        "2027-05-20",
+    )
+    session = cli.ok(
+        "audition-sessions",
+        "add",
+        "--id",
+        str(show["id"]),
+        "--session-on",
+        "2027-04-01",
+        "--starts-at",
+        "10:00",
+        "--ends-at",
+        "12:00",
+        "--capacity",
+        "5",
+    )
+    assert session["status"] == "scheduled"
+    hopeful = cli.ok(
+        "auditionees",
+        "add",
+        "--id",
+        str(session["id"]),
+        "--name",
+        "Sue",
+        "--slot-at",
+        "10:30",
+    )
+    cli.ok("auditionees", "status", "--id", str(hopeful["id"]), "--status", "seen")
+    scored = cli.ok("auditionees", "score", "--id", str(hopeful["id"]), "--score", "77")
+    assert scored["score"] == 77
+    board = cli.ok("audition-sessions", "board", "--id", str(show["id"]))
+    assert board["items"][0]["name"] == "Sue"
+
+
+def test_payroll_cli_round_trip(cli: CliRunner) -> None:
+    person = cli.ok("people", "add", "--code", "PER-CLI", "--name", "Cli Person")
+    run = cli.ok(
+        "payroll-runs",
+        "add",
+        "--code",
+        "PAY-CLI",
+        "--period-start",
+        "2027-05-01",
+        "--period-end",
+        "2027-05-31",
+    )
+    line = cli.ok(
+        "payslip-lines",
+        "add",
+        "--id",
+        str(run["id"]),
+        "--person-id",
+        str(person["id"]),
+        "--gross-cents",
+        "2000",
+        "--deductions-cents",
+        "300",
+    )
+    assert line["net_cents"] == 170000
+    totals = cli.ok("payroll-runs", "totals", "--id", str(run["id"]))
+    assert totals["net_cents"] == 170000
+    history = cli.ok("payroll-runs", "history", "--id", str(person["id"]))
+    assert history["items"][0]["run_code"] == "PAY-CLI"
+
+
+def test_voucher_cli_round_trip(cli: CliRunner) -> None:
+    voucher = cli.ok(
+        "gift-vouchers",
+        "add",
+        "--code",
+        "GV-CLI",
+        "--face-cents",
+        "60",
+        "--issued-on",
+        "2027-05-01",
+        "--expires-on",
+        "2028-05-01",
+    )
+    assert voucher["balance_cents"] == 6000
+    spent = cli.ok(
+        "gift-vouchers",
+        "redeem",
+        "--id",
+        str(voucher["id"]),
+        "--redeemed-on",
+        "2027-06-01",
+        "--amount-cents",
+        "25",
+    )
+    assert spent["amount_cents"] == 2500
+    liability = cli.ok("gift-vouchers", "liability", "--as-of", "2027-06-02")
+    assert liability["items"][0]["liability_cents"] == 3500

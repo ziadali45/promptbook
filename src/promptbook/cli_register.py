@@ -13,17 +13,16 @@ from typing import Any
 from promptbook.cli_core import (
     active_leaf,
     actor_call,
-    list_result,
     page_handler,
     record_handler,
     require_conn,
     show_leaf,
     update_leaf,
 )
+from promptbook.cli_report_leaves import status_leaf
 from promptbook.cli_specs import (
     ACTIVE,
     ID,
-    WINDOW_ARGS,
     ArgSpec,
     Configure,
     Handler,
@@ -63,71 +62,6 @@ def register_leaves(
     )
 
 
-def id_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf taking ``--id`` and printing rows as a list."""
-
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c), a.id), fields),
-        args_with((ID,), required=("id",)),
-    )
-
-
-def window_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf taking ``--since``/``--until``."""
-
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c), since=a.since, until=a.until), fields),
-        WINDOW_ARGS,
-    )
-
-
-def as_of_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf taking ``--as-of``."""
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c), as_of=a.as_of), fields),
-        args_with((("as_of", "text", None),), required=("as_of",)),
-    )
-
-
-def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...]) -> Leaf:
-    """Report leaf with no arguments."""
-
-    return (
-        name,
-        help_text,
-        lambda a, c: list_result(fn(require_conn(c)), fields),
-        args_with(()),
-    )
-
-
-def status_leaf(
-    entity: str,
-    setter: Any,
-    statuses: tuple[str, ...],
-    name: str = "status",
-    specs: tuple[ArgSpec, ...] = (),
-) -> Leaf:
-    """Status leaf taking ``--id``, ``--status``, and extras."""
-    return (
-        name,
-        f"set {entity} status",
-        record_handler(
-            lambda a, c: actor_call(setter, c, a.id, status=a.status, **spec_values(a, specs))
-        ),
-        args_with(
-            (("status", "choice", statuses), *specs),
-            ID,
-            required=("id", "status"),
-        ),
-    )
-
-
 def child_leaves(
     *,
     entity: str,
@@ -136,9 +70,9 @@ def child_leaves(
     lister: Any,
     getter: Any,
     updater: Any,
-    statuses: tuple[str, ...],
-    setter: Any,
     list_fields: tuple[str, ...],
+    statuses: tuple[str, ...] = (),
+    setter: Any = None,
     add_specs: tuple[ArgSpec, ...] = (),
     add_required: tuple[str, ...] = (),
     status_specs: tuple[ArgSpec, ...] = (),

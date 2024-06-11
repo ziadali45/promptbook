@@ -19,18 +19,21 @@ from promptbook.cli_audience import (
 from promptbook.cli_bank import BANK_ACCOUNT_LEAVES, BANK_LINE_LEAVES, BANK_STATEMENT_LEAVES
 from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
+from promptbook.cli_company import (
+    AUDITIONEE_LEAVES,
+    PAYROLL_RUN_LEAVES,
+    PAYSLIP_LEAVES,
+    SESSION_LEAVES,
+    VOUCHER_LEAVES,
+)
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
     BILL_REPORT_LEAVES,
-    DONATION_LEAVES,
-    DONOR_LEAVES,
     ENTRY_LEAVES,
     ENTRY_REPORT_LEAVES,
-    GRANT_LEAVES,
-    GRANT_REPORT_LEAVES,
     INVOICE_LEAVES,
     INVOICE_REPORT_LEAVES,
     LINE_LEAVES,
@@ -43,6 +46,12 @@ from promptbook.cli_front import (
     MERCH_LEAVES,
     MERCH_SALE_LEAVES,
     SHIFT_LEAVES,
+)
+from promptbook.cli_funding import (
+    DONATION_LEAVES,
+    DONOR_LEAVES,
+    GRANT_LEAVES,
+    GRANT_REPORT_LEAVES,
 )
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
@@ -184,6 +193,11 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("assets", "marketing assets", ASSET_LEAVES),
     ("transfer", "import, export, backup, audit", TRANSFER_LEAVES),
     ("actor-roles", "actor roles", ACTOR_ROLE_LEAVES),
+    ("audition-sessions", "audition sessions", SESSION_LEAVES),
+    ("auditionees", "auditionees", AUDITIONEE_LEAVES),
+    ("payroll-runs", "payroll runs", PAYROLL_RUN_LEAVES),
+    ("payslip-lines", "payslip lines", PAYSLIP_LEAVES),
+    ("gift-vouchers", "gift vouchers", VOUCHER_LEAVES),
 )
 
 
