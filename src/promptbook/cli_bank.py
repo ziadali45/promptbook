@@ -5,7 +5,8 @@ from __future__ import annotations
 from promptbook import bank, bank_lines
 from promptbook.cli_core import actor_call, record_handler
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import as_of_report_leaf, child_leaves, register_family_leaves
+from promptbook.cli_register import child_leaves, register_family_leaves
+from promptbook.cli_report_leaves import as_of_report_leaf
 from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _ACCOUNT: tuple[ArgSpec, ...] = (

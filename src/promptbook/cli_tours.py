@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from promptbook import tour_logistics, tours
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import child_leaves, id_report_leaf
+from promptbook.cli_register import child_leaves
+from promptbook.cli_report_leaves import id_report_leaf
 from promptbook.cli_specs import CODE, ID_ARGS, NAME, NOTES, ArgSpec, Leaf
 
 _TOUR: tuple[ArgSpec, ...] = (CODE, NAME, NOTES)

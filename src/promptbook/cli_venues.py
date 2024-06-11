@@ -5,12 +5,8 @@ from __future__ import annotations
 from promptbook import venue_bookings, venues
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import (
-    child_leaves,
-    plain_report_leaf,
-    register_family_leaves,
-    window_report_leaf,
-)
+from promptbook.cli_register import child_leaves, register_family_leaves
+from promptbook.cli_report_leaves import plain_report_leaf, window_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _VENUE: tuple[ArgSpec, ...] = (
@@ -96,8 +92,6 @@ BOOKING_REPORT_LEAVES: tuple[Leaf, ...] = (
         lister=venue_bookings.list_blackouts,
         getter=venue_bookings.get_blackout,
         updater=venue_bookings.update_blackout,
-        statuses=(),
-        setter=None,
         list_fields=("id", "starts_on", "ends_on", "reason"),
         add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
         add_required=("starts_on", "ends_on"),

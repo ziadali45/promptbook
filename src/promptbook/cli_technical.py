@@ -5,14 +5,8 @@ from __future__ import annotations
 from promptbook import consumables, equipment, technical
 from promptbook.cli_core import ArgSpec, Leaf
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import (
-    as_of_report_leaf,
-    child_leaves,
-    id_report_leaf,
-    plain_report_leaf,
-    register_family_leaves,
-    stateful_leaves,
-)
+from promptbook.cli_register import child_leaves, register_family_leaves, stateful_leaves
+from promptbook.cli_report_leaves import as_of_report_leaf, id_report_leaf, plain_report_leaf
 from promptbook.cli_specs import CODE, NAME, NOTES, args_with
 
 _SET: tuple[ArgSpec, ...] = (CODE, NAME, ("location", "text", None), NOTES)
@@ -122,8 +116,6 @@ CHECK_LEAVES: tuple[Leaf, ...] = child_leaves(
     lister=equipment.list_safety_checks,
     getter=equipment.get_safety_check,
     updater=equipment.update_safety_check,
-    statuses=(),
-    setter=None,
     list_fields=("id", "checked_on", "result", "next_due_on"),
     add_specs=(("checked_on", "text", None), ("next_due_on", "text", None)),
     add_required=("checked_on", "result"),

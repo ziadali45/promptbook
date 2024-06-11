@@ -5,7 +5,8 @@ from __future__ import annotations
 from promptbook import permissions
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
-from promptbook.cli_register import plain_report_leaf, register_family_leaves
+from promptbook.cli_register import register_family_leaves
+from promptbook.cli_report_leaves import plain_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf, args_with
 
 _ROLE: tuple[ArgSpec, ...] = (
