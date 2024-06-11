@@ -8,12 +8,13 @@ amount claimed. Expiring cover is reported, not assumed.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -168,3 +169,52 @@ def open_claim(
 set_claim_status = status_setter(
     "insurance_claims", "insurance_claim", get_claim, CLAIM_STATUSES, CLAIM_TRANSITIONS
 )
+
+
+def settle_claim(
+    conn: Conn,
+    claim_id: int,
+    *,
+    actor: str,
+    settled_cents: int,
+    now: Stamp = None,
+) -> InsuranceClaim:
+    """Settle a claim for no more than was claimed."""
+    if isinstance(settled_cents, bool) or not isinstance(settled_cents, int):
+        raise conflict("claim_settlement_invalid", "settlement must be integer cents")
+    if settled_cents < 0:
+        raise conflict("claim_settlement_invalid", "settlement cannot be negative")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        claim = get_claim(conn, claim_id)
+        if claim.status not in ("open", "assessing"):
+            raise conflict("claim_not_settleable", "claim is not open for settlement")
+        if settled_cents > claim.amount_cents:
+            raise conflict("claim_oversettled", "settlement exceeds the amount claimed")
+        update_row(
+            conn,
+            "insurance_claims",
+            claim_id,
+            {"settled_cents": settled_cents, "status": "settled", "updated_at": stamp},
+        )
+        return get_claim(conn, claim_id)
+
+
+def expiring_policies(conn: Conn, *, as_of: str, within_days: int = 60) -> list[dict[str, Any]]:
+    """Active policies ending inside the horizon."""
+    if isinstance(within_days, bool) or not isinstance(within_days, int):
+        raise conflict("horizon_invalid", "within_days must be an integer")
+    if not 0 <= within_days <= 730:
+        raise conflict("horizon_invalid", "within_days must be 0..730")
+    day = parse_date("as_of", as_of)
+    horizon = (day + timedelta(days=within_days)).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS policy_id, code, insurer, kind, ends_on,
+               cover_cents, premium_cents
+        FROM insurance_policies
+        WHERE status = 'active' AND ends_on BETWEEN ? AND ?
+        ORDER BY ends_on, code
+        """,
+        (day.isoformat(), horizon),
+    )
