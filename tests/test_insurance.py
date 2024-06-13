@@ -5,7 +5,13 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import act, raises_code
-from promptbook.insurance import create_policy, list_claims, open_claim
+from promptbook.insurance import (
+    create_policy,
+    expiring_policies,
+    list_claims,
+    open_claim,
+    settle_claim,
+)
 
 
 def _policy(db: sqlite3.Connection) -> int:
@@ -67,3 +73,23 @@ def test_claim_guards(db: sqlite3.Connection) -> None:
             incident_on="2027-06-01",
             amount_cents=1_000,
         )
+
+
+def test_settle_claim_and_expiring(db: sqlite3.Connection) -> None:
+    policy_id = _policy(db)
+    claim = act(
+        open_claim,
+        db,
+        policy_id,
+        claimed_on="2027-06-10",
+        incident_on="2027-06-01",
+        amount_cents=25_000,
+    )
+    with raises_code("claim_oversettled"):
+        act(settle_claim, db, claim.id, settled_cents=30_000)
+    settled = act(settle_claim, db, claim.id, settled_cents=20_000)
+    assert settled.status == "settled"
+    assert settled.outstanding_cents == 5_000
+    soon = expiring_policies(db, as_of="2027-12-01", within_days=60)
+    assert [row["code"] for row in soon] == ["INS-PL"]
+    assert expiring_policies(db, as_of="2027-01-01", within_days=30) == []
