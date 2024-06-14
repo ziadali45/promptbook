@@ -8,6 +8,7 @@ least one reader report; the board ranks by reader score.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 from promptbook.errors import conflict
@@ -155,3 +156,45 @@ def add_report(
                 {"status": "reading", "updated_at": stamp},
             )
         return report
+
+
+def submission_board(conn: Conn) -> list[dict[str, Any]]:
+    """Submissions ranked by mean reader score."""
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS submission_id, s.code, s.title, s.writer,
+               s.status, COUNT(r.id) AS reports,
+               COALESCE(ROUND(AVG(r.score)), 0) AS mean_score,
+               COALESCE(SUM(r.recommendation = 'produce'), 0) AS produce_votes
+        FROM script_submissions s
+        LEFT JOIN reader_reports r ON r.submission_id = s.id
+        GROUP BY s.id, s.code, s.title, s.writer, s.status
+        ORDER BY mean_score DESC, s.submitted_on
+        """,
+    )
+
+
+def stale_submissions(conn: Conn, *, as_of: str, waiting_days: int = 90) -> list[dict[str, Any]]:
+    """Unread or long-reading submissions past the wait limit."""
+    if isinstance(waiting_days, bool) or not isinstance(waiting_days, int):
+        raise conflict("waiting_invalid", "waiting_days must be an integer")
+    if not 1 <= waiting_days <= 730:
+        raise conflict("waiting_invalid", "waiting_days must be 1..730")
+    day = parse_date("as_of", as_of)
+    cutoff = (day - timedelta(days=waiting_days)).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS submission_id, s.code, s.title, s.writer,
+               s.submitted_on, s.status,
+               COUNT(r.id) AS reports
+        FROM script_submissions s
+        LEFT JOIN reader_reports r ON r.submission_id = s.id
+        WHERE s.status IN ('received', 'reading')
+          AND s.submitted_on <= ?
+        GROUP BY s.id, s.code, s.title, s.writer, s.submitted_on, s.status
+        ORDER BY s.submitted_on
+        """,
+        (cutoff,),
+    )
