@@ -311,3 +311,23 @@ SUBMISSION_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_REPORT: tuple[ArgSpec, ...] = (
+    ("reader", "text", None),
+    ("score", "int", None),
+    ("recommendation", "choice", literary.RECOMMENDATIONS),
+    ("summary", "text", None),
+    NOTES,
+)
+
+READER_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="reader report",
+    specs=_REPORT,
+    creator=literary.add_report,
+    lister=literary.list_reports,
+    getter=literary.get_report,
+    updater=literary.update_report,
+    list_fields=("id", "reader", "reported_on", "score", "recommendation"),
+    add_specs=(("reported_on", "text", None),),
+    add_required=("reader", "reported_on"),
+)
