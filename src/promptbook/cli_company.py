@@ -241,3 +241,35 @@ POLICY_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_CLAIM: tuple[ArgSpec, ...] = (("amount_cents", "text", None), NOTES)
+
+CLAIM_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="insurance claim",
+    specs=_CLAIM,
+    creator=insurance.open_claim,
+    lister=insurance.list_claims,
+    getter=insurance.get_claim,
+    updater=insurance.update_claim,
+    statuses=insurance.CLAIM_STATUSES,
+    setter=insurance.set_claim_status,
+    list_fields=("id", "incident_on", "amount_cents", "settled_cents", "status"),
+    add_specs=(
+        ("claimed_on", "text", None),
+        ("incident_on", "text", None),
+        ("production_id", "int", None),
+    ),
+    add_required=("claimed_on", "incident_on", "amount_cents"),
+    extra=(
+        (
+            "settle",
+            "settle a claim",
+            record_handler(
+                lambda a, c: actor_call(
+                    insurance.settle_claim, c, a.id, settled_cents=a.settled_cents
+                )
+            ),
+            args_with((("settled_cents", "int", None),), ID, required=("id", "settled_cents")),
+        ),
+    ),
+)
