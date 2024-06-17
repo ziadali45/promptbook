@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
-from promptbook import auditions, payroll, vouchers
-from promptbook.cli_core import actor_call, record_handler
+from promptbook import auditions, insurance, payroll, vouchers
+from promptbook.cli_core import actor_call, list_result, record_handler
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import as_of_report_leaf, id_report_leaf
-from promptbook.cli_specs import CODE, ID, ID_ARGS, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import (
+    CODE,
+    ID,
+    ID_ARGS,
+    NAME,
+    NOTES,
+    ArgSpec,
+    Leaf,
+    args_with,
+    defaulted,
+)
 
 _SESSION: tuple[ArgSpec, ...] = (
     ("venue", "text", None),
@@ -188,6 +198,46 @@ VOUCHER_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             "outstanding voucher liability",
             lambda conn, as_of: [vouchers.voucher_liability(conn, as_of=as_of)],
             ("vouchers", "liability_cents", "expired_balance_cents", "spent_cents"),
+        ),
+    ),
+)
+
+
+_POLICY: tuple[ArgSpec, ...] = (
+    CODE,
+    ("insurer", "text", None),
+    ("kind", "choice", insurance.POLICY_KINDS),
+    ("cover_cents", "text", None),
+    ("premium_cents", "text", None),
+    NOTES,
+)
+
+POLICY_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="insurance policy",
+    specs=_POLICY,
+    creator=insurance.create_policy,
+    lister=insurance.list_policies,
+    getter=insurance.get_policy,
+    updater=insurance.update_policy,
+    statuses=insurance.POLICY_STATUSES,
+    setter=insurance.set_policy_status,
+    list_fields=("id", "code", "insurer", "kind", "ends_on", "status"),
+    add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
+    add_required=("code", "insurer", "kind", "starts_on", "ends_on"),
+    extra=(
+        (
+            "expiring",
+            "policies expiring soon",
+            lambda a, c: list_result(
+                insurance.expiring_policies(
+                    _conn(c), as_of=a.as_of, within_days=defaulted(a.within_days, 60)
+                ),
+                ("policy_id", "code", "insurer", "kind", "ends_on"),
+            ),
+            args_with(
+                (("as_of", "text", None), ("within_days", "int", None)),
+                required=("as_of",),
+            ),
         ),
     ),
 )
