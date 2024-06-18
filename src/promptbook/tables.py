@@ -322,5 +322,13 @@ TABLES: dict[str, tuple[str, ...]] = {
     "workshop_enrolments": ("id", "workshop_id", "name", "email",
                             "places", "paid_cents", "status",
                             "notes", "created_at", "updated_at"),
+    "storage_units": ("id", "code", "name", "location",
+                      "capacity_items", "monthly_cost_cents",
+                      "active", "notes", "created_at",
+                      "updated_at"),
+    "stored_items": ("id", "unit_id", "production_id", "label",
+                     "quantity", "stored_on", "removed_on",
+                     "status", "notes", "created_at",
+                     "updated_at"),
 }
 # fmt: on
