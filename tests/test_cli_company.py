@@ -108,3 +108,46 @@ def test_voucher_cli_round_trip(cli: CliRunner) -> None:
     assert spent["amount_cents"] == 2500
     liability = cli.ok("gift-vouchers", "liability", "--as-of", "2027-06-02")
     assert liability["items"][0]["liability_cents"] == 3500
+
+
+def test_insurance_cli_round_trip(cli: CliRunner) -> None:
+    policy = cli.ok(
+        "insurance-policies",
+        "add",
+        "--code",
+        "INS-CLI",
+        "--insurer",
+        "StageCover",
+        "--kind",
+        "property",
+        "--cover-cents",
+        "50000",
+        "--starts-on",
+        "2027-01-01",
+        "--ends-on",
+        "2027-12-31",
+    )
+    claim = cli.ok(
+        "insurance-claims",
+        "add",
+        "--id",
+        str(policy["id"]),
+        "--claimed-on",
+        "2027-06-10",
+        "--incident-on",
+        "2027-06-01",
+        "--amount-cents",
+        "250",
+    )
+    assert claim["amount_cents"] == 25000
+    settled = cli.ok(
+        "insurance-claims",
+        "settle",
+        "--id",
+        str(claim["id"]),
+        "--settled-cents",
+        "20000",
+    )
+    assert settled["status"] == "settled"
+    expiring = cli.ok("insurance-policies", "expiring", "--as-of", "2027-12-01")
+    assert expiring["items"][0]["code"] == "INS-CLI"
