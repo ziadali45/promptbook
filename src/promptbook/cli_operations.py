@@ -51,3 +51,27 @@ WORKSHOP_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             workshops.facilitator_load,
             ("facilitator", "sessions", "booked_places", "paid_cents"),
         ),
+    ),
+)
+
+
+_ENROLMENT: tuple[ArgSpec, ...] = (
+    NAME,
+    ("email", "text", None),
+    ("places", "int", None),
+    ("paid_cents", "text", None),
+    NOTES,
+)
+
+ENROLMENT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="workshop enrolment",
+    specs=_ENROLMENT,
+    creator=workshops.enrol,
+    lister=workshops.list_enrolments,
+    getter=workshops.get_enrolment,
+    updater=workshops.update_enrolment,
+    statuses=workshops.ENROLMENT_STATUSES,
+    setter=workshops.set_enrolment_status,
+    list_fields=("id", "name", "places", "paid_cents", "status"),
+    add_required=("name",),
+)
