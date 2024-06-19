@@ -201,3 +201,30 @@ MIGRATION_39: tuple[str, ...] = (
     )""",
     "CREATE INDEX stored_unit_idx ON stored_items (unit_id, status)",
 )
+
+
+MIGRATION_40: tuple[str, ...] = (
+    """
+    CREATE TABLE access_keys (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL, venue TEXT NOT NULL DEFAULT '',
+        copies INTEGER NOT NULL DEFAULT 1,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE key_loans (
+        id INTEGER PRIMARY KEY,
+        key_id INTEGER NOT NULL REFERENCES access_keys (id),
+        person_id INTEGER REFERENCES people (id),
+        holder TEXT NOT NULL,
+        issued_on TEXT NOT NULL, due_on TEXT,
+        returned_on TEXT,
+        status TEXT NOT NULL DEFAULT 'out',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX loan_key_idx ON key_loans (key_id, status)",
+)

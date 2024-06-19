@@ -330,5 +330,12 @@ TABLES: dict[str, tuple[str, ...]] = {
                      "quantity", "stored_on", "removed_on",
                      "status", "notes", "created_at",
                      "updated_at"),
+    "access_keys": ("id", "code", "label", "venue", "copies",
+                    "active", "notes", "created_at",
+                    "updated_at"),
+    "key_loans": ("id", "key_id", "person_id", "holder",
+                  "issued_on", "due_on", "returned_on",
+                  "status", "notes", "created_at",
+                  "updated_at"),
 }
 # fmt: on
