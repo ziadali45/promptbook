@@ -228,3 +228,32 @@ MIGRATION_40: tuple[str, ...] = (
     )""",
     "CREATE INDEX loan_key_idx ON key_loans (key_id, status)",
 )
+
+
+MIGRATION_41: tuple[str, ...] = (
+    """
+    CREATE TABLE sponsors (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '',
+        tier TEXT NOT NULL DEFAULT 'supporter',
+        pledged_cents INTEGER NOT NULL DEFAULT 0,
+        received_cents INTEGER NOT NULL DEFAULT 0,
+        starts_on TEXT, ends_on TEXT,
+        status TEXT NOT NULL DEFAULT 'prospect',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE sponsor_benefits (
+        id INTEGER PRIMARY KEY,
+        sponsor_id INTEGER NOT NULL REFERENCES sponsors (id),
+        production_id INTEGER REFERENCES productions (id),
+        benefit TEXT NOT NULL, due_on TEXT,
+        delivered_on TEXT,
+        status TEXT NOT NULL DEFAULT 'promised',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX benefit_sponsor_idx ON sponsor_benefits (sponsor_id, status)",
+)
