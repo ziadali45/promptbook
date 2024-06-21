@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from promptbook.family import TimestampedRecord
+from promptbook.family import Family, TimestampedRecord
+from promptbook.validation import FieldSpec
 
 TIERS = ("title", "presenting", "partner", "supporter")
 SPONSOR_STATUSES = ("prospect", "confirmed", "active", "completed", "lapsed")
@@ -40,3 +41,16 @@ class Sponsor(TimestampedRecord):
     def outstanding_cents(self) -> int:
         return self.pledged_cents - self.received_cents
 
+
+_SPONSORS = Family("sponsors", Sponsor, "sponsor")
+_SPONSOR_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "contact": ("optional_text", 200),
+    "tier": ("choice", TIERS),
+    "pledged_cents": _SPONSOR_MONEY,
+    "notes": ("optional_text", 500),
+}
+get_sponsor = _SPONSORS.get
+update_sponsor = _SPONSORS.updater(_SPONSOR_SPECS, unique_field="code")
+list_sponsors = _SPONSORS.lister("code", {"status": SPONSOR_STATUSES}, active=False)
