@@ -43,3 +43,25 @@ get_key = _KEYS.get
 list_keys = _KEYS.lister("code")
 update_key = _KEYS.updater(_KEY_SPECS, unique_field="code")
 set_key_active = _KEYS.active
+
+
+@dataclass(frozen=True)
+class KeyLoan(TimestampedRecord):
+    key_id: int
+    person_id: int | None
+    holder: str
+    issued_on: str
+    due_on: str | None
+    returned_on: str | None
+    status: str
+    notes: str
+
+
+_LOANS = Family("key_loans", KeyLoan, "key_loan")
+_LOAN_SPECS: dict[str, FieldSpec] = {
+    "holder": ("text", 160),
+    "notes": ("optional_text", 500),
+}
+get_loan = _LOANS.get
+update_loan = _LOANS.updater(_LOAN_SPECS)
+list_loans = _LOANS.child_lister(get_key, "key_id", "issued_on", LOAN_STATUSES)
