@@ -1,0 +1,55 @@
+"""Storage units and stored items.
+
+Sets, props, and costumes live somewhere between
+productions. Items draw against unit capacity, and
+removal is a dated status change, never a delete.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from promptbook.family import Family, TimestampedRecord
+from promptbook.validation import FieldSpec
+
+ITEM_STATUSES = ("stored", "removed", "disposed", "lost")
+ITEM_TRANSITIONS = {
+    "stored": ("removed", "disposed", "lost"),
+    "removed": ("stored",),
+    "disposed": (),
+    "lost": ("stored",),
+}
+_STORE_MONEY = ("money_cents", (0, 100_000_000, False))
+
+
+@dataclass(frozen=True)
+class StorageUnit(TimestampedRecord):
+    code: str
+    name: str
+    location: str
+    capacity_items: int
+    monthly_cost_cents: int
+    notes: str
+    active: int
+
+
+_UNITS = Family("storage_units", StorageUnit, "storage_unit")
+_UNIT_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "location": ("optional_text", 200),
+    "capacity_items": ("int", (1, 100000, False)),
+    "monthly_cost_cents": _STORE_MONEY,
+    "notes": ("optional_text", 500),
+}
+create_unit = _UNITS.creator(
+    _UNIT_SPECS,
+    "code",
+    "name",
+    defaults={"capacity_items": 100, "monthly_cost_cents": 0},
+    unique_field="code",
+)
+get_unit = _UNITS.get
+list_units = _UNITS.lister("code")
+update_unit = _UNITS.updater(_UNIT_SPECS, unique_field="code")
+set_unit_active = _UNITS.active
