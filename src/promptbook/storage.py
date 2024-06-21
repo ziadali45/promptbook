@@ -53,3 +53,26 @@ get_unit = _UNITS.get
 list_units = _UNITS.lister("code")
 update_unit = _UNITS.updater(_UNIT_SPECS, unique_field="code")
 set_unit_active = _UNITS.active
+
+
+@dataclass(frozen=True)
+class StoredItem(TimestampedRecord):
+    unit_id: int
+    production_id: int | None
+    label: str
+    quantity: int
+    stored_on: str
+    removed_on: str | None
+    status: str
+    notes: str
+
+
+_ITEMS = Family("stored_items", StoredItem, "stored_item")
+_ITEM_SPECS: dict[str, FieldSpec] = {
+    "label": ("text", 200),
+    "quantity": ("int", (1, 100000, False)),
+    "notes": ("optional_text", 500),
+}
+get_item = _ITEMS.get
+update_item = _ITEMS.updater(_ITEM_SPECS)
+list_items = _ITEMS.child_lister(get_unit, "unit_id", "stored_on", ITEM_STATUSES)
