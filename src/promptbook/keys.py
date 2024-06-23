@@ -8,9 +8,14 @@ loans are reported by holder.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.validation import FieldSpec
+from promptbook.people import get_person
+from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.timeutil import parse_date
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 LOAN_STATUSES = ("out", "returned", "lost")
 LOAN_TRANSITIONS = {
@@ -65,3 +70,45 @@ _LOAN_SPECS: dict[str, FieldSpec] = {
 get_loan = _LOANS.get
 update_loan = _LOANS.updater(_LOAN_SPECS)
 list_loans = _LOANS.child_lister(get_key, "key_id", "issued_on", LOAN_STATUSES)
+
+
+def issue_key(
+    conn: Conn,
+    key_id: int,
+    *,
+    actor: str,
+    issued_on: str,
+    due_on: str | None = None,
+    person_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> KeyLoan:
+    """Issue one copy; copies out cannot exceed copies held."""
+    cleaned = clean_fields(values, _LOAN_SPECS, partial=False)
+    require_present(cleaned, "key_loan", "holder")
+    issued = parse_date("issued_on", issued_on)
+    due = parse_date("due_on", due_on) if due_on else None
+    if due is not None and due < issued:
+        raise conflict("key_due_invalid", "due date cannot precede issue")
+    if person_id is not None:
+        get_person(conn, person_id)
+    with mutation(conn, actor, now):
+        key = get_key(conn, key_id)
+        if not key.active:
+            raise conflict("key_inactive", "inactive key cannot be issued")
+        out = query_dicts(
+            conn,
+            "SELECT COUNT(*) AS out_count FROM key_loans WHERE key_id = ? AND status = 'out'",
+            (key_id,),
+        )[0]
+        if int(out["out_count"]) >= key.copies:
+            raise conflict("key_none_available", "every copy is already out")
+        row = {
+            **cleaned,
+            "key_id": key_id,
+            "person_id": person_id,
+            "issued_on": issued.isoformat(),
+            "due_on": due.isoformat() if due else None,
+            "status": "out",
+        }
+        return _LOANS.create(conn, row, actor, now)
