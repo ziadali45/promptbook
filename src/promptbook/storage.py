@@ -8,9 +8,14 @@ removal is a dated status change, never a delete.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.validation import FieldSpec
+from promptbook.productions import get_production
+from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.timeutil import parse_date
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 ITEM_STATUSES = ("stored", "removed", "disposed", "lost")
 ITEM_TRANSITIONS = {
@@ -76,3 +81,42 @@ _ITEM_SPECS: dict[str, FieldSpec] = {
 get_item = _ITEMS.get
 update_item = _ITEMS.updater(_ITEM_SPECS)
 list_items = _ITEMS.child_lister(get_unit, "unit_id", "stored_on", ITEM_STATUSES)
+
+
+def store_item(
+    conn: Conn,
+    unit_id: int,
+    *,
+    actor: str,
+    stored_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> StoredItem:
+    """Store items against unit capacity."""
+    cleaned = clean_fields(values, _ITEM_SPECS, partial=False)
+    require_present(cleaned, "stored_item", "label")
+    quantity = int(cleaned.get("quantity") or 1)
+    if production_id is not None:
+        get_production(conn, production_id)
+    with mutation(conn, actor, now):
+        unit = get_unit(conn, unit_id)
+        if not unit.active:
+            raise conflict("storage_unit_inactive", "inactive unit takes no items")
+        held = query_dicts(
+            conn,
+            "SELECT COALESCE(SUM(quantity), 0) AS held FROM stored_items"
+            " WHERE unit_id = ? AND status = 'stored'",
+            (unit_id,),
+        )[0]
+        if int(held["held"]) + quantity > unit.capacity_items:
+            raise conflict("storage_unit_full", "items exceed unit capacity")
+        row = {
+            **cleaned,
+            "unit_id": unit_id,
+            "production_id": production_id,
+            "quantity": quantity,
+            "stored_on": parse_date("stored_on", stored_on).isoformat(),
+            "status": "stored",
+        }
+        return _ITEMS.create(conn, row, actor, now)
