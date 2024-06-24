@@ -15,6 +15,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 ITEM_STATUSES = ("stored", "removed", "disposed", "lost")
@@ -120,3 +121,13 @@ def store_item(
             "status": "stored",
         }
         return _ITEMS.create(conn, row, actor, now)
+
+
+def _item_guard(conn: Conn, item: StoredItem, target: str, extra: dict[str, Any]) -> None:
+    if target == "removed" and not extra.get("removed_on"):
+        raise conflict("item_removal_date_required", "removal needs a date")
+
+
+set_item_status = status_setter(
+    "stored_items", "stored_item", get_item, ITEM_STATUSES, ITEM_TRANSITIONS, guard=_item_guard
+)
