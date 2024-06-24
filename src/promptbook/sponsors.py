@@ -12,8 +12,9 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, mutation, update_row
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 TIERS = ("title", "presenting", "partner", "supporter")
@@ -88,3 +89,37 @@ def create_sponsor(
     return _SPONSORS.create(conn, row, actor, now, unique_field="code")
 
 
+set_sponsor_status = status_setter(
+    "sponsors", "sponsor", get_sponsor, SPONSOR_STATUSES, SPONSOR_TRANSITIONS
+)
+
+
+def receive_sponsorship(
+    conn: Conn,
+    sponsor_id: int,
+    *,
+    actor: str,
+    amount_cents: int,
+    now: Stamp = None,
+) -> Sponsor:
+    """Record money received against the pledge."""
+    if isinstance(amount_cents, bool) or not isinstance(amount_cents, int):
+        raise conflict("sponsor_amount_invalid", "amount must be integer cents")
+    if amount_cents <= 0:
+        raise conflict("sponsor_amount_required", "a receipt needs an amount")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        sponsor = get_sponsor(conn, sponsor_id)
+        if sponsor.status in ("completed", "lapsed"):
+            raise conflict("sponsor_closed", "sponsor is not receiving money")
+        if amount_cents > sponsor.outstanding_cents and sponsor.pledged_cents > 0:
+            raise conflict("sponsor_overreceived", "receipt exceeds the pledge")
+        update_row(
+            conn,
+            "sponsors",
+            sponsor_id,
+            {
+                "received_cents": sponsor.received_cents + amount_cents,
+                "updated_at": stamp,
+            },
+        )
+        return get_sponsor(conn, sponsor_id)
