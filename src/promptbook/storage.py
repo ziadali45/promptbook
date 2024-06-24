@@ -131,3 +131,39 @@ def _item_guard(conn: Conn, item: StoredItem, target: str, extra: dict[str, Any]
 set_item_status = status_setter(
     "stored_items", "stored_item", get_item, ITEM_STATUSES, ITEM_TRANSITIONS, guard=_item_guard
 )
+
+
+def unit_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Held items, headroom, and monthly cost per unit."""
+    return query_dicts(
+        conn,
+        """
+        SELECT u.id AS unit_id, u.code, u.name, u.capacity_items,
+               u.monthly_cost_cents, u.active,
+               COALESCE(SUM(CASE WHEN i.status = 'stored'
+                            THEN i.quantity ELSE 0 END), 0) AS held_items,
+               COUNT(i.id) AS item_records
+        FROM storage_units u
+        LEFT JOIN stored_items i ON i.unit_id = u.id
+        GROUP BY u.id, u.code, u.name, u.capacity_items,
+                 u.monthly_cost_cents, u.active
+        ORDER BY u.code
+        """,
+    )
+
+
+def production_storage(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Everything stored for one production, by unit."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT u.code AS unit_code, i.label, i.quantity,
+               i.stored_on, i.status
+        FROM stored_items i
+        JOIN storage_units u ON u.id = i.unit_id
+        WHERE i.production_id = ?
+        ORDER BY u.code, i.label
+        """,
+        (production_id,),
+    )
