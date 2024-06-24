@@ -12,6 +12,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
@@ -152,3 +153,31 @@ _BENEFIT_SPECS: dict[str, FieldSpec] = {
 get_benefit = _BENEFITS.get
 update_benefit = _BENEFITS.updater(_BENEFIT_SPECS)
 list_benefits = _BENEFITS.child_lister(get_sponsor, "sponsor_id", "due_on", BENEFIT_STATUSES)
+
+
+def promise_benefit(
+    conn: Conn,
+    sponsor_id: int,
+    *,
+    actor: str,
+    due_on: str | None = None,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> SponsorBenefit:
+    """Promise a benefit against a live sponsorship."""
+    cleaned = clean_fields(values, _BENEFIT_SPECS, partial=False)
+    require_present(cleaned, "sponsor_benefit", "benefit")
+    if production_id is not None:
+        get_production(conn, production_id)
+    sponsor = get_sponsor(conn, sponsor_id)
+    if sponsor.status in ("completed", "lapsed"):
+        raise conflict("sponsor_closed", "sponsor takes no new benefits")
+    row = {
+        **cleaned,
+        "sponsor_id": sponsor_id,
+        "production_id": production_id,
+        "due_on": parse_date("due_on", due_on).isoformat() if due_on else None,
+        "status": "promised",
+    }
+    return _BENEFITS.create(conn, row, actor, now)
