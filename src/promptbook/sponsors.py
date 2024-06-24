@@ -123,3 +123,32 @@ def receive_sponsorship(
             },
         )
         return get_sponsor(conn, sponsor_id)
+
+
+BENEFIT_STATUSES = ("promised", "delivered", "waived")
+BENEFIT_TRANSITIONS = {
+    "promised": ("delivered", "waived"),
+    "delivered": (),
+    "waived": ("promised",),
+}
+
+
+@dataclass(frozen=True)
+class SponsorBenefit(TimestampedRecord):
+    sponsor_id: int
+    production_id: int | None
+    benefit: str
+    due_on: str | None
+    delivered_on: str | None
+    status: str
+    notes: str
+
+
+_BENEFITS = Family("sponsor_benefits", SponsorBenefit, "sponsor_benefit")
+_BENEFIT_SPECS: dict[str, FieldSpec] = {
+    "benefit": ("text", 200),
+    "notes": ("optional_text", 500),
+}
+get_benefit = _BENEFITS.get
+update_benefit = _BENEFITS.updater(_BENEFIT_SPECS)
+list_benefits = _BENEFITS.child_lister(get_sponsor, "sponsor_id", "due_on", BENEFIT_STATUSES)
