@@ -15,6 +15,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 LOAN_STATUSES = ("out", "returned", "lost")
@@ -112,3 +113,13 @@ def issue_key(
             "status": "out",
         }
         return _LOANS.create(conn, row, actor, now)
+
+
+def _loan_guard(conn: Conn, loan: KeyLoan, target: str, extra: dict[str, Any]) -> None:
+    if target == "returned" and not extra.get("returned_on"):
+        raise conflict("key_return_date_required", "returning a key needs a date")
+
+
+set_loan_status = status_setter(
+    "key_loans", "key_loan", get_loan, LOAN_STATUSES, LOAN_TRANSITIONS, guard=_loan_guard
+)
