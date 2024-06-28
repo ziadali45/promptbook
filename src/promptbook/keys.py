@@ -123,3 +123,39 @@ def _loan_guard(conn: Conn, loan: KeyLoan, target: str, extra: dict[str, Any]) -
 set_loan_status = status_setter(
     "key_loans", "key_loan", get_loan, LOAN_STATUSES, LOAN_TRANSITIONS, guard=_loan_guard
 )
+
+
+def overdue_loans(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Keys still out past their due date."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT l.id AS loan_id, k.code AS key_code, k.label,
+               l.holder, l.issued_on, l.due_on,
+               CAST(julianday(?) - julianday(l.due_on) AS INTEGER)
+                   AS days_overdue
+        FROM key_loans l
+        JOIN access_keys k ON k.id = l.key_id
+        WHERE l.status = 'out' AND l.due_on IS NOT NULL
+          AND l.due_on < ?
+        ORDER BY l.due_on, l.holder
+        """,
+        (day, day),
+    )
+
+
+def keys_out(conn: Conn) -> list[dict[str, Any]]:
+    """Copies out against copies held, per key."""
+    return query_dicts(
+        conn,
+        """
+        SELECT k.id AS key_id, k.code, k.label, k.copies,
+               COALESCE(SUM(l.status = 'out'), 0) AS copies_out,
+               COALESCE(SUM(l.status = 'lost'), 0) AS copies_lost
+        FROM access_keys k
+        LEFT JOIN key_loans l ON l.key_id = k.id
+        GROUP BY k.id, k.code, k.label, k.copies
+        ORDER BY k.code
+        """,
+    )
