@@ -164,3 +164,25 @@ UNIT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
             ("unit_id", "code", "capacity_items", "held_items", "monthly_cost_cents"),
         ),
     ),
+)
+
+_ITEM: tuple[ArgSpec, ...] = (
+    ("label", "text", None),
+    ("quantity", "int", None),
+    NOTES,
+)
+
+STORED_ITEM_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="stored item",
+    specs=_ITEM,
+    creator=storage.store_item,
+    lister=storage.list_items,
+    getter=storage.get_item,
+    updater=storage.update_item,
+    statuses=storage.ITEM_STATUSES,
+    setter=storage.set_item_status,
+    list_fields=("id", "label", "quantity", "stored_on", "status"),
+    add_specs=(("stored_on", "text", None), ("production_id", "int", None)),
+    add_required=("label", "stored_on"),
+    status_specs=(("removed_on", "text", None),),
+)
