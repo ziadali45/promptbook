@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
@@ -181,3 +181,46 @@ def promise_benefit(
         "status": "promised",
     }
     return _BENEFITS.create(conn, row, actor, now)
+
+
+def tier_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Pledged and received money per sponsor tier."""
+    return query_dicts(
+        conn,
+        """
+        SELECT tier, COUNT(*) AS sponsors,
+               SUM(pledged_cents) AS pledged_cents,
+               SUM(received_cents) AS received_cents,
+               SUM(pledged_cents - received_cents) AS outstanding_cents
+        FROM sponsors
+        WHERE status NOT IN ('lapsed',)
+        GROUP BY tier ORDER BY pledged_cents DESC, tier
+        """,
+    )
+
+
+def benefits_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Promised benefits due on or before a date, undelivered."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT b.id AS benefit_id, s.name AS sponsor_name,
+               b.benefit, b.due_on, b.status
+        FROM sponsor_benefits b
+        JOIN sponsors s ON s.id = b.sponsor_id
+        WHERE b.status = 'promised'
+          AND b.due_on IS NOT NULL AND b.due_on <= ?
+        ORDER BY b.due_on, s.name
+        """,
+        (day,),
+    )
+
+
+set_benefit_status = status_setter(
+    "sponsor_benefits",
+    "sponsor_benefit",
+    get_benefit,
+    BENEFIT_STATUSES,
+    BENEFIT_TRANSITIONS,
+)
