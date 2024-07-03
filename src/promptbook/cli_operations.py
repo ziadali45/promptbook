@@ -290,3 +290,21 @@ SPONSOR_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             ("benefit_id", "sponsor_name", "benefit", "due_on"),
         ),
     ),
+)
+
+_BENEFIT: tuple[ArgSpec, ...] = (("benefit", "text", None), NOTES)
+
+BENEFIT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="sponsor benefit",
+    specs=_BENEFIT,
+    creator=sponsors.promise_benefit,
+    lister=sponsors.list_benefits,
+    getter=sponsors.get_benefit,
+    updater=sponsors.update_benefit,
+    statuses=sponsors.BENEFIT_STATUSES,
+    setter=sponsors.set_benefit_status,
+    list_fields=("id", "benefit", "due_on", "delivered_on", "status"),
+    add_specs=(("due_on", "text", None), ("production_id", "int", None)),
+    add_required=("benefit",),
+    status_specs=(("delivered_on", "text", None),),
+)
