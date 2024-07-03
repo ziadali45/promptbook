@@ -220,3 +220,25 @@ KEY_LEAVES: tuple[Leaf, ...] = register_family_leaves(
             ("loan_id", "key_code", "holder", "due_on", "days_overdue"),
         ),
     ),
+)
+
+_LOAN: tuple[ArgSpec, ...] = (("holder", "text", None), NOTES)
+
+LOAN_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="key loan",
+    specs=_LOAN,
+    creator=keys.issue_key,
+    lister=keys.list_loans,
+    getter=keys.get_loan,
+    updater=keys.update_loan,
+    statuses=keys.LOAN_STATUSES,
+    setter=keys.set_loan_status,
+    list_fields=("id", "holder", "issued_on", "due_on", "returned_on", "status"),
+    add_specs=(
+        ("issued_on", "text", None),
+        ("due_on", "text", None),
+        ("person_id", "int", None),
+    ),
+    add_required=("holder", "issued_on"),
+    status_specs=(("returned_on", "text", None),),
+)
