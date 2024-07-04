@@ -68,9 +68,15 @@ from promptbook.cli_marketing import (
     SPEND_LEAVES,
 )
 from promptbook.cli_operations import (
+    BENEFIT_LEAVES,
     ENROLMENT_LEAVES,
+    KEY_LEAVES,
+    LOAN_LEAVES,
     READER_REPORT_LEAVES,
+    SPONSOR_LEAVES,
+    STORED_ITEM_LEAVES,
     SUBMISSION_LEAVES,
+    UNIT_LEAVES,
     WORKSHOP_LEAVES,
 )
 from promptbook.cli_people import (
@@ -212,6 +218,12 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("reader-reports", "reader reports", READER_REPORT_LEAVES),
     ("workshops", "education workshops", WORKSHOP_LEAVES),
     ("enrolments", "workshop enrolments", ENROLMENT_LEAVES),
+    ("storage-units", "storage units", UNIT_LEAVES),
+    ("stored-items", "stored items", STORED_ITEM_LEAVES),
+    ("access-keys", "access keys", KEY_LEAVES),
+    ("key-loans", "key loans", LOAN_LEAVES),
+    ("sponsors", "sponsors", SPONSOR_LEAVES),
+    ("sponsor-benefits", "sponsor benefits", BENEFIT_LEAVES),
 )
 
 
