@@ -193,7 +193,7 @@ def tier_summary(conn: Conn) -> list[dict[str, Any]]:
                SUM(received_cents) AS received_cents,
                SUM(pledged_cents - received_cents) AS outstanding_cents
         FROM sponsors
-        WHERE status NOT IN ('lapsed',)
+        WHERE status != 'lapsed'
         GROUP BY tier ORDER BY pledged_cents DESC, tier
         """,
     )
