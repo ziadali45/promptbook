@@ -151,3 +151,57 @@ def test_insurance_cli_round_trip(cli: CliRunner) -> None:
     assert settled["status"] == "settled"
     expiring = cli.ok("insurance-policies", "expiring", "--as-of", "2027-12-01")
     assert expiring["items"][0]["code"] == "INS-CLI"
+
+
+def test_literary_and_workshop_cli(cli: CliRunner) -> None:
+    play = cli.ok(
+        "submissions",
+        "add",
+        "--code",
+        "SUB-CLI",
+        "--title",
+        "Cli Play",
+        "--writer",
+        "Jo",
+        "--submitted-on",
+        "2027-01-20",
+    )
+    report = cli.ok(
+        "reader-reports",
+        "add",
+        "--id",
+        str(play["id"]),
+        "--reader",
+        "Sam",
+        "--reported-on",
+        "2027-02-01",
+        "--score",
+        "80",
+        "--recommendation",
+        "develop",
+    )
+    assert report["score"] == 80
+    board = cli.ok("submissions", "board")
+    assert board["items"][0]["code"] == "SUB-CLI"
+    workshop = cli.ok(
+        "workshops",
+        "add",
+        "--code",
+        "WS-CLI",
+        "--title",
+        "Cli Workshop",
+        "--session-on",
+        "2027-04-10",
+        "--starts-at",
+        "10:00",
+        "--ends-at",
+        "12:00",
+        "--capacity",
+        "10",
+    )
+    enrolment = cli.ok(
+        "enrolments", "add", "--id", str(workshop["id"]), "--name", "Kim", "--places", "2"
+    )
+    assert enrolment["places"] == 2
+    summary = cli.ok("workshops", "summary", "--since", "2027-04-01", "--until", "2027-04-30")
+    assert summary["items"][0]["booked_places"] == 2
