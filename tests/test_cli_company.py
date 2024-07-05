@@ -257,3 +257,34 @@ def test_storage_and_key_cli(cli: CliRunner) -> None:
     )
     overdue = cli.ok("access-keys", "overdue", "--as-of", "2027-03-20")
     assert overdue["items"][0]["loan_id"] == loan["id"]
+
+
+def test_sponsor_cli(cli: CliRunner) -> None:
+    sponsor = cli.ok(
+        "sponsors",
+        "add",
+        "--code",
+        "SP-CLI",
+        "--name",
+        "Cli Bank",
+        "--tier",
+        "partner",
+        "--pledged-cents",
+        "5000",
+    )
+    assert sponsor["pledged_cents"] == 500000
+    received = cli.ok("sponsors", "receive", "--id", str(sponsor["id"]), "--amount-cents", "200000")
+    assert received["received_cents"] == 200000
+    benefit = cli.ok(
+        "sponsor-benefits",
+        "add",
+        "--id",
+        str(sponsor["id"]),
+        "--benefit",
+        "Programme credit",
+        "--due-on",
+        "2027-03-01",
+    )
+    assert benefit["status"] == "promised"
+    tiers = cli.ok("sponsors", "tiers")
+    assert tiers["items"][0]["tier"] == "partner"
