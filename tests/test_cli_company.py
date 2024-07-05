@@ -205,3 +205,55 @@ def test_literary_and_workshop_cli(cli: CliRunner) -> None:
     assert enrolment["places"] == 2
     summary = cli.ok("workshops", "summary", "--since", "2027-04-01", "--until", "2027-04-30")
     assert summary["items"][0]["booked_places"] == 2
+
+
+def test_storage_and_key_cli(cli: CliRunner) -> None:
+    unit = cli.ok(
+        "storage-units",
+        "add",
+        "--code",
+        "STORE-CLI",
+        "--name",
+        "Cli Unit",
+        "--capacity-items",
+        "10",
+    )
+    item = cli.ok(
+        "stored-items",
+        "add",
+        "--id",
+        str(unit["id"]),
+        "--label",
+        "Flats",
+        "--quantity",
+        "4",
+        "--stored-on",
+        "2027-04-01",
+    )
+    assert item["status"] == "stored"
+    removed = cli.ok(
+        "stored-items",
+        "status",
+        "--id",
+        str(item["id"]),
+        "--status",
+        "removed",
+        "--removed-on",
+        "2027-05-01",
+    )
+    assert removed["removed_on"] == "2027-05-01"
+    key = cli.ok("access-keys", "add", "--code", "KEY-CLI", "--label", "Stage door")
+    loan = cli.ok(
+        "key-loans",
+        "add",
+        "--id",
+        str(key["id"]),
+        "--holder",
+        "Sam",
+        "--issued-on",
+        "2027-03-01",
+        "--due-on",
+        "2027-03-10",
+    )
+    overdue = cli.ok("access-keys", "overdue", "--as-of", "2027-03-20")
+    assert overdue["items"][0]["loan_id"] == loan["id"]
