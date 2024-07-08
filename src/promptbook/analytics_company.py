@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import window, with_share
+from promptbook.analytics_common import as_of_date, share_bp, window, with_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -35,3 +35,50 @@ def audition_funnel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any
         (start, end),
     )
     return with_share(funnel, "seen_bp", "seen", "booked")
+
+
+def payroll_cost_trend(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Gross and net payroll per period start month."""
+    start, end = window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT substr(r.period_start, 1, 7) AS month,
+               COUNT(DISTINCT r.id) AS runs,
+               COUNT(l.id) AS lines,
+               COALESCE(SUM(l.gross_cents), 0) AS gross_cents,
+               COALESCE(SUM(l.deductions_cents), 0) AS deductions_cents,
+               COALESCE(SUM(l.net_cents), 0) AS net_cents
+        FROM payroll_runs r
+        LEFT JOIN payslip_lines l
+          ON l.run_id = r.id AND l.status != 'void'
+        WHERE r.period_start BETWEEN ? AND ?
+          AND r.status != 'cancelled'
+        GROUP BY month ORDER BY month
+        """,
+        (start, end),
+    )
+
+
+def voucher_breakage(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """Expired unspent voucher balance against face issued."""
+    day = as_of_date(as_of)
+    totals = query_dicts(
+        conn,
+        """
+        SELECT COUNT(*) AS vouchers,
+               COALESCE(SUM(face_cents), 0) AS face_cents,
+               COALESCE(SUM(balance_cents), 0) AS balance_cents,
+               COALESCE(SUM(CASE WHEN expires_on IS NOT NULL
+                                  AND expires_on < ?
+                            THEN balance_cents ELSE 0 END), 0)
+                   AS expired_balance_cents
+        FROM gift_vouchers WHERE status != 'cancelled'
+        """,
+        (day,),
+    )[0]
+    totals["breakage_bp"] = share_bp(
+        int(totals["expired_balance_cents"]), int(totals["face_cents"])
+    )
+    totals["redeemed_cents"] = int(totals["face_cents"]) - int(totals["balance_cents"])
+    return totals
