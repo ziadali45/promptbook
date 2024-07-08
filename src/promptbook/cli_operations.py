@@ -7,15 +7,14 @@ insurance leaves stay in ``cli_company``.
 
 from __future__ import annotations
 
-from promptbook import literary, sponsors, workshops
-from promptbook.cli_core import actor_call, record_handler
+from promptbook import literary, workshops
 from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import (
     as_of_report_leaf,
     plain_report_leaf,
     window_report_leaf,
 )
-from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 
 _WORKSHOP: tuple[ArgSpec, ...] = (
     CODE,
@@ -135,69 +134,4 @@ READER_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
     list_fields=("id", "reader", "reported_on", "score", "recommendation"),
     add_specs=(("reported_on", "text", None),),
     add_required=("reader", "reported_on"),
-)
-
-
-_SPONSOR: tuple[ArgSpec, ...] = (
-    CODE,
-    NAME,
-    ("contact", "text", None),
-    ("tier", "choice", sponsors.TIERS),
-    ("pledged_cents", "text", None),
-    NOTES,
-)
-
-SPONSOR_LEAVES: tuple[Leaf, ...] = stateful_leaves(
-    entity="sponsor",
-    specs=_SPONSOR,
-    creator=sponsors.create_sponsor,
-    lister=sponsors.list_sponsors,
-    getter=sponsors.get_sponsor,
-    updater=sponsors.update_sponsor,
-    statuses=sponsors.SPONSOR_STATUSES,
-    setter=sponsors.set_sponsor_status,
-    list_fields=("id", "code", "name", "tier", "pledged_cents", "received_cents", "status"),
-    add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
-    add_required=("code", "name"),
-    extra=(
-        (
-            "receive",
-            "record sponsorship received",
-            record_handler(
-                lambda a, c: actor_call(
-                    sponsors.receive_sponsorship, c, a.id, amount_cents=a.amount_cents
-                )
-            ),
-            args_with((("amount_cents", "int", None),), ID, required=("id", "amount_cents")),
-        ),
-        plain_report_leaf(
-            "tiers",
-            "pledges by sponsor tier",
-            sponsors.tier_summary,
-            ("tier", "sponsors", "pledged_cents", "received_cents", "outstanding_cents"),
-        ),
-        as_of_report_leaf(
-            "benefits-due",
-            "promised benefits due",
-            sponsors.benefits_due,
-            ("benefit_id", "sponsor_name", "benefit", "due_on"),
-        ),
-    ),
-)
-
-_BENEFIT: tuple[ArgSpec, ...] = (("benefit", "text", None), NOTES)
-
-BENEFIT_LEAVES: tuple[Leaf, ...] = child_leaves(
-    entity="sponsor benefit",
-    specs=_BENEFIT,
-    creator=sponsors.promise_benefit,
-    lister=sponsors.list_benefits,
-    getter=sponsors.get_benefit,
-    updater=sponsors.update_benefit,
-    statuses=sponsors.BENEFIT_STATUSES,
-    setter=sponsors.set_benefit_status,
-    list_fields=("id", "benefit", "due_on", "delivered_on", "status"),
-    add_specs=(("due_on", "text", None), ("production_id", "int", None)),
-    add_required=("benefit",),
-    status_specs=(("delivered_on", "text", None),),
 )
