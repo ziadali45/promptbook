@@ -7,7 +7,14 @@ from typing import Any
 
 from promptbook import __version__
 from promptbook.cli_analytics import ANALYTICS_LEAVES
-from promptbook.cli_assets import KEY_LEAVES, LOAN_LEAVES, STORED_ITEM_LEAVES, UNIT_LEAVES
+from promptbook.cli_assets import (
+    BENEFIT_LEAVES,
+    KEY_LEAVES,
+    LOAN_LEAVES,
+    SPONSOR_LEAVES,
+    STORED_ITEM_LEAVES,
+    UNIT_LEAVES,
+)
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
     GROUP_LEAVES,
@@ -69,10 +76,8 @@ from promptbook.cli_marketing import (
     SPEND_LEAVES,
 )
 from promptbook.cli_operations import (
-    BENEFIT_LEAVES,
     ENROLMENT_LEAVES,
     READER_REPORT_LEAVES,
-    SPONSOR_LEAVES,
     SUBMISSION_LEAVES,
     WORKSHOP_LEAVES,
 )
