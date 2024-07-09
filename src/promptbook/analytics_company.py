@@ -82,3 +82,45 @@ def voucher_breakage(conn: Conn, *, as_of: str) -> dict[str, Any]:
     )
     totals["redeemed_cents"] = int(totals["face_cents"]) - int(totals["balance_cents"])
     return totals
+
+
+def insurance_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Cover, premiums, and open claims per policy kind."""
+    day = as_of_date(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT p.kind, COUNT(DISTINCT p.id) AS policies,
+               SUM(p.cover_cents) AS cover_cents,
+               SUM(p.premium_cents) AS premium_cents,
+               COALESCE(SUM(CASE WHEN c.status IN ('open', 'assessing')
+                            THEN c.amount_cents - c.settled_cents
+                            ELSE 0 END), 0) AS open_claim_cents,
+               COALESCE(SUM(c.status IN ('open', 'assessing')), 0)
+                   AS open_claims
+        FROM insurance_policies p
+        LEFT JOIN insurance_claims c ON c.policy_id = p.id
+        WHERE p.status = 'active' AND p.starts_on <= ? AND p.ends_on >= ?
+        GROUP BY p.kind ORDER BY cover_cents DESC, p.kind
+        """,
+        (day, day),
+    )
+
+
+def literary_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Submissions and reader scores per reading status."""
+    pipeline = query_dicts(
+        conn,
+        """
+        SELECT s.status, COUNT(DISTINCT s.id) AS submissions,
+               COUNT(r.id) AS reports,
+               COALESCE(ROUND(AVG(r.score)), 0) AS mean_score
+        FROM script_submissions s
+        LEFT JOIN reader_reports r ON r.submission_id = s.id
+        GROUP BY s.status ORDER BY submissions DESC, s.status
+        """,
+    )
+    total = sum(int(row["submissions"]) for row in pipeline)
+    for row in pipeline:
+        row["share_bp"] = share_bp(int(row["submissions"]), total)
+    return pipeline
