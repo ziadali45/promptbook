@@ -124,3 +124,46 @@ def literary_pipeline(conn: Conn) -> list[dict[str, Any]]:
     for row in pipeline:
         row["share_bp"] = share_bp(int(row["submissions"]), total)
     return pipeline
+
+
+def workshop_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Booked places against capacity per workshop."""
+    start, end = window(since, until)
+    fill = query_dicts(
+        conn,
+        """
+        SELECT w.id AS workshop_id, w.code, w.title, w.session_on,
+               w.capacity,
+               COALESCE(SUM(CASE WHEN e.status IN ('booked', 'attended')
+                            THEN e.places ELSE 0 END), 0) AS booked_places,
+               COALESCE(SUM(e.paid_cents), 0) AS paid_cents
+        FROM workshops w
+        LEFT JOIN workshop_enrolments e ON e.workshop_id = w.id
+        WHERE w.session_on BETWEEN ? AND ?
+          AND w.status != 'cancelled'
+        GROUP BY w.id, w.code, w.title, w.session_on, w.capacity
+        ORDER BY w.session_on, w.code
+        """,
+        (start, end),
+    )
+    return with_share(fill, "fill_bp", "booked_places", "capacity")
+
+
+def storage_pressure(conn: Conn) -> list[dict[str, Any]]:
+    """Held items against capacity and cost per storage unit."""
+    pressure = query_dicts(
+        conn,
+        """
+        SELECT u.id AS unit_id, u.code, u.name, u.capacity_items,
+               u.monthly_cost_cents,
+               COALESCE(SUM(CASE WHEN i.status = 'stored'
+                            THEN i.quantity ELSE 0 END), 0) AS held_items
+        FROM storage_units u
+        LEFT JOIN stored_items i ON i.unit_id = u.id
+        WHERE u.active = 1
+        GROUP BY u.id, u.code, u.name, u.capacity_items,
+                 u.monthly_cost_cents
+        ORDER BY held_items DESC, u.code
+        """,
+    )
+    return with_share(pressure, "used_bp", "held_items", "capacity_items")
