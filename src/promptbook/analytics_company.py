@@ -167,3 +167,46 @@ def storage_pressure(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(pressure, "used_bp", "held_items", "capacity_items")
+
+
+def key_risk(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """Copies out, overdue, and lost across the key register."""
+    day = as_of_date(as_of)
+    totals = query_dicts(
+        conn,
+        """
+        SELECT COUNT(DISTINCT k.id) AS keys,
+               (SELECT COALESCE(SUM(copies), 0) FROM access_keys
+                WHERE active = 1) AS copies,
+               COALESCE(SUM(l.status = 'out'), 0) AS copies_out,
+               COALESCE(SUM(l.status = 'lost'), 0) AS copies_lost,
+               COALESCE(SUM(l.status = 'out' AND l.due_on IS NOT NULL
+                            AND l.due_on < ?), 0) AS overdue
+        FROM access_keys k
+        LEFT JOIN key_loans l ON l.key_id = k.id
+        WHERE k.active = 1
+        """,
+        (day,),
+    )[0]
+    totals["out_bp"] = share_bp(int(totals["copies_out"]), int(totals["copies"]))
+    totals["as_of"] = day
+    return totals
+
+
+def sponsor_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Pledges, receipts, and undelivered benefits per status."""
+    return query_dicts(
+        conn,
+        """
+        SELECT s.status, COUNT(DISTINCT s.id) AS sponsors,
+               SUM(s.pledged_cents) AS pledged_cents,
+               SUM(s.received_cents) AS received_cents,
+               COALESCE(SUM(b.status = 'promised'), 0)
+                   AS promised_benefits,
+               COALESCE(SUM(b.status = 'delivered'), 0)
+                   AS delivered_benefits
+        FROM sponsors s
+        LEFT JOIN sponsor_benefits b ON b.sponsor_id = s.id
+        GROUP BY s.status ORDER BY pledged_cents DESC, s.status
+        """,
+    )
