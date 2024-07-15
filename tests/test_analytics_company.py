@@ -5,8 +5,16 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import act, make_person, make_production
-from promptbook.analytics_company import audition_funnel, payroll_cost_trend, voucher_breakage
+from promptbook.analytics_company import (
+    audition_funnel,
+    insurance_exposure,
+    literary_pipeline,
+    payroll_cost_trend,
+    voucher_breakage,
+)
 from promptbook.auditions import book_auditionee, create_session, set_auditionee_status
+from promptbook.insurance import create_policy, open_claim
+from promptbook.literary import add_report, log_submission
 from promptbook.payroll import add_line, create_run
 from promptbook.vouchers import issue_voucher, redeem_voucher
 
@@ -55,3 +63,41 @@ def test_payroll_trend_and_voucher_breakage(db: sqlite3.Connection) -> None:
     breakage = voucher_breakage(db, as_of="2027-01-15")
     assert breakage["expired_balance_cents"] == 6000
     assert breakage["breakage_bp"] == 6000
+
+
+def test_insurance_and_literary_analytics(db: sqlite3.Connection) -> None:
+    policy = act(
+        create_policy,
+        db,
+        code="INS-AN",
+        insurer="StageCover",
+        kind="property",
+        cover_cents=1_000_000,
+        premium_cents=20_000,
+        starts_on="2027-01-01",
+        ends_on="2027-12-31",
+    )
+    act(
+        open_claim,
+        db,
+        policy.id,
+        claimed_on="2027-06-10",
+        incident_on="2027-06-01",
+        amount_cents=50_000,
+    )
+    exposure = insurance_exposure(db, as_of="2027-07-01")
+    assert exposure[0]["kind"] == "property"
+    assert exposure[0]["open_claim_cents"] == 50_000
+    play = act(
+        log_submission,
+        db,
+        code="SUB-AN",
+        title="Analytics Play",
+        writer="Jo",
+        submitted_on="2027-01-20",
+    )
+    act(add_report, db, play.id, reader="Sam", reported_on="2027-02-01", score=70)
+    pipeline = literary_pipeline(db)
+    assert pipeline[0]["status"] == "reading"
+    assert pipeline[0]["mean_score"] == 70
+    assert pipeline[0]["share_bp"] == 10000
