@@ -8,15 +8,23 @@ from conftest import act, make_person, make_production
 from promptbook.analytics_company import (
     audition_funnel,
     insurance_exposure,
+    key_risk,
     literary_pipeline,
     payroll_cost_trend,
+    sponsor_pipeline,
+    storage_pressure,
     voucher_breakage,
+    workshop_fill,
 )
 from promptbook.auditions import book_auditionee, create_session, set_auditionee_status
 from promptbook.insurance import create_policy, open_claim
+from promptbook.keys import create_key, issue_key
 from promptbook.literary import add_report, log_submission
 from promptbook.payroll import add_line, create_run
+from promptbook.sponsors import create_sponsor, promise_benefit
+from promptbook.storage import create_unit, store_item
 from promptbook.vouchers import issue_voucher, redeem_voucher
+from promptbook.workshops import create_workshop, enrol
 
 
 def test_audition_funnel(db: sqlite3.Connection) -> None:
@@ -101,3 +109,33 @@ def test_insurance_and_literary_analytics(db: sqlite3.Connection) -> None:
     assert pipeline[0]["status"] == "reading"
     assert pipeline[0]["mean_score"] == 70
     assert pipeline[0]["share_bp"] == 10000
+
+
+def test_workshop_storage_key_sponsor_analytics(db: sqlite3.Connection) -> None:
+    workshop = act(
+        create_workshop,
+        db,
+        code="WS-AN",
+        title="Analytics Workshop",
+        session_on="2027-04-10",
+        starts_at="10:00",
+        ends_at="12:00",
+        capacity=10,
+    )
+    act(enrol, db, workshop.id, name="Kim", places=5, paid_cents=5000)
+    fill = workshop_fill(db, since="2027-04-01", until="2027-04-30")
+    assert fill[0]["fill_bp"] == 5000
+    unit = act(create_unit, db, code="STORE-AN", name="Analytics Unit", capacity_items=20)
+    act(store_item, db, unit.id, label="Flats", quantity=5, stored_on="2027-04-01")
+    pressure = storage_pressure(db)
+    assert pressure[0]["used_bp"] == 2500
+    key = act(create_key, db, code="KEY-AN", label="Stage door", copies=2)
+    act(issue_key, db, key.id, holder="Sam", issued_on="2027-03-01", due_on="2027-03-05")
+    risk = key_risk(db, as_of="2027-03-20")
+    assert risk["copies"] == 2
+    assert risk["overdue"] == 1
+    assert risk["out_bp"] == 5000
+    sponsor = act(create_sponsor, db, code="SP-AN", name="Analytics Bank", pledged_cents=100_000)
+    act(promise_benefit, db, sponsor.id, benefit="Credit", due_on="2027-05-01")
+    pipeline = sponsor_pipeline(db)
+    assert pipeline[0]["promised_benefits"] == 1
