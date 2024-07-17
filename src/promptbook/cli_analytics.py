@@ -5,6 +5,7 @@ from __future__ import annotations
 from promptbook import (
     analytics_audience,
     analytics_boxoffice,
+    analytics_company,
     analytics_finance,
     analytics_inventory,
     analytics_marketing,
@@ -212,5 +213,35 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         "usher no-shows against worked shifts",
         analytics_audience.usher_no_show_rate,
         ("name", "worked", "no_shows", "shifts", "no_show_bp"),
+    ),
+    window_report_leaf(
+        "audition-funnel",
+        "audition conversion by production",
+        analytics_company.audition_funnel,
+        ("production_id", "title", "booked", "seen", "offered", "seen_bp"),
+    ),
+    window_report_leaf(
+        "payroll-trend",
+        "payroll cost by month",
+        analytics_company.payroll_cost_trend,
+        ("month", "runs", "lines", "gross_cents", "net_cents"),
+    ),
+    as_of_report_leaf(
+        "voucher-breakage",
+        "expired unspent voucher balance",
+        lambda conn, as_of: [analytics_company.voucher_breakage(conn, as_of=as_of)],
+        ("vouchers", "face_cents", "expired_balance_cents", "breakage_bp"),
+    ),
+    as_of_report_leaf(
+        "insurance-exposure",
+        "cover and open claims by kind",
+        analytics_company.insurance_exposure,
+        ("kind", "policies", "cover_cents", "open_claim_cents", "open_claims"),
+    ),
+    plain_report_leaf(
+        "literary-pipeline",
+        "submissions by reading status",
+        analytics_company.literary_pipeline,
+        ("status", "submissions", "reports", "mean_score", "share_bp"),
     ),
 )
