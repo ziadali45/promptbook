@@ -7,6 +7,14 @@ from typing import Any
 
 from promptbook import __version__
 from promptbook.cli_analytics import ANALYTICS_LEAVES
+from promptbook.cli_assets import (
+    BENEFIT_LEAVES,
+    KEY_LEAVES,
+    LOAN_LEAVES,
+    SPONSOR_LEAVES,
+    STORED_ITEM_LEAVES,
+    UNIT_LEAVES,
+)
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
     GROUP_LEAVES,
@@ -21,8 +29,10 @@ from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_company import (
     AUDITIONEE_LEAVES,
+    CLAIM_LEAVES,
     PAYROLL_RUN_LEAVES,
     PAYSLIP_LEAVES,
+    POLICY_LEAVES,
     SESSION_LEAVES,
     VOUCHER_LEAVES,
 )
@@ -64,6 +74,12 @@ from promptbook.cli_marketing import (
     CAMPAIGN_LEAVES,
     PRESS_LEAVES,
     SPEND_LEAVES,
+)
+from promptbook.cli_operations import (
+    ENROLMENT_LEAVES,
+    READER_REPORT_LEAVES,
+    SUBMISSION_LEAVES,
+    WORKSHOP_LEAVES,
 )
 from promptbook.cli_people import (
     AVAILABILITY_LEAVES,
@@ -198,6 +214,18 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("payroll-runs", "payroll runs", PAYROLL_RUN_LEAVES),
     ("payslip-lines", "payslip lines", PAYSLIP_LEAVES),
     ("gift-vouchers", "gift vouchers", VOUCHER_LEAVES),
+    ("insurance-policies", "insurance policies", POLICY_LEAVES),
+    ("insurance-claims", "insurance claims", CLAIM_LEAVES),
+    ("submissions", "script submissions", SUBMISSION_LEAVES),
+    ("reader-reports", "reader reports", READER_REPORT_LEAVES),
+    ("workshops", "education workshops", WORKSHOP_LEAVES),
+    ("enrolments", "workshop enrolments", ENROLMENT_LEAVES),
+    ("storage-units", "storage units", UNIT_LEAVES),
+    ("stored-items", "stored items", STORED_ITEM_LEAVES),
+    ("access-keys", "access keys", KEY_LEAVES),
+    ("key-loans", "key loans", LOAN_LEAVES),
+    ("sponsors", "sponsors", SPONSOR_LEAVES),
+    ("sponsor-benefits", "sponsor benefits", BENEFIT_LEAVES),
 )
 
 

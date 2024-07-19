@@ -170,3 +170,51 @@ set_enrolment_status = status_setter(
     ENROLMENT_STATUSES,
     ENROLMENT_TRANSITIONS,
 )
+
+
+def workshop_summary(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Places, attendance, and fee income per workshop."""
+    start = parse_date("since", since).isoformat()
+    finish = parse_date("until", until).isoformat()
+    if finish < start:
+        raise conflict("window_inverted", "until must be on or after since")
+    return query_dicts(
+        conn,
+        """
+        SELECT w.id AS workshop_id, w.code, w.title, w.session_on,
+               w.capacity, w.status,
+               COALESCE(SUM(CASE WHEN e.status = 'booked'
+                            THEN e.places ELSE 0 END), 0) AS booked_places,
+               COALESCE(SUM(CASE WHEN e.status = 'attended'
+                            THEN e.places ELSE 0 END), 0) AS attended_places,
+               COALESCE(SUM(e.paid_cents), 0) AS paid_cents
+        FROM workshops w
+        LEFT JOIN workshop_enrolments e ON e.workshop_id = w.id
+        WHERE w.session_on BETWEEN ? AND ?
+        GROUP BY w.id, w.code, w.title, w.session_on, w.capacity, w.status
+        ORDER BY w.session_on, w.code
+        """,
+        (start, finish),
+    )
+
+
+def facilitator_load(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Sessions and booked places per facilitator."""
+    start = parse_date("since", since).isoformat()
+    finish = parse_date("until", until).isoformat()
+    if finish < start:
+        raise conflict("window_inverted", "until must be on or after since")
+    return query_dicts(
+        conn,
+        """
+        SELECT w.facilitator, COUNT(DISTINCT w.id) AS sessions,
+               COALESCE(SUM(e.places), 0) AS booked_places,
+               COALESCE(SUM(e.paid_cents), 0) AS paid_cents
+        FROM workshops w
+        LEFT JOIN workshop_enrolments e
+          ON e.workshop_id = w.id AND e.status = 'booked'
+        WHERE w.session_on BETWEEN ? AND ? AND w.facilitator != ''
+        GROUP BY w.facilitator ORDER BY sessions DESC, w.facilitator
+        """,
+        (start, finish),
+    )
