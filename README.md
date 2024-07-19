@@ -71,6 +71,7 @@ are refused.
 - [Audience and front of house](docs/audience.md)
 - [Technical and stage management](docs/technical.md)
 - [Marketing](docs/marketing.md)
+- [Company operations](docs/company.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)
