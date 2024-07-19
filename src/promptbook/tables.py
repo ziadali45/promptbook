@@ -345,5 +345,14 @@ TABLES: dict[str, tuple[str, ...]] = {
                          "benefit", "due_on", "delivered_on",
                          "status", "notes", "created_at",
                          "updated_at"),
+    "vehicles": ("id", "code", "label", "kind", "seats",
+                 "load_kg", "registration", "insured_until",
+                 "inspected_until", "active", "notes",
+                 "created_at", "updated_at"),
+    "vehicle_bookings": ("id", "vehicle_id", "production_id",
+                         "driver", "starts_on", "ends_on",
+                         "purpose", "odometer_start",
+                         "odometer_end", "status", "notes",
+                         "created_at", "updated_at"),
 }
 # fmt: on
