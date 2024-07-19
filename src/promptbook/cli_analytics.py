@@ -5,7 +5,9 @@ from __future__ import annotations
 from promptbook import (
     analytics_audience,
     analytics_boxoffice,
+    analytics_company,
     analytics_finance,
+    analytics_funding,
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
@@ -156,7 +158,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     as_of_report_leaf(
         "invoice-ageing",
         "open receivables by days past due",
-        analytics_finance.invoice_ageing_buckets,
+        analytics_funding.invoice_ageing_buckets,
         ("bucket", "invoices", "outstanding_cents", "share_bp"),
     ),
     plain_report_leaf(
@@ -180,7 +182,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     as_of_report_leaf(
         "disputed-bills",
         "disputed supplier bills by supplier",
-        analytics_finance.disputed_bill_exposure,
+        analytics_funding.disputed_bill_exposure,
         ("supplier", "bills", "disputed_cents", "earliest_due", "dispute_share_bp"),
     ),
     plain_report_leaf(
@@ -212,5 +214,59 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         "usher no-shows against worked shifts",
         analytics_audience.usher_no_show_rate,
         ("name", "worked", "no_shows", "shifts", "no_show_bp"),
+    ),
+    window_report_leaf(
+        "audition-funnel",
+        "audition conversion by production",
+        analytics_company.audition_funnel,
+        ("production_id", "title", "booked", "seen", "offered", "seen_bp"),
+    ),
+    window_report_leaf(
+        "payroll-trend",
+        "payroll cost by month",
+        analytics_company.payroll_cost_trend,
+        ("month", "runs", "lines", "gross_cents", "net_cents"),
+    ),
+    as_of_report_leaf(
+        "voucher-breakage",
+        "expired unspent voucher balance",
+        lambda conn, as_of: [analytics_company.voucher_breakage(conn, as_of=as_of)],
+        ("vouchers", "face_cents", "expired_balance_cents", "breakage_bp"),
+    ),
+    as_of_report_leaf(
+        "insurance-exposure",
+        "cover and open claims by kind",
+        analytics_company.insurance_exposure,
+        ("kind", "policies", "cover_cents", "open_claim_cents", "open_claims"),
+    ),
+    plain_report_leaf(
+        "literary-pipeline",
+        "submissions by reading status",
+        analytics_company.literary_pipeline,
+        ("status", "submissions", "reports", "mean_score", "share_bp"),
+    ),
+    window_report_leaf(
+        "workshop-fill",
+        "workshop places against capacity",
+        analytics_company.workshop_fill,
+        ("workshop_id", "code", "session_on", "capacity", "booked_places", "fill_bp"),
+    ),
+    plain_report_leaf(
+        "storage-pressure",
+        "storage use against capacity",
+        analytics_company.storage_pressure,
+        ("unit_id", "code", "capacity_items", "held_items", "used_bp"),
+    ),
+    as_of_report_leaf(
+        "key-risk",
+        "keys out, overdue, and lost",
+        lambda conn, as_of: [analytics_company.key_risk(conn, as_of=as_of)],
+        ("keys", "copies", "copies_out", "copies_lost", "overdue", "out_bp"),
+    ),
+    plain_report_leaf(
+        "sponsor-pipeline",
+        "sponsor pledges by status",
+        analytics_company.sponsor_pipeline,
+        ("status", "sponsors", "pledged_cents", "received_cents", "promised_benefits"),
     ),
 )
