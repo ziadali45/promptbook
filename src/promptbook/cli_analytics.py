@@ -244,4 +244,28 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         analytics_company.literary_pipeline,
         ("status", "submissions", "reports", "mean_score", "share_bp"),
     ),
+    window_report_leaf(
+        "workshop-fill",
+        "workshop places against capacity",
+        analytics_company.workshop_fill,
+        ("workshop_id", "code", "session_on", "capacity", "booked_places", "fill_bp"),
+    ),
+    plain_report_leaf(
+        "storage-pressure",
+        "storage use against capacity",
+        analytics_company.storage_pressure,
+        ("unit_id", "code", "capacity_items", "held_items", "used_bp"),
+    ),
+    as_of_report_leaf(
+        "key-risk",
+        "keys out, overdue, and lost",
+        lambda conn, as_of: [analytics_company.key_risk(conn, as_of=as_of)],
+        ("keys", "copies", "copies_out", "copies_lost", "overdue", "out_bp"),
+    ),
+    plain_report_leaf(
+        "sponsor-pipeline",
+        "sponsor pledges by status",
+        analytics_company.sponsor_pipeline,
+        ("status", "sponsors", "pledged_cents", "received_cents", "promised_benefits"),
+    ),
 )
