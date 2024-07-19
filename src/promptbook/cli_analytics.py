@@ -12,6 +12,7 @@ from promptbook import (
     analytics_marketing,
     analytics_operations,
     analytics_people,
+    analytics_planning,
     analytics_production,
     analytics_sales,
     analytics_technical,
@@ -206,7 +207,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     plain_report_leaf(
         "scene-time",
         "estimated running time by production",
-        analytics_production.scene_running_time,
+        analytics_planning.scene_running_time,
         ("title", "scenes", "estimated_minutes", "cut_scenes", "staged_bp"),
     ),
     window_report_leaf(

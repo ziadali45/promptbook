@@ -5,20 +5,22 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_person, make_production, make_role, seed_row
+from promptbook.analytics_planning import (
+    budget_category_burn,
+    rehearsal_focus_mix,
+    rights_royalty_exposure,
+    scene_running_time,
+)
 from promptbook.analytics_production import (
     action_item_ageing,
     budget_burn_by_production,
-    budget_category_burn,
     budget_forecast,
     casting_coverage,
     decision_activity,
     milestone_health,
     readiness_by_production,
-    rehearsal_focus_mix,
-    rights_royalty_exposure,
     risk_exposure_by_production,
     scene_progress,
-    scene_running_time,
 )
 
 
