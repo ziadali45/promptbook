@@ -8,17 +8,19 @@ from conftest import raises_code, seed_row
 from promptbook.analytics_finance import (
     account_activity,
     bank_reconciliation_health,
-    disputed_bill_exposure,
     donations_by_campaign,
-    donor_retention,
     grant_pipeline,
-    grant_restriction_mix,
-    invoice_ageing_buckets,
     journal_activity,
     payables_by_supplier,
     payment_mix,
     period_comparison,
     receivables_by_customer,
+)
+from promptbook.analytics_funding import (
+    disputed_bill_exposure,
+    donor_retention,
+    grant_restriction_mix,
+    invoice_ageing_buckets,
 )
 
 

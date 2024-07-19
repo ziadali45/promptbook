@@ -7,6 +7,7 @@ from promptbook import (
     analytics_boxoffice,
     analytics_company,
     analytics_finance,
+    analytics_funding,
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
@@ -157,7 +158,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     as_of_report_leaf(
         "invoice-ageing",
         "open receivables by days past due",
-        analytics_finance.invoice_ageing_buckets,
+        analytics_funding.invoice_ageing_buckets,
         ("bucket", "invoices", "outstanding_cents", "share_bp"),
     ),
     plain_report_leaf(
@@ -181,7 +182,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     as_of_report_leaf(
         "disputed-bills",
         "disputed supplier bills by supplier",
-        analytics_finance.disputed_bill_exposure,
+        analytics_funding.disputed_bill_exposure,
         ("supplier", "bills", "disputed_cents", "earliest_due", "dispute_share_bp"),
     ),
     plain_report_leaf(
