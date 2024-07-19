@@ -6,6 +6,26 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-28
+
+### Added
+
+- Storage units and stored items with capacity guards and
+  dated removals, access keys and key loans with copies-out
+  and overdue reporting, and sponsors with pledge receipts
+  and promised-benefit delivery tracking.
+- Company-operations analytics: audition funnel, payroll
+  trend, voucher breakage, insurance exposure, literary
+  pipeline, workshop fill, storage pressure, key risk, and
+  sponsor pipeline, each with a CLI report leaf.
+- Company operations guide covering every new family.
+
+### Changed
+
+- Operations CLI leaves split at the asset seam (storage,
+  keys, sponsors) and funding analytics split out of finance
+  analytics, with same-commit deletions.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added
