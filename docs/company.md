@@ -88,3 +88,38 @@ cancelled workshop refuses new enrolments.
 ```bash
 promptbook workshops add --code WS-VOICE --title "Voice" \
   --session-on 2027-03-15 --starts-at 10:00 --ends-at 13:00 \
+  --capacity 20 --fee-cents 25
+promptbook enrolments add --id 1 --name "Kim" --places 2
+promptbook workshops summary --since 2027-03-01 --until 2027-03-31
+```
+
+## Storage, keys, and sponsors
+
+Stored items draw against unit capacity and removal is a
+dated status change. Key loans cannot exceed copies held,
+and overdue loans report by holder. Sponsor pledges track
+money received, and every promised benefit has a delivery
+state.
+
+```bash
+promptbook storage-units add --code STORE-A --name "Unit A" \
+  --capacity-items 100
+promptbook stored-items add --id 1 --label "Flats" \
+  --quantity 6 --stored-on 2027-04-01
+promptbook access-keys add --code KEY-SD --label "Stage door" \
+  --copies 2
+promptbook key-loans add --id 1 --holder "Sam" \
+  --issued-on 2027-03-01 --due-on 2027-03-10
+promptbook access-keys overdue --as-of 2027-03-20
+promptbook sponsors add --code SP-BANK --name "City Bank" \
+  --tier presenting --pledged-cents 5000
+promptbook sponsors receive --id 1 --amount-cents 200000
+promptbook sponsor-benefits add --id 1 \
+  --benefit "Programme credit" --due-on 2027-03-01
+promptbook sponsors benefits-due --as-of 2027-03-02
+```
+
+Company analytics live under `promptbook analytics`:
+`audition-funnel`, `payroll-trend`, `voucher-breakage`,
+`insurance-exposure`, `literary-pipeline`, `workshop-fill`,
+`storage-pressure`, `key-risk`, and `sponsor-pipeline`.
