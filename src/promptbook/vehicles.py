@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_date
@@ -81,3 +82,44 @@ def create_vehicle(
 list_vehicles = _VEHICLES.lister("code")
 update_vehicle = _VEHICLES.updater(_VEHICLE_SPECS, unique_field="code")
 set_vehicle_active = _VEHICLES.active
+
+
+@dataclass(frozen=True)
+class VehicleBooking(TimestampedRecord):
+    vehicle_id: int
+    production_id: int | None
+    driver: str
+    starts_on: str
+    ends_on: str
+    purpose: str
+    odometer_start: int | None
+    odometer_end: int | None
+    status: str
+    notes: str
+
+
+_BOOKINGS = Family("vehicle_bookings", VehicleBooking, "vehicle_booking")
+_BOOKING_SPECS: dict[str, FieldSpec] = {
+    "driver": ("optional_text", 160),
+    "purpose": ("optional_text", 300),
+    "odometer_start": ("int", (0, 2000000, False)),
+    "odometer_end": ("int", (0, 2000000, False)),
+    "notes": ("optional_text", 500),
+}
+list_bookings = _BOOKINGS.child_lister(get_vehicle, "vehicle_id", "starts_on", BOOKING_STATUSES)
+get_booking = _BOOKINGS.get
+update_booking = _BOOKINGS.updater(_BOOKING_SPECS)
+
+
+def _check_cover(vehicle: Vehicle, starts_on: str, ends_on: str) -> None:
+    for label, until in (
+        ("insurance", vehicle.insured_until),
+        ("inspection", vehicle.inspected_until),
+    ):
+        if until is not None and ends_on > until:
+            raise conflict(
+                "vehicle_cover_lapsed",
+                f"{label} for {vehicle.code} ends {until}, before the booking ends {ends_on}",
+            )
+    if ends_on < starts_on:
+        raise conflict("vehicle_booking_window", "booking ends before it starts")
