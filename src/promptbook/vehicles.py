@@ -12,8 +12,9 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
 VEHICLE_KINDS = ("van", "truck", "car", "minibus", "trailer")
@@ -123,3 +124,48 @@ def _check_cover(vehicle: Vehicle, starts_on: str, ends_on: str) -> None:
             )
     if ends_on < starts_on:
         raise conflict("vehicle_booking_window", "booking ends before it starts")
+
+
+def book_vehicle(
+    conn: Conn,
+    vehicle_id: int,
+    *,
+    actor: str,
+    starts_on: str,
+    ends_on: str,
+    production_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> VehicleBooking:
+    """Book a vehicle, refusing overlaps and lapsed cover."""
+    cleaned = clean_fields(values, _BOOKING_SPECS, partial=False)
+    start = parse_date("starts_on", starts_on).isoformat()
+    finish = parse_date("ends_on", ends_on).isoformat()
+    with mutation(conn, actor, now):
+        vehicle = get_vehicle(conn, vehicle_id)
+        if not vehicle.active:
+            raise conflict("vehicle_inactive", f"vehicle {vehicle.code} is inactive")
+        _check_cover(vehicle, start, finish)
+        clash = query_dicts(
+            conn,
+            """
+            SELECT id FROM vehicle_bookings
+            WHERE vehicle_id = ? AND status IN ('booked', 'out')
+              AND starts_on <= ? AND ends_on >= ?
+            """,
+            (vehicle_id, finish, start),
+        )
+        if clash:
+            raise conflict(
+                "vehicle_double_booked",
+                f"vehicle {vehicle.code} is already booked then",
+            )
+        row = {
+            **cleaned,
+            "vehicle_id": vehicle_id,
+            "production_id": production_id,
+            "starts_on": start,
+            "ends_on": finish,
+            "status": "booked",
+        }
+        return _BOOKINGS.create(conn, row, actor, now)
