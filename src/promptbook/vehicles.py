@@ -169,3 +169,51 @@ def book_vehicle(
             "status": "booked",
         }
         return _BOOKINGS.create(conn, row, actor, now)
+
+
+def _booking_guard(conn: Conn, booking: VehicleBooking, target: str, extra: dict[str, Any]) -> None:
+    if target == "returned":
+        end = extra.get("odometer_end", booking.odometer_end)
+        start = booking.odometer_start
+        if end is not None and start is not None and int(end) < start:
+            raise conflict(
+                "vehicle_odometer_backwards",
+                "return odometer cannot be below the start reading",
+            )
+
+
+set_booking_status = status_setter(
+    "vehicle_bookings",
+    "vehicle_booking",
+    get_booking,
+    BOOKING_STATUSES,
+    BOOKING_TRANSITIONS,
+    guard=_booking_guard,
+)
+
+
+def vehicle_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Booked days and distance per vehicle in a window."""
+    start = parse_date("since", since).isoformat()
+    end = parse_date("until", until).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT v.id AS vehicle_id, v.code, v.label, v.kind,
+               COUNT(b.id) AS bookings,
+               COALESCE(SUM(CAST(julianday(b.ends_on)
+                                 - julianday(b.starts_on) + 1
+                            AS INTEGER)), 0) AS booked_days,
+               COALESCE(SUM(CASE WHEN b.odometer_end IS NOT NULL
+                                  AND b.odometer_start IS NOT NULL
+                            THEN b.odometer_end - b.odometer_start
+                            ELSE 0 END), 0) AS distance_km
+        FROM vehicles v
+        LEFT JOIN vehicle_bookings b
+          ON b.vehicle_id = v.id AND b.status != 'cancelled'
+         AND b.starts_on <= ? AND b.ends_on >= ?
+        GROUP BY v.id, v.code, v.label, v.kind
+        ORDER BY booked_days DESC, v.code
+        """,
+        (end, start),
+    )
