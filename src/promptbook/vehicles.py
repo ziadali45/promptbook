@@ -241,3 +241,22 @@ def cover_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day, day),
     )
+
+
+def bookings_out(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Vehicles currently out, flagging overdue returns."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT b.id AS booking_id, v.code AS vehicle_code,
+               b.driver, b.starts_on, b.ends_on, b.purpose,
+               CAST(julianday(?) - julianday(b.ends_on) AS INTEGER)
+                   AS days_overdue
+        FROM vehicle_bookings b
+        JOIN vehicles v ON v.id = b.vehicle_id
+        WHERE b.status = 'out'
+        ORDER BY b.ends_on, v.code
+        """,
+        (day,),
+    )
