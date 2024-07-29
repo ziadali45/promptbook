@@ -217,3 +217,27 @@ def vehicle_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str,
         """,
         (end, start),
     )
+
+
+def cover_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Vehicles whose insurance or inspection lapses soon."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS vehicle_id, code, label, insured_until,
+               inspected_until,
+               CAST(julianday(MIN(COALESCE(insured_until, '9999-12-31'),
+                                  COALESCE(inspected_until,
+                                           '9999-12-31')))
+                    - julianday(?) AS INTEGER) AS days_left
+        FROM vehicles
+        WHERE active = 1
+          AND ((insured_until IS NOT NULL AND insured_until <=
+                date(?, '+60 days'))
+               OR (inspected_until IS NOT NULL AND inspected_until <=
+                   date(?, '+60 days')))
+        ORDER BY days_left, code
+        """,
+        (day, day, day),
+    )
