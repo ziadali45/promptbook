@@ -231,3 +231,30 @@ VEHICLE_LEAVES: tuple[Leaf, ...] = register_family_leaves(
         ),
     ),
 )
+
+_BOOKING: tuple[ArgSpec, ...] = (
+    ("driver", "text", None),
+    ("purpose", "text", None),
+    ("odometer_start", "int", None),
+    ("odometer_end", "int", None),
+    NOTES,
+)
+
+VEHICLE_BOOKING_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="vehicle booking",
+    specs=_BOOKING,
+    creator=vehicles.book_vehicle,
+    lister=vehicles.list_bookings,
+    getter=vehicles.get_booking,
+    updater=vehicles.update_booking,
+    statuses=vehicles.BOOKING_STATUSES,
+    setter=vehicles.set_booking_status,
+    list_fields=("id", "driver", "starts_on", "ends_on", "status"),
+    add_specs=(
+        ("starts_on", "text", None),
+        ("ends_on", "text", None),
+        ("production_id", "int", None),
+    ),
+    add_required=("starts_on", "ends_on"),
+    status_specs=(("odometer_end", "int", None),),
+)

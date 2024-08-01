@@ -14,6 +14,8 @@ from promptbook.cli_assets import (
     SPONSOR_LEAVES,
     STORED_ITEM_LEAVES,
     UNIT_LEAVES,
+    VEHICLE_BOOKING_LEAVES,
+    VEHICLE_LEAVES,
 )
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
@@ -226,6 +228,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("key-loans", "key loans", LOAN_LEAVES),
     ("sponsors", "sponsors", SPONSOR_LEAVES),
     ("sponsor-benefits", "sponsor benefits", BENEFIT_LEAVES),
+    ("vehicles", "company vehicles", VEHICLE_LEAVES),
+    ("vehicle-bookings", "vehicle bookings", VEHICLE_BOOKING_LEAVES),
 )
 
 
