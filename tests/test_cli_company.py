@@ -288,3 +288,34 @@ def test_sponsor_cli(cli: CliRunner) -> None:
     assert benefit["status"] == "promised"
     tiers = cli.ok("sponsors", "tiers")
     assert tiers["items"][0]["tier"] == "partner"
+
+
+def test_vehicle_cli_round_trip(cli: CliRunner) -> None:
+    van = cli.ok(
+        "vehicles",
+        "add",
+        "--code",
+        "VAN-CLI",
+        "--label",
+        "Cli van",
+        "--seats",
+        "3",
+        "--insured-until",
+        "2027-12-31",
+    )
+    assert van["kind"] == "van"
+    booking = cli.ok(
+        "vehicle-bookings",
+        "add",
+        "--id",
+        str(van["id"]),
+        "--starts-on",
+        "2027-05-01",
+        "--ends-on",
+        "2027-05-02",
+        "--driver",
+        "Sam",
+        "--odometer-start",
+        "10000",
+    )
+    assert booking["status"] == "booked"
