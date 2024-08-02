@@ -319,3 +319,30 @@ def test_vehicle_cli_round_trip(cli: CliRunner) -> None:
         "10000",
     )
     assert booking["status"] == "booked"
+    cli.fails(
+        1,
+        "vehicle-bookings",
+        "add",
+        "--id",
+        str(van["id"]),
+        "--starts-on",
+        "2027-05-02",
+        "--ends-on",
+        "2027-05-03",
+    )
+    cli.ok("vehicle-bookings", "status", "--id", str(booking["id"]), "--status", "out")
+    out_rows = cli.ok("vehicles", "out", "--as-of", "2027-05-04")
+    assert out_rows["items"][0]["days_overdue"] == 2
+    returned = cli.ok(
+        "vehicle-bookings",
+        "status",
+        "--id",
+        str(booking["id"]),
+        "--status",
+        "returned",
+        "--odometer-end",
+        "10420",
+    )
+    assert returned["odometer_end"] == 10420
+    usage = cli.ok("vehicles", "utilisation", "--since", "2027-05-01", "--until", "2027-05-31")
+    assert usage["items"][0]["distance_km"] == 420
