@@ -11,6 +11,7 @@ from promptbook import (
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
+    analytics_patrons,
     analytics_people,
     analytics_planning,
     analytics_production,
@@ -213,7 +214,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     window_report_leaf(
         "usher-reliability",
         "usher no-shows against worked shifts",
-        analytics_audience.usher_no_show_rate,
+        analytics_patrons.usher_no_show_rate,
         ("name", "worked", "no_shows", "shifts", "no_show_bp"),
     ),
     window_report_leaf(
