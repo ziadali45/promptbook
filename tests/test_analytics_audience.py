@@ -8,16 +8,18 @@ from conftest import make_performance, make_person, make_production, raises_code
 from promptbook.analytics_audience import (
     access_by_kind,
     group_booking_pressure,
-    group_deposit_exposure,
     lost_property_ageing,
     mailing_list_health,
     membership_by_tier,
     membership_renewal_forecast,
     patron_consent_mix,
-    patron_kind_mix,
     survey_by_production,
-    survey_recommend_share,
     usher_coverage,
+)
+from promptbook.analytics_patrons import (
+    group_deposit_exposure,
+    patron_kind_mix,
+    survey_recommend_share,
     usher_no_show_rate,
 )
 
