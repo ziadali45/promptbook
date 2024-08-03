@@ -289,3 +289,31 @@ MIGRATION_42: tuple[str, ...] = (
     )""",
     "CREATE INDEX vehicle_booking_idx ON vehicle_bookings (vehicle_id, status)",
 )
+
+
+
+MIGRATION_43: tuple[str, ...] = (
+    """
+    CREATE TABLE media_assets (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        production_id INTEGER REFERENCES productions (id),
+        kind TEXT NOT NULL DEFAULT 'photo',
+        title TEXT NOT NULL,
+        captured_on TEXT, creator TEXT NOT NULL DEFAULT '',
+        rights_until TEXT, location TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'held',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE media_usages (
+        id INTEGER PRIMARY KEY,
+        asset_id INTEGER NOT NULL REFERENCES media_assets (id),
+        channel TEXT NOT NULL, used_on TEXT NOT NULL,
+        campaign TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX media_usage_idx ON media_usages (asset_id, used_on)",
+)

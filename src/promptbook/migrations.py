@@ -20,6 +20,7 @@ from promptbook.migrations_company import (
     MIGRATION_40,
     MIGRATION_41,
     MIGRATION_42,
+    MIGRATION_43,
 )
 from promptbook.migrations_finance import (
     MIGRATION_19,
@@ -104,4 +105,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (40, "access keys and key loans", MIGRATION_40),
     (41, "sponsors and sponsor benefits", MIGRATION_41),
     (42, "vehicles and vehicle bookings", MIGRATION_42),
+    (43, "media assets and usages", MIGRATION_43),
 )
