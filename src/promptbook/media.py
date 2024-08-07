@@ -90,3 +90,47 @@ def create_asset(
     return _ASSETS.create(conn, row, actor, now, unique_field="code")
 
 
+@dataclass(frozen=True)
+class MediaUsage(TimestampedRecord):
+    asset_id: int
+    channel: str
+    used_on: str
+    campaign: str
+    notes: str
+
+
+_USAGES = Family("media_usages", MediaUsage, "media_usage")
+_USAGE_SPECS: dict[str, FieldSpec] = {
+    "channel": ("choice", USAGE_CHANNELS),
+    "campaign": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+get_usage = _USAGES.get
+update_usage = _USAGES.updater(_USAGE_SPECS)
+list_usages = _USAGES.child_lister(get_asset, "asset_id", "used_on")
+
+
+def record_usage(
+    conn: Conn,
+    asset_id: int,
+    *,
+    actor: str,
+    used_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> MediaUsage:
+    """Record a use, refusing lapsed rights and retired assets."""
+    cleaned = clean_fields(values, _USAGE_SPECS, partial=False)
+    require_present(cleaned, "media_usage", "channel")
+    used = parse_date("used_on", used_on).isoformat()
+    with mutation(conn, actor, now):
+        asset = get_asset(conn, asset_id)
+        if asset.status == "retired":
+            raise conflict("media_asset_retired", f"asset {asset.code} is retired")
+        if asset.rights_until is not None and used > asset.rights_until:
+            raise conflict(
+                "media_rights_lapsed",
+                f"rights for {asset.code} ended {asset.rights_until}",
+            )
+        row = {**cleaned, "asset_id": asset_id, "used_on": used}
+        return _USAGES.create(conn, row, actor, now)
