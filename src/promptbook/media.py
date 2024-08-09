@@ -171,3 +171,23 @@ def usage_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         """,
         (start, end),
     )
+
+
+def production_archive(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Every asset held for one production, with use counts."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT a.id AS asset_id, a.code, a.kind, a.title,
+               a.captured_on, a.rights_until, a.status,
+               COUNT(u.id) AS uses
+        FROM media_assets a
+        LEFT JOIN media_usages u ON u.asset_id = a.id
+        WHERE a.production_id = ?
+        GROUP BY a.id, a.code, a.kind, a.title, a.captured_on,
+                 a.rights_until, a.status
+        ORDER BY a.captured_on, a.code
+        """,
+        (production_id,),
+    )
