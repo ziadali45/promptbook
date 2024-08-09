@@ -134,3 +134,40 @@ def record_usage(
             )
         row = {**cleaned, "asset_id": asset_id, "used_on": used}
         return _USAGES.create(conn, row, actor, now)
+
+
+def rights_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Assets whose usage rights lapse within sixty days."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS asset_id, code, kind, title, creator,
+               rights_until, status,
+               CAST(julianday(rights_until) - julianday(?)
+                    AS INTEGER) AS days_left
+        FROM media_assets
+        WHERE status != 'retired' AND rights_until IS NOT NULL
+          AND rights_until <= date(?, '+60 days')
+        ORDER BY rights_until, code
+        """,
+        (day, day),
+    )
+
+
+def usage_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Recorded uses per channel in a window."""
+    start = parse_date("since", since).isoformat()
+    end = parse_date("until", until).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT u.channel, COUNT(*) AS uses,
+               COUNT(DISTINCT u.asset_id) AS assets,
+               COUNT(DISTINCT u.campaign) AS campaigns
+        FROM media_usages u
+        WHERE u.used_on BETWEEN ? AND ?
+        GROUP BY u.channel ORDER BY uses DESC, u.channel
+        """,
+        (start, end),
+    )
