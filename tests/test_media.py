@@ -60,3 +60,30 @@ def test_retired_asset_and_archive(db: sqlite3.Connection) -> None:
     with raises_code("media_asset_retired"):
         act(record_usage, db, clip.id, channel="web", used_on="2027-03-12")
 
+
+def test_rights_expiring_and_channel_mix(db: sqlite3.Connection) -> None:
+    poster = act(
+        create_asset,
+        db,
+        code="PST-001",
+        kind="poster",
+        title="Key art",
+        captured_on="2026-11-01",
+        rights_until="2027-02-15",
+    )
+    act(record_usage, db, poster.id, channel="poster", used_on="2027-01-05")
+    act(record_usage, db, poster.id, channel="web", used_on="2027-01-06")
+    expiring = rights_expiring(db, as_of="2027-01-20")
+    assert expiring[0]["code"] == "PST-001"
+    assert expiring[0]["days_left"] == 26
+    mix = usage_by_channel(db, since="2027-01-01", until="2027-01-31")
+    assert {row["channel"] for row in mix} == {"poster", "web"}
+    with raises_code("media_rights_window"):
+        act(
+            create_asset,
+            db,
+            code="IMG-BAD",
+            title="Backwards rights",
+            captured_on="2027-05-01",
+            rights_until="2027-04-01",
+        )
