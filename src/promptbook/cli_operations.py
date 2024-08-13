@@ -7,7 +7,7 @@ insurance leaves stay in ``cli_company``.
 
 from __future__ import annotations
 
-from promptbook import literary, workshops
+from promptbook import literary, media, workshops
 from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import (
     as_of_report_leaf,
@@ -134,4 +134,46 @@ READER_REPORT_LEAVES: tuple[Leaf, ...] = child_leaves(
     list_fields=("id", "reader", "reported_on", "score", "recommendation"),
     add_specs=(("reported_on", "text", None),),
     add_required=("reader", "reported_on"),
+)
+
+
+_MEDIA: tuple[ArgSpec, ...] = (
+    CODE,
+    ("kind", "choice", media.MEDIA_KINDS),
+    ("title", "text", None),
+    ("creator", "text", None),
+    ("location", "text", None),
+    NOTES,
+)
+
+MEDIA_ASSET_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="media asset",
+    specs=_MEDIA,
+    creator=media.create_asset,
+    lister=media.list_assets,
+    getter=media.get_asset,
+    updater=media.update_asset,
+    statuses=media.ASSET_STATUSES,
+    setter=media.set_asset_status,
+    list_fields=("id", "code", "kind", "title", "rights_until", "status"),
+    add_specs=(
+        ("production_id", "int", None),
+        ("captured_on", "text", None),
+        ("rights_until", "text", None),
+    ),
+    add_required=("code", "title"),
+    extra=(
+        as_of_report_leaf(
+            "rights-expiring",
+            "usage rights lapsing soon",
+            media.rights_expiring,
+            ("asset_id", "code", "kind", "rights_until", "days_left"),
+        ),
+        window_report_leaf(
+            "usage-by-channel",
+            "recorded uses per channel",
+            media.usage_by_channel,
+            ("channel", "uses", "assets", "campaigns"),
+        ),
+    ),
 )
