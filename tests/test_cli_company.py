@@ -346,3 +346,28 @@ def test_vehicle_cli_round_trip(cli: CliRunner) -> None:
     assert returned["odometer_end"] == 10420
     usage = cli.ok("vehicles", "utilisation", "--since", "2027-05-01", "--until", "2027-05-31")
     assert usage["items"][0]["distance_km"] == 420
+
+
+def test_media_cli_round_trip(cli: CliRunner) -> None:
+    still = cli.ok(
+        "media-assets",
+        "add",
+        "--code",
+        "IMG-CLI",
+        "--title",
+        "Cli still",
+        "--captured-on",
+        "2027-03-01",
+        "--rights-until",
+        "2027-12-31",
+    )
+    assert still["status"] == "held"
+    usage = cli.ok(
+        "media-usages",
+        "add",
+        "--id",
+        str(still["id"]),
+        "--channel",
+        "web",
+        "--used-on",
+        "2027-06-01",
