@@ -177,3 +177,21 @@ MEDIA_ASSET_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_USAGE: tuple[ArgSpec, ...] = (
+    ("channel", "choice", media.USAGE_CHANNELS),
+    ("campaign", "text", None),
+    NOTES,
+)
+
+MEDIA_USAGE_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="media usage",
+    specs=_USAGE,
+    creator=media.record_usage,
+    lister=media.list_usages,
+    getter=media.get_usage,
+    updater=media.update_usage,
+    list_fields=("id", "channel", "used_on", "campaign"),
+    add_specs=(("used_on", "text", None),),
+    add_required=("channel", "used_on"),
+)
