@@ -1,0 +1,54 @@
+"""Asset-era migrations: storage, keys, sponsors, vehicles, media."""
+
+from __future__ import annotations
+
+MIGRATION_39: tuple[str, ...] = (
+    """
+    CREATE TABLE storage_units (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+        capacity_items INTEGER NOT NULL DEFAULT 100,
+        monthly_cost_cents INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE stored_items (
+        id INTEGER PRIMARY KEY,
+        unit_id INTEGER NOT NULL REFERENCES storage_units (id),
+        production_id INTEGER REFERENCES productions (id),
+        label TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
+        stored_on TEXT NOT NULL, removed_on TEXT,
+        status TEXT NOT NULL DEFAULT 'stored',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX stored_unit_idx ON stored_items (unit_id, status)",
+)
+
+
+MIGRATION_40: tuple[str, ...] = (
+    """
+    CREATE TABLE access_keys (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL, venue TEXT NOT NULL DEFAULT '',
+        copies INTEGER NOT NULL DEFAULT 1,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE key_loans (
+        id INTEGER PRIMARY KEY,
+        key_id INTEGER NOT NULL REFERENCES access_keys (id),
+        person_id INTEGER REFERENCES people (id),
+        holder TEXT NOT NULL,
+        issued_on TEXT NOT NULL, due_on TEXT,
+        returned_on TEXT,
+        status TEXT NOT NULL DEFAULT 'out',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
