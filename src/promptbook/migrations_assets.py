@@ -84,3 +84,35 @@ MIGRATION_41: tuple[str, ...] = (
     "CREATE INDEX benefit_sponsor_idx ON sponsor_benefits (sponsor_id, status)",
 )
 
+
+
+MIGRATION_42: tuple[str, ...] = (
+    """
+    CREATE TABLE vehicles (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'van',
+        seats INTEGER NOT NULL DEFAULT 0,
+        load_kg INTEGER NOT NULL DEFAULT 0,
+        registration TEXT NOT NULL DEFAULT '',
+        insured_until TEXT, inspected_until TEXT,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE vehicle_bookings (
+        id INTEGER PRIMARY KEY,
+        vehicle_id INTEGER NOT NULL REFERENCES vehicles (id),
+        production_id INTEGER REFERENCES productions (id),
+        driver TEXT NOT NULL DEFAULT '',
+        starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+        purpose TEXT NOT NULL DEFAULT '',
+        odometer_start INTEGER, odometer_end INTEGER,
+        status TEXT NOT NULL DEFAULT 'booked',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX vehicle_booking_idx ON vehicle_bookings (vehicle_id, status)",
+)
+
