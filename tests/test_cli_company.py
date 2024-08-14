@@ -371,3 +371,24 @@ def test_media_cli_round_trip(cli: CliRunner) -> None:
         "web",
         "--used-on",
         "2027-06-01",
+    )
+    assert usage["channel"] == "web"
+    cli.fails(
+        1,
+        "media-usages",
+        "add",
+        "--id",
+        str(still["id"]),
+        "--channel",
+        "poster",
+        "--used-on",
+        "2028-02-01",
+    )
+    cleared = cli.ok("media-assets", "status", "--id", str(still["id"]), "--status", "cleared")
+    assert cleared["status"] == "cleared"
+    expiring = cli.ok("media-assets", "rights-expiring", "--as-of", "2027-12-01")
+    assert expiring["items"][0]["code"] == "IMG-CLI"
+    channels = cli.ok(
+        "media-assets", "usage-by-channel", "--since", "2027-06-01", "--until", "2027-06-30"
+    )
+    assert channels["items"][0]["channel"] == "web"
