@@ -123,3 +123,24 @@ Company analytics live under `promptbook analytics`:
 `audition-funnel`, `payroll-trend`, `voucher-breakage`,
 `insurance-exposure`, `literary-pipeline`, `workshop-fill`,
 `storage-pressure`, `key-risk`, and `sponsor-pipeline`.
+
+
+## Vehicles
+
+Company vans, trucks, and minibuses cannot be
+double-booked, and a booking cannot run past the
+vehicle's insurance or inspection expiry. Returns record
+the odometer, which can never go backwards.
+
+```bash
+promptbook vehicles add --code VAN-1 --label "Props van" \
+  --seats 3 --insured-until 2027-12-31
+promptbook vehicle-bookings add --id 1 \
+  --starts-on 2027-05-01 --ends-on 2027-05-02 \
+  --driver "Sam" --odometer-start 10000
+promptbook vehicle-bookings status --id 1 --status out
+promptbook vehicles out --as-of 2027-05-04
+promptbook vehicle-bookings status --id 1 \
+  --status returned --odometer-end 10420
+promptbook vehicles utilisation \
+  --since 2027-05-01 --until 2027-05-31
