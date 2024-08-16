@@ -210,3 +210,28 @@ def sponsor_pipeline(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY s.status ORDER BY pledged_cents DESC, s.status
         """,
     )
+
+
+def vehicle_fleet(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Fleet size, bookings, and distance per vehicle kind."""
+    day = as_of_date(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT v.kind, COUNT(DISTINCT v.id) AS vehicles,
+               COUNT(b.id) AS bookings,
+               COALESCE(SUM(b.status = 'out'), 0) AS out_now,
+               COALESCE(SUM(CASE WHEN b.odometer_end IS NOT NULL
+                                  AND b.odometer_start IS NOT NULL
+                            THEN b.odometer_end - b.odometer_start
+                            ELSE 0 END), 0) AS distance_km,
+               COALESCE(SUM(v.insured_until IS NOT NULL
+                            AND v.insured_until < ?), 0)
+                   AS insurance_lapsed
+        FROM vehicles v
+        LEFT JOIN vehicle_bookings b
+          ON b.vehicle_id = v.id AND b.status != 'cancelled'
+        WHERE v.active = 1
+        GROUP BY v.kind ORDER BY vehicles DESC, v.kind
+        """,
+        (day,),
