@@ -144,3 +144,23 @@ promptbook vehicle-bookings status --id 1 \
   --status returned --odometer-end 10420
 promptbook vehicles utilisation \
   --since 2027-05-01 --until 2027-05-31
+promptbook vehicles cover-expiring --as-of 2027-12-01
+```
+
+## Media assets
+
+Archive photos, recordings, and artwork carry usage
+rights. Recording a use after the rights lapse, or for a
+retired asset, is refused.
+
+```bash
+promptbook media-assets add --code IMG-001 \
+  --title "Opening night still" \
+  --captured-on 2027-03-01 --rights-until 2027-12-31
+promptbook media-assets status --id 1 --status cleared
+promptbook media-usages add --id 1 --channel web \
+  --used-on 2027-06-01
+promptbook media-assets rights-expiring --as-of 2027-12-01
+promptbook media-assets usage-by-channel \
+  --since 2027-06-01 --until 2027-06-30
+```
