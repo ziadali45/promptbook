@@ -235,3 +235,30 @@ def vehicle_fleet(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         GROUP BY v.kind ORDER BY vehicles DESC, v.kind
         """,
         (day,),
+    )
+
+
+def media_rights_risk(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """Assets by rights state: live, expiring, lapsed, retired."""
+    day = as_of_date(as_of)
+    totals = query_dicts(
+        conn,
+        """
+        SELECT COUNT(*) AS assets,
+               COALESCE(SUM(status = 'cleared'), 0) AS cleared,
+               COALESCE(SUM(status = 'retired'), 0) AS retired,
+               COALESCE(SUM(status != 'retired'
+                            AND rights_until IS NOT NULL
+                            AND rights_until < ?), 0) AS lapsed,
+               COALESCE(SUM(status != 'retired'
+                            AND rights_until IS NOT NULL
+                            AND rights_until >= ?
+                            AND rights_until <= date(?, '+60 days')),
+                        0) AS expiring_soon
+        FROM media_assets
+        """,
+        (day, day, day),
+    )[0]
+    totals["lapsed_bp"] = share_bp(int(totals["lapsed"]), int(totals["assets"]))
+    totals["as_of"] = day
+    return totals
