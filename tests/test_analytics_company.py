@@ -168,3 +168,14 @@ def test_vehicle_fleet_and_media_risk(db: sqlite3.Connection) -> None:
     assert fleet[0]["distance_km"] == 300
     assert fleet[0]["insurance_lapsed"] == 1
     act(
+        create_asset,
+        db,
+        code="IMG-AN",
+        title="Analytics still",
+        captured_on="2026-06-01",
+        rights_until="2027-01-15",
+    )
+    risk = media_rights_risk(db, as_of="2027-02-01")
+    assert risk["assets"] == 1
+    assert risk["lapsed"] == 1
+    assert risk["lapsed_bp"] == 10000
