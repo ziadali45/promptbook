@@ -271,4 +271,16 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         analytics_company.sponsor_pipeline,
         ("status", "sponsors", "pledged_cents", "received_cents", "promised_benefits"),
     ),
+    as_of_report_leaf(
+        "vehicle-fleet",
+        "fleet bookings and distance by kind",
+        analytics_company.vehicle_fleet,
+        ("kind", "vehicles", "bookings", "out_now", "distance_km", "insurance_lapsed"),
+    ),
+    as_of_report_leaf(
+        "media-rights-risk",
+        "media assets by rights state",
+        lambda conn, as_of: [analytics_company.media_rights_risk(conn, as_of=as_of)],
+        ("assets", "cleared", "retired", "lapsed", "expiring_soon", "lapsed_bp"),
+    ),
 )
