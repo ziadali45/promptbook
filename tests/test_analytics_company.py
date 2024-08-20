@@ -10,9 +10,11 @@ from promptbook.analytics_company import (
     insurance_exposure,
     key_risk,
     literary_pipeline,
+    media_rights_risk,
     payroll_cost_trend,
     sponsor_pipeline,
     storage_pressure,
+    vehicle_fleet,
     voucher_breakage,
     workshop_fill,
 )
@@ -20,9 +22,11 @@ from promptbook.auditions import book_auditionee, create_session, set_auditionee
 from promptbook.insurance import create_policy, open_claim
 from promptbook.keys import create_key, issue_key
 from promptbook.literary import add_report, log_submission
+from promptbook.media import create_asset
 from promptbook.payroll import add_line, create_run
 from promptbook.sponsors import create_sponsor, promise_benefit
 from promptbook.storage import create_unit, store_item
+from promptbook.vehicles import book_vehicle, create_vehicle, set_booking_status
 from promptbook.vouchers import issue_voucher, redeem_voucher
 from promptbook.workshops import create_workshop, enrol
 
@@ -139,3 +143,28 @@ def test_workshop_storage_key_sponsor_analytics(db: sqlite3.Connection) -> None:
     act(promise_benefit, db, sponsor.id, benefit="Credit", due_on="2027-05-01")
     pipeline = sponsor_pipeline(db)
     assert pipeline[0]["promised_benefits"] == 1
+
+
+def test_vehicle_fleet_and_media_risk(db: sqlite3.Connection) -> None:
+    van = act(
+        create_vehicle,
+        db,
+        code="VAN-AN",
+        label="Analytics van",
+        insured_until="2027-01-01",
+    )
+    trip = act(
+        book_vehicle,
+        db,
+        van.id,
+        starts_on="2026-12-20",
+        ends_on="2026-12-21",
+        odometer_start=5000,
+    )
+    act(set_booking_status, db, trip.id, status="out")
+    act(set_booking_status, db, trip.id, status="returned", odometer_end=5300)
+    fleet = vehicle_fleet(db, as_of="2027-02-01")
+    assert fleet[0]["kind"] == "van"
+    assert fleet[0]["distance_km"] == 300
+    assert fleet[0]["insurance_lapsed"] == 1
+    act(
