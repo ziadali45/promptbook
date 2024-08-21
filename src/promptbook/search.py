@@ -33,3 +33,35 @@ def _pattern(term: str) -> str:
 
 
 def search_registers(conn: Conn, term: str, *, limit: int = 20) -> list[dict[str, Any]]:
+    """Hits per register, code matches ranked before label matches."""
+    pattern = _pattern(term)
+    if limit < 1 or limit > 100:
+        raise validation("search_limit_invalid", "limit must be 1..100")
+    hits: list[dict[str, Any]] = []
+    for register, table, code_col, label_col in _REGISTERS:
+        rows = query_dicts(
+            conn,
+            f"""
+            SELECT id, {code_col} AS code, {label_col} AS label,
+                   CASE WHEN {code_col} LIKE ? ESCAPE '\\'
+                        THEN 0 ELSE 1 END AS rank
+            FROM {table}
+            WHERE {code_col} LIKE ? ESCAPE '\\'
+               OR {label_col} LIKE ? ESCAPE '\\'
+            ORDER BY rank, {code_col} LIMIT ?
+            """,
+            (pattern, pattern, pattern, limit),
+        )
+        for row in rows:
+            hits.append({"register": register, **row})
+    hits.sort(key=lambda hit: (int(hit["rank"]), str(hit["register"]), str(hit["code"])))
+    return hits
+
+
+def search_summary(conn: Conn, term: str) -> list[dict[str, Any]]:
+    """Hit counts per register for one term, zeroes included."""
+    hits = search_registers(conn, term, limit=100)
+    counts = {register: 0 for register, *_ in _REGISTERS}
+    for hit in hits:
+        counts[str(hit["register"])] += 1
+    return [{"register": register, "hits": counts[register]} for register, *_ in _REGISTERS]
