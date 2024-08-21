@@ -82,6 +82,7 @@ from promptbook.cli_operations import (
     MEDIA_ASSET_LEAVES,
     MEDIA_USAGE_LEAVES,
     READER_REPORT_LEAVES,
+    SEARCH_LEAVES,
     SUBMISSION_LEAVES,
     WORKSHOP_LEAVES,
 )
@@ -234,6 +235,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("vehicle-bookings", "vehicle bookings", VEHICLE_BOOKING_LEAVES),
     ("media-assets", "media assets", MEDIA_ASSET_LEAVES),
     ("media-usages", "media usages", MEDIA_USAGE_LEAVES),
+    ("search", "cross-register search", SEARCH_LEAVES),
 )
 
 

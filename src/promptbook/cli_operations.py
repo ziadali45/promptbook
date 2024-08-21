@@ -7,14 +7,15 @@ insurance leaves stay in ``cli_company``.
 
 from __future__ import annotations
 
-from promptbook import literary, media, workshops
+from promptbook import literary, media, search, workshops
+from promptbook.cli_core import list_result, require_conn
 from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import (
     as_of_report_leaf,
     plain_report_leaf,
     window_report_leaf,
 )
-from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _WORKSHOP: tuple[ArgSpec, ...] = (
     CODE,
@@ -194,4 +195,25 @@ MEDIA_USAGE_LEAVES: tuple[Leaf, ...] = child_leaves(
     list_fields=("id", "channel", "used_on", "campaign"),
     add_specs=(("used_on", "text", None),),
     add_required=("channel", "used_on"),
+)
+
+
+SEARCH_LEAVES: tuple[Leaf, ...] = (
+    (
+        "registers",
+        "search productions, people, venues, sponsors, vehicles, media",
+        lambda a, c: list_result(
+            search.search_registers(require_conn(c), a.term, limit=a.limit or 20),
+            ("register", "id", "code", "label", "rank"),
+        ),
+        args_with((("term", "text", None), ("limit", "int", None)), required=("term",)),
+    ),
+    (
+        "summary",
+        "search hit counts per register",
+        lambda a, c: list_result(
+            search.search_summary(require_conn(c), a.term), ("register", "hits")
+        ),
+        args_with((("term", "text", None),), required=("term",)),
+    ),
 )
