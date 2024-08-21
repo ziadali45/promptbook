@@ -18,6 +18,7 @@ from promptbook import (
     analytics_sales,
     analytics_technical,
     analytics_touring,
+    analytics_workforce,
 )
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
@@ -178,7 +179,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     plain_report_leaf(
         "cover-depth",
         "understudy cover by production",
-        analytics_people.cover_depth_by_production,
+        analytics_workforce.cover_depth_by_production,
         ("title", "roles", "covered_roles", "covers", "cover_bp"),
     ),
     as_of_report_leaf(
