@@ -24,3 +24,16 @@ def test_search_across_registers(db: sqlite3.Connection) -> None:
     label_hits = search_registers(db, "Lights")
     assert label_hits[0]["register"] == "production"
     assert label_hits[0]["rank"] == 1
+
+
+def test_search_summary_and_guards(db: sqlite3.Connection) -> None:
+    make_production(db, code="PROD-EMBER", title="Ember Days")
+    summary = search_summary(db, "ember")
+    by_register = {row["register"]: row["hits"] for row in summary}
+    assert by_register["production"] == 1
+    assert by_register["venue"] == 0
+    with raises_code("search_term_short"):
+        search_registers(db, "e")
+    with raises_code("search_limit_invalid"):
+        search_registers(db, "ember", limit=0)
+    assert search_registers(db, "100%") == []
