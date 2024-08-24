@@ -392,3 +392,20 @@ def test_media_cli_round_trip(cli: CliRunner) -> None:
         "media-assets", "usage-by-channel", "--since", "2027-06-01", "--until", "2027-06-30"
     )
     assert channels["items"][0]["channel"] == "web"
+
+
+def test_search_cli_round_trip(cli: CliRunner) -> None:
+    cli.ok(
+        "vehicles",
+        "add",
+        "--code",
+        "VAN-SEARCH",
+        "--label",
+        "Searchable van",
+    )
+    hits = cli.ok("search", "registers", "--term", "searchable")
+    assert hits["items"][0]["register"] == "vehicle"
+    summary = cli.ok("search", "summary", "--term", "VAN-SEARCH")
+    by_register = {row["register"]: row["hits"] for row in summary["items"]}
+    assert by_register["vehicle"] == 1
+    cli.fails(2, "search", "registers", "--term", "x")
