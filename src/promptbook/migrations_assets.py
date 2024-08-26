@@ -85,7 +85,6 @@ MIGRATION_41: tuple[str, ...] = (
 )
 
 
-
 MIGRATION_42: tuple[str, ...] = (
     """
     CREATE TABLE vehicles (
@@ -115,7 +114,6 @@ MIGRATION_42: tuple[str, ...] = (
     )""",
     "CREATE INDEX vehicle_booking_idx ON vehicle_bookings (vehicle_id, status)",
 )
-
 
 
 MIGRATION_43: tuple[str, ...] = (
