@@ -14,6 +14,8 @@ from promptbook.cli_assets import (
     SPONSOR_LEAVES,
     STORED_ITEM_LEAVES,
     UNIT_LEAVES,
+    VEHICLE_BOOKING_LEAVES,
+    VEHICLE_LEAVES,
 )
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
@@ -77,7 +79,10 @@ from promptbook.cli_marketing import (
 )
 from promptbook.cli_operations import (
     ENROLMENT_LEAVES,
+    MEDIA_ASSET_LEAVES,
+    MEDIA_USAGE_LEAVES,
     READER_REPORT_LEAVES,
+    SEARCH_LEAVES,
     SUBMISSION_LEAVES,
     WORKSHOP_LEAVES,
 )
@@ -226,6 +231,11 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("key-loans", "key loans", LOAN_LEAVES),
     ("sponsors", "sponsors", SPONSOR_LEAVES),
     ("sponsor-benefits", "sponsor benefits", BENEFIT_LEAVES),
+    ("vehicles", "company vehicles", VEHICLE_LEAVES),
+    ("vehicle-bookings", "vehicle bookings", VEHICLE_BOOKING_LEAVES),
+    ("media-assets", "media assets", MEDIA_ASSET_LEAVES),
+    ("media-usages", "media usages", MEDIA_USAGE_LEAVES),
+    ("search", "cross-register search", SEARCH_LEAVES),
 )
 
 

@@ -5,25 +5,27 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import make_person, make_production, make_role, seed_row
+from promptbook.analytics_planning import (
+    budget_category_burn,
+    rehearsal_focus_mix,
+    rights_royalty_exposure,
+    scene_running_time,
+)
 from promptbook.analytics_production import (
     action_item_ageing,
     budget_burn_by_production,
-    budget_category_burn,
     budget_forecast,
     casting_coverage,
     decision_activity,
     milestone_health,
     readiness_by_production,
-    rehearsal_focus_mix,
-    rights_royalty_exposure,
     risk_exposure_by_production,
     scene_progress,
-    scene_running_time,
 )
 
 
 def test_readiness_share_and_blocked(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-READY", title="Readiness")
     for area, status in (("set", "ready"), ("cast", "waived"), ("props", "blocked")):
         seed_row(
             db,
@@ -48,7 +50,7 @@ def test_readiness_empty_production(db: sqlite3.Connection) -> None:
 
 
 def test_milestone_health_overdue(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-MILE", title="Milestones")
     for name, due, status in (
         ("cast", "2027-02-01", "reached"),
         ("set", "2027-02-10", "pending"),
@@ -69,7 +71,7 @@ def test_milestone_health_overdue(db: sqlite3.Connection) -> None:
 
 
 def test_budget_burn(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-BURN", title="Budget Burn")
     seed_row(
         db,
         "budget_lines",
@@ -86,7 +88,7 @@ def test_budget_burn(db: sqlite3.Connection) -> None:
 
 
 def test_risk_exposure(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-RISK", title="Risk Exposure")
     seed_row(
         db,
         "risks",
@@ -112,7 +114,7 @@ def test_risk_exposure(db: sqlite3.Connection) -> None:
 
 
 def test_scene_progress(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-SCENE", title="Scene Progress")
     for number, status, minutes in ((1, "staged", 20), (2, "planned", 15), (3, "cut", 5)):
         seed_row(
             db,
@@ -129,7 +131,7 @@ def test_scene_progress(db: sqlite3.Connection) -> None:
 
 
 def test_action_item_ageing(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-ACTION", title="Action Ageing")
     seed_row(
         db,
         "action_items",
@@ -146,7 +148,7 @@ def test_action_item_ageing(db: sqlite3.Connection) -> None:
 
 
 def test_casting_coverage(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-COVER", title="Casting Cover")
     role = make_role(db, production.id)
     make_role(db, production.id, code="ROLE-OPHELIA", name="Ophelia", kind="supporting")
     person = make_person(db)
@@ -158,7 +160,7 @@ def test_casting_coverage(db: sqlite3.Connection) -> None:
 
 
 def test_decision_activity(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-DECIDE", title="Decisions")
     seed_row(
         db,
         "decisions",
@@ -174,7 +176,7 @@ def test_decision_activity(db: sqlite3.Connection) -> None:
 
 
 def test_budget_forecast(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-FORECAST", title="Forecast")
     seed_row(
         db,
         "budget_lines",

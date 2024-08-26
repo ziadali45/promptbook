@@ -6,6 +6,25 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2024-12-28
+
+### Added
+
+- Company vehicles and bookings with double-booking and
+  lapsed insurance/inspection guards, odometer-checked
+  returns, utilisation, and cover-expiring reports.
+- Media assets and usages with rights-window guards:
+  use after rights lapse or of a retired asset is refused.
+- Cross-register search over productions, people, venues,
+  sponsors, vehicles, and media assets, with hit summary.
+- Vehicle fleet and media rights-risk analytics.
+
+### Changed
+
+- Planning, patron, workforce, and funding analytics split
+  from their parent modules; asset-era migrations split
+  from company migrations, all with same-commit deletions.
+
 ## [0.9.0] - 2024-12-28
 
 ### Added

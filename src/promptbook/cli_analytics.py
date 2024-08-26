@@ -11,11 +11,14 @@ from promptbook import (
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
+    analytics_patrons,
     analytics_people,
+    analytics_planning,
     analytics_production,
     analytics_sales,
     analytics_technical,
     analytics_touring,
+    analytics_workforce,
 )
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
@@ -176,7 +179,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     plain_report_leaf(
         "cover-depth",
         "understudy cover by production",
-        analytics_people.cover_depth_by_production,
+        analytics_workforce.cover_depth_by_production,
         ("title", "roles", "covered_roles", "covers", "cover_bp"),
     ),
     as_of_report_leaf(
@@ -206,13 +209,13 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
     plain_report_leaf(
         "scene-time",
         "estimated running time by production",
-        analytics_production.scene_running_time,
+        analytics_planning.scene_running_time,
         ("title", "scenes", "estimated_minutes", "cut_scenes", "staged_bp"),
     ),
     window_report_leaf(
         "usher-reliability",
         "usher no-shows against worked shifts",
-        analytics_audience.usher_no_show_rate,
+        analytics_patrons.usher_no_show_rate,
         ("name", "worked", "no_shows", "shifts", "no_show_bp"),
     ),
     window_report_leaf(
@@ -268,5 +271,17 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         "sponsor pledges by status",
         analytics_company.sponsor_pipeline,
         ("status", "sponsors", "pledged_cents", "received_cents", "promised_benefits"),
+    ),
+    as_of_report_leaf(
+        "vehicle-fleet",
+        "fleet bookings and distance by kind",
+        analytics_company.vehicle_fleet,
+        ("kind", "vehicles", "bookings", "out_now", "distance_km", "insurance_lapsed"),
+    ),
+    as_of_report_leaf(
+        "media-rights-risk",
+        "media assets by rights state",
+        lambda conn, as_of: [analytics_company.media_rights_risk(conn, as_of=as_of)],
+        ("assets", "cleared", "retired", "lapsed", "expiring_soon", "lapsed_bp"),
     ),
 )
