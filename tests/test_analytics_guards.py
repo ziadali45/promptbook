@@ -11,8 +11,8 @@ from promptbook.analytics_audience import membership_renewal_forecast
 from promptbook.analytics_boxoffice import sellout_forecast
 from promptbook.analytics_finance import period_comparison
 from promptbook.analytics_marketing import campaign_return, press_outlet_yield
-from promptbook.analytics_people import contract_expiry_horizon, late_arrival_rate
 from promptbook.analytics_production import budget_forecast
+from promptbook.analytics_workforce import contract_expiry_horizon, late_arrival_rate
 from promptbook.analytics_sales import performance_fill_ranking
 from promptbook.analytics_touring import tour_gap_days
 
