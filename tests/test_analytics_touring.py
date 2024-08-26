@@ -19,7 +19,7 @@ from promptbook.analytics_touring import (
 
 
 def test_tour_stop_economics(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-STOPS", title="Stop Economics")
     tour = seed_row(db, "tours", production_id=production.id, code="TOUR-1", name="Spring")
     seed_row(
         db,
@@ -39,7 +39,7 @@ def test_tour_stop_economics(db: sqlite3.Connection) -> None:
 
 
 def test_travel_cost_by_mode(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-TRAVEL", title="Travel Modes")
     tour = seed_row(db, "tours", production_id=production.id, code="TOUR-2", name="Autumn")
     seed_row(
         db,
@@ -59,7 +59,7 @@ def test_travel_cost_by_mode(db: sqlite3.Connection) -> None:
 
 
 def test_lodging_by_stop(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-LODGE", title="Lodging")
     tour = seed_row(db, "tours", production_id=production.id, code="TOUR-3", name="Winter")
     stop = seed_row(
         db,
@@ -87,7 +87,7 @@ def test_lodging_by_stop(db: sqlite3.Connection) -> None:
 
 
 def test_per_diem_exposure(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-DIEM", title="Per Diems")
     person = make_person(db)
     tour = seed_row(db, "tours", production_id=production.id, code="TOUR-4", name="Spring")
     seed_row(
@@ -106,7 +106,7 @@ def test_per_diem_exposure(db: sqlite3.Connection) -> None:
 
 
 def test_freight_exposure(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-FREIGHT", title="Freight")
     tour = seed_row(db, "tours", production_id=production.id, code="TOUR-5", name="North")
     seed_row(
         db,
@@ -124,7 +124,7 @@ def test_freight_exposure(db: sqlite3.Connection) -> None:
 
 
 def test_tour_gap_days(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+    production = make_production(db, code="PROD-GAPS", title="Tour Gaps")
     tour = seed_row(db, "tours", production_id=production.id, code="TOUR-6", name="East")
     seed_row(
         db,

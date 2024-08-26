@@ -9,15 +9,17 @@ from promptbook.analytics_people import (
     assignment_load,
     attendance_by_person,
     availability_pressure,
-    contract_expiry_horizon,
     contract_fees_by_person,
-    cover_depth_by_production,
     emergency_contact_coverage,
-    late_arrival_rate,
     rehearsal_load,
-    skill_level_mix,
     skills_coverage,
     training_expiry_by_course,
+)
+from promptbook.analytics_workforce import (
+    contract_expiry_horizon,
+    cover_depth_by_production,
+    late_arrival_rate,
+    skill_level_mix,
 )
 
 

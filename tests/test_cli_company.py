@@ -288,3 +288,124 @@ def test_sponsor_cli(cli: CliRunner) -> None:
     assert benefit["status"] == "promised"
     tiers = cli.ok("sponsors", "tiers")
     assert tiers["items"][0]["tier"] == "partner"
+
+
+def test_vehicle_cli_round_trip(cli: CliRunner) -> None:
+    van = cli.ok(
+        "vehicles",
+        "add",
+        "--code",
+        "VAN-CLI",
+        "--label",
+        "Cli van",
+        "--seats",
+        "3",
+        "--insured-until",
+        "2027-12-31",
+    )
+    assert van["kind"] == "van"
+    booking = cli.ok(
+        "vehicle-bookings",
+        "add",
+        "--id",
+        str(van["id"]),
+        "--starts-on",
+        "2027-05-01",
+        "--ends-on",
+        "2027-05-02",
+        "--driver",
+        "Sam",
+        "--odometer-start",
+        "10000",
+    )
+    assert booking["status"] == "booked"
+    cli.fails(
+        1,
+        "vehicle-bookings",
+        "add",
+        "--id",
+        str(van["id"]),
+        "--starts-on",
+        "2027-05-02",
+        "--ends-on",
+        "2027-05-03",
+    )
+    cli.ok("vehicle-bookings", "status", "--id", str(booking["id"]), "--status", "out")
+    out_rows = cli.ok("vehicles", "out", "--as-of", "2027-05-04")
+    assert out_rows["items"][0]["days_overdue"] == 2
+    returned = cli.ok(
+        "vehicle-bookings",
+        "status",
+        "--id",
+        str(booking["id"]),
+        "--status",
+        "returned",
+        "--odometer-end",
+        "10420",
+    )
+    assert returned["odometer_end"] == 10420
+    usage = cli.ok("vehicles", "utilisation", "--since", "2027-05-01", "--until", "2027-05-31")
+    assert usage["items"][0]["distance_km"] == 420
+
+
+def test_media_cli_round_trip(cli: CliRunner) -> None:
+    still = cli.ok(
+        "media-assets",
+        "add",
+        "--code",
+        "IMG-CLI",
+        "--title",
+        "Cli still",
+        "--captured-on",
+        "2027-03-01",
+        "--rights-until",
+        "2027-12-31",
+    )
+    assert still["status"] == "held"
+    usage = cli.ok(
+        "media-usages",
+        "add",
+        "--id",
+        str(still["id"]),
+        "--channel",
+        "web",
+        "--used-on",
+        "2027-06-01",
+    )
+    assert usage["channel"] == "web"
+    cli.fails(
+        1,
+        "media-usages",
+        "add",
+        "--id",
+        str(still["id"]),
+        "--channel",
+        "poster",
+        "--used-on",
+        "2028-02-01",
+    )
+    cleared = cli.ok("media-assets", "status", "--id", str(still["id"]), "--status", "cleared")
+    assert cleared["status"] == "cleared"
+    expiring = cli.ok("media-assets", "rights-expiring", "--as-of", "2027-12-01")
+    assert expiring["items"][0]["code"] == "IMG-CLI"
+    channels = cli.ok(
+        "media-assets", "usage-by-channel", "--since", "2027-06-01", "--until", "2027-06-30"
+    )
+    assert channels["items"][0]["channel"] == "web"
+
+
+def test_search_cli_round_trip(cli: CliRunner) -> None:
+    cli.ok(
+        "vehicles",
+        "add",
+        "--code",
+        "VAN-SEARCH",
+        "--label",
+        "Searchable van",
+    )
+    hits = cli.ok("search", "registers", "--term", "searchable")
+    assert hits["items"][0]["register"] == "vehicle"
+    summary = cli.ok("search", "summary", "--term", "VAN-SEARCH")
+    by_register = {row["register"]: row["hits"] for row in summary["items"]}
+    assert by_register["vehicle"] == 1
+    cli.fails(2, "search", "registers", "--term", "x")
