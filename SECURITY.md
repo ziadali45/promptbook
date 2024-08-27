@@ -73,6 +73,9 @@ reproduce against a throwaway database.
 | Backup bundles | Tampering in transit | SHA-256 checksum verified before restore |
 | Audit log | Actor spoofing | Caller-asserted attribution, documented as non-authentication |
 | Role grants | Self-escalation | Self-grant refused; creator cannot approve own record |
+| Search terms | SQL injection via wildcards | Bound LIKE parameters with escaped `%`/`_`, register allowlist |
+| Media rights | Use after rights lapse | Usage refused past `rights_until` or for retired assets |
+| Vehicle bookings | Use past insurance/inspection | Booking refused beyond cover expiry; overlaps refused |
 
 These controls are exercised by tests:
 `tests/test_grade40_fixes.py` pins the owner-only database

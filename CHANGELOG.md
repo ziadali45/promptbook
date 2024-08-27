@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.1] - 2024-12-28
+
+### Changed
+
+- Grade-50 review fixes: migration upgrade-path test,
+  transfer and actor-role CLI refusal tests, search/media/
+  vehicle rows in the security threat model, and container
+  and devcontainer setup documented in the README.
+
 ## [0.10.0] - 2024-12-28
 
 ### Added

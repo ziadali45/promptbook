@@ -96,6 +96,23 @@ container image uses it as its `HEALTHCHECK`. Structured logs
 go to stderr, error tracking activates only when `SENTRY_DSN`
 is set, and `promptbook metrics` prints Prometheus counters.
 
+## Container and devcontainer
+
+The image builds with locked dependencies, runs as a
+non-root user, and keeps the database on the `/data`
+volume (`PROMPTBOOK_DB=/data/promptbook.db`):
+
+```text
+docker build -t promptbook .
+docker run --rm -v promptbook-data:/data promptbook init
+docker run --rm -v promptbook-data:/data promptbook healthcheck
+```
+
+For development, open the repo in the provided
+devcontainer (`.devcontainer/devcontainer.json`): it
+installs uv and runs `pip install -e ".[dev]"` on creation, with
+Ruff and pytest wired into the editor.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
