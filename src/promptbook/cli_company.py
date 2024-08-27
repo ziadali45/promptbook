@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from promptbook import auditions, insurance, payroll, vouchers
-from promptbook.cli_core import actor_call, list_result, record_handler
+from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import action_leaf, as_of_report_leaf, id_report_leaf
 from promptbook.cli_specs import (
     CODE,
-    ID,
     ID_ARGS,
     NAME,
     NOTES,
@@ -161,28 +160,16 @@ VOUCHER_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     add_specs=(("issued_on", "text", None), ("expires_on", "text", None)),
     add_required=("code", "face_cents", "issued_on"),
     extra=(
-        (
+        action_leaf(
             "redeem",
             "redeem part of a voucher",
-            record_handler(
-                lambda a, c: actor_call(
-                    vouchers.redeem_voucher,
-                    c,
-                    a.id,
-                    redeemed_on=a.redeemed_on,
-                    performance_id=a.performance_id,
-                    amount_cents=a.amount_cents,
-                )
+            vouchers.redeem_voucher,
+            (
+                ("redeemed_on", "text", None),
+                ("amount_cents", "text", None),
+                ("performance_id", "int", None),
             ),
-            args_with(
-                (
-                    ("redeemed_on", "text", None),
-                    ("amount_cents", "text", None),
-                    ("performance_id", "int", None),
-                ),
-                ID,
-                required=("id", "redeemed_on", "amount_cents"),
-            ),
+            required=("redeemed_on", "amount_cents"),
         ),
         as_of_report_leaf(
             "liability",
@@ -252,15 +239,11 @@ CLAIM_LEAVES: tuple[Leaf, ...] = child_leaves(
     ),
     add_required=("claimed_on", "incident_on", "amount_cents"),
     extra=(
-        (
+        action_leaf(
             "settle",
             "settle a claim",
-            record_handler(
-                lambda a, c: actor_call(
-                    insurance.settle_claim, c, a.id, settled_cents=a.settled_cents
-                )
-            ),
-            args_with((("settled_cents", "int", None),), ID, required=("id", "settled_cents")),
+            insurance.settle_claim,
+            (("settled_cents", "int", None),),
         ),
     ),
 )
