@@ -7,14 +7,14 @@ workshops and literary leaves stay in ``cli_operations``.
 from __future__ import annotations
 
 from promptbook import keys, sponsors, storage, vehicles
-from promptbook.cli_core import actor_call, record_handler
 from promptbook.cli_register import child_leaves, register_family_leaves, stateful_leaves
 from promptbook.cli_report_leaves import (
+    action_leaf,
     as_of_report_leaf,
     plain_report_leaf,
     window_report_leaf,
 )
-from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 
 _UNIT: tuple[ArgSpec, ...] = (
     CODE,
@@ -143,15 +143,11 @@ SPONSOR_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
     add_required=("code", "name"),
     extra=(
-        (
+        action_leaf(
             "receive",
             "record sponsorship received",
-            record_handler(
-                lambda a, c: actor_call(
-                    sponsors.receive_sponsorship, c, a.id, amount_cents=a.amount_cents
-                )
-            ),
-            args_with((("amount_cents", "int", None),), ID, required=("id", "amount_cents")),
+            sponsors.receive_sponsorship,
+            (("amount_cents", "int", None),),
         ),
         plain_report_leaf(
             "tiers",
