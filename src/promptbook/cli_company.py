@@ -6,7 +6,7 @@ from promptbook import auditions, insurance, payroll, vouchers
 from promptbook.cli_core import actor_call, list_result, record_handler
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, stateful_leaves
-from promptbook.cli_report_leaves import as_of_report_leaf, id_report_leaf
+from promptbook.cli_report_leaves import action_leaf, as_of_report_leaf, id_report_leaf
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -79,23 +79,14 @@ AUDITIONEE_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_specs=(("slot_at", "text", None), ("person_id", "int", None)),
     add_required=("name",),
     extra=(
-        (
-            "score",
-            "score a seen auditionee",
-            record_handler(lambda a, c: actor_call(auditions.record_score, c, a.id, score=a.score)),
-            args_with((("score", "int", None),), ID, required=("id", "score")),
+        action_leaf(
+            "score", "score a seen auditionee", auditions.record_score, (("score", "int", None),)
         ),
-        (
+        action_leaf(
             "decide",
             "record a casting decision",
-            record_handler(
-                lambda a, c: actor_call(auditions.record_decision, c, a.id, decision=a.decision)
-            ),
-            args_with(
-                (("decision", "choice", auditions.DECISIONS),),
-                ID,
-                required=("id", "decision"),
-            ),
+            auditions.record_decision,
+            (("decision", "choice", auditions.DECISIONS),),
         ),
     ),
 )
