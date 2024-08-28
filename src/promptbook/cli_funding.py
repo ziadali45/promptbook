@@ -8,10 +8,9 @@ funding families each stay under the module size cap.
 from __future__ import annotations
 
 from promptbook import donors, grants
-from promptbook.cli_core import actor_call, record_handler
 from promptbook.cli_register import register_family_leaves, stateful_leaves
-from promptbook.cli_report_leaves import plain_report_leaf
-from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with
+from promptbook.cli_report_leaves import action_leaf, plain_report_leaf
+from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 
 _GRANT: tuple[ArgSpec, ...] = (
     CODE,
@@ -40,13 +39,8 @@ GRANT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
 )
 
 GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "receive",
-        "receive a grant tranche",
-        record_handler(
-            lambda a, c: actor_call(grants.receive_grant, c, a.id, amount_cents=a.amount_cents)
-        ),
-        args_with((("amount_cents", "text", None),), ID, required=("id", "amount_cents")),
+    action_leaf(
+        "receive", "receive a grant tranche", grants.receive_grant, (("amount_cents", "text", None),)
     ),
     plain_report_leaf(
         "summary",
