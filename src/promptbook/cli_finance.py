@@ -15,7 +15,7 @@ from promptbook.cli_core import (
 )
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import register_family_leaves, stateful_leaves
-from promptbook.cli_report_leaves import as_of_report_leaf, plain_report_leaf
+from promptbook.cli_report_leaves import action_leaf, as_of_report_leaf, plain_report_leaf
 from promptbook.cli_specs import (
     CODE,
     ID,
@@ -80,13 +80,8 @@ ENTRY_LEAVES: tuple[Leaf, ...] = stateful_leaves(
 )
 
 ENTRY_REPORT_LEAVES: tuple[Leaf, ...] = (
-    (
-        "reverse",
-        "reverse a posted entry",
-        record_handler(
-            lambda a, c: actor_call(journals.reverse_entry, c, a.id, entry_on=a.entry_on)
-        ),
-        args_with((("entry_on", "text", None),), ID, required=("id", "entry_on")),
+    action_leaf(
+        "reverse", "reverse a posted entry", journals.reverse_entry, (("entry_on", "text", None),)
     ),
     plain_report_leaf(
         "trial-balance",
