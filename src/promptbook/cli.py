@@ -36,9 +36,9 @@ from promptbook.cli_company import (
     PAYSLIP_LEAVES,
     POLICY_LEAVES,
     SESSION_LEAVES,
-    VOUCHER_LEAVES,
 )
 from promptbook.cli_core import register_group, run
+from promptbook.cli_cover import VOUCHER_LEAVES
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
