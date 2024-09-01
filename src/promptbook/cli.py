@@ -14,8 +14,6 @@ from promptbook.cli_assets import (
     SPONSOR_LEAVES,
     STORED_ITEM_LEAVES,
     UNIT_LEAVES,
-    VEHICLE_BOOKING_LEAVES,
-    VEHICLE_LEAVES,
 )
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
@@ -50,6 +48,7 @@ from promptbook.cli_finance import (
     PAYMENT_LEAVES,
     REPORT_LEAVES,
 )
+from promptbook.cli_fleet import VEHICLE_BOOKING_LEAVES, VEHICLE_LEAVES
 from promptbook.cli_front import (
     INCIDENT_LEAVES,
     LOST_LEAVES,
