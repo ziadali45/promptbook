@@ -69,3 +69,46 @@ update_commission = _COMMISSIONS.updater(_COMMISSION_SPECS, unique_field="code")
 list_commissions = _COMMISSIONS.lister(
     "code", {"status": COMMISSION_STATUSES}, active=False
 )
+
+
+def create_commission(
+    conn: Conn,
+    *,
+    actor: str,
+    production_id: int | None = None,
+    commissioned_on: str | None = None,
+    delivery_due_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> Commission:
+    """Brief a writer, checking the delivery window."""
+    cleaned = clean_fields(values, _COMMISSION_SPECS, partial=False)
+    require_present(cleaned, "commission", "code", "title", "writer")
+    if production_id is not None:
+        get_production(conn, production_id)
+    briefed = parse_date("commissioned_on", commissioned_on) if commissioned_on else None
+    due = parse_date("delivery_due_on", delivery_due_on) if delivery_due_on else None
+    if briefed is not None and due is not None and due < briefed:
+        raise conflict(
+            "commission_window_invalid",
+            "delivery cannot be due before the commission is briefed",
+        )
+    row = {
+        **cleaned,
+        "production_id": production_id,
+        "fee_cents": cleaned.get("fee_cents") or 0,
+        "paid_cents": 0,
+        "commissioned_on": briefed.isoformat() if briefed else None,
+        "delivery_due_on": due.isoformat() if due else None,
+        "status": "briefed",
+    }
+    return _COMMISSIONS.create(conn, row, actor, now, unique_field="code")
+
+
+set_commission_status = status_setter(
+    "commissions",
+    "commission",
+    get_commission,
+    COMMISSION_STATUSES,
+    COMMISSION_TRANSITIONS,
+)
