@@ -112,3 +112,37 @@ set_commission_status = status_setter(
     COMMISSION_STATUSES,
     COMMISSION_TRANSITIONS,
 )
+
+INSTALMENT_STATUSES = ("scheduled", "due", "paid", "waived")
+INSTALMENT_TRANSITIONS = {
+    "scheduled": ("due", "waived"),
+    "due": ("paid", "waived"),
+    "paid": (),
+    "waived": ("scheduled",),
+}
+
+
+@dataclass(frozen=True)
+class CommissionInstalment(TimestampedRecord):
+    commission_id: int
+    label: str
+    due_on: str | None
+    amount_cents: int
+    paid_on: str | None
+    status: str
+    notes: str
+
+
+_INSTALMENTS = Family(
+    "commission_instalments", CommissionInstalment, "commission_instalment"
+)
+_INSTALMENT_SPECS: dict[str, FieldSpec] = {
+    "label": ("text", 160),
+    "amount_cents": _FEE,
+    "notes": ("optional_text", 500),
+}
+get_instalment = _INSTALMENTS.get
+update_instalment = _INSTALMENTS.updater(_INSTALMENT_SPECS)
+list_instalments = _INSTALMENTS.child_lister(
+    get_commission, "commission_id", "due_on", INSTALMENT_STATUSES
+)
