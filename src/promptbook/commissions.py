@@ -146,3 +146,53 @@ update_instalment = _INSTALMENTS.updater(_INSTALMENT_SPECS)
 list_instalments = _INSTALMENTS.child_lister(
     get_commission, "commission_id", "due_on", INSTALMENT_STATUSES
 )
+
+
+def _scheduled_cents(conn: Conn, commission_id: int) -> int:
+    rows = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(SUM(amount_cents), 0) AS scheduled
+        FROM commission_instalments
+        WHERE commission_id = ? AND status != 'waived'
+        """,
+        (commission_id,),
+    )
+    return int(rows[0]["scheduled"])
+
+
+def schedule_instalment(
+    conn: Conn,
+    commission_id: int,
+    *,
+    actor: str,
+    due_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> CommissionInstalment:
+    """Schedule a fee stage, refusing to overschedule."""
+    cleaned = clean_fields(values, _INSTALMENT_SPECS, partial=False)
+    require_present(cleaned, "commission_instalment", "label")
+    amount = cleaned.get("amount_cents") or 0
+    with mutation(conn, actor, now):
+        commission = get_commission(conn, commission_id)
+        if commission.status == "abandoned":
+            raise conflict(
+                "commission_abandoned", "an abandoned commission schedules nothing"
+            )
+        if commission.fee_cents and _scheduled_cents(conn, commission_id) + amount > (
+            commission.fee_cents
+        ):
+            raise conflict(
+                "commission_overscheduled",
+                "instalments would schedule past the commission fee",
+            )
+        row = {
+            **cleaned,
+            "commission_id": commission_id,
+            "amount_cents": amount,
+            "due_on": parse_date("due_on", due_on).isoformat() if due_on else None,
+            "paid_on": None,
+            "status": "scheduled",
+        }
+        return _INSTALMENTS.create(conn, row, actor, now)
