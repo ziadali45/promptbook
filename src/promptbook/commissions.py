@@ -196,3 +196,53 @@ def schedule_instalment(
             "status": "scheduled",
         }
         return _INSTALMENTS.create(conn, row, actor, now)
+
+
+def pay_instalment(
+    conn: Conn,
+    instalment_id: int,
+    *,
+    actor: str,
+    paid_on: str,
+    now: Stamp = None,
+) -> CommissionInstalment:
+    """Pay a due instalment and draw down the fee balance."""
+    paid_day = parse_date("paid_on", paid_on).isoformat()
+    with mutation(conn, actor, now) as (_actor, stamp):
+        stage = get_instalment(conn, instalment_id)
+        if stage.status not in ("scheduled", "due"):
+            raise conflict(
+                "instalment_not_payable",
+                f"a {stage.status} instalment cannot be paid",
+            )
+        commission = get_commission(conn, stage.commission_id)
+        if commission.fee_cents and stage.amount_cents > commission.unpaid_cents:
+            raise conflict(
+                "commission_overpaid",
+                "paying this stage would pass the commission fee",
+            )
+        update_row(
+            conn,
+            "commission_instalments",
+            instalment_id,
+            {"status": "paid", "paid_on": paid_day, "updated_at": stamp},
+        )
+        update_row(
+            conn,
+            "commissions",
+            commission.id,
+            {
+                "paid_cents": commission.paid_cents + stage.amount_cents,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn,
+            _actor,
+            stamp,
+            "commission_instalment.paid",
+            "commission_instalment",
+            instalment_id,
+            paid_day,
+        )
+    return get_instalment(conn, instalment_id)
