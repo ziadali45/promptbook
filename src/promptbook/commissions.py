@@ -246,3 +246,25 @@ def pay_instalment(
             paid_day,
         )
     return get_instalment(conn, instalment_id)
+
+
+def _instalment_guard(
+    conn: Conn, stage: CommissionInstalment, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "paid":
+        raise conflict(
+            "instalment_pay_via_pay",
+            "pay an instalment through pay so the fee balance moves",
+        )
+    if target == "scheduled":
+        extra["paid_on"] = None
+
+
+set_instalment_status = status_setter(
+    "commission_instalments",
+    "commission_instalment",
+    get_instalment,
+    INSTALMENT_STATUSES,
+    INSTALMENT_TRANSITIONS,
+    guard=_instalment_guard,
+)
