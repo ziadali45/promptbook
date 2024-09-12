@@ -268,3 +268,19 @@ set_instalment_status = status_setter(
     INSTALMENT_TRANSITIONS,
     guard=_instalment_guard,
 )
+
+
+def commission_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Commissions, fees, and unpaid balance per status."""
+    return query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS commissions,
+               SUM(fee_cents) AS fee_cents,
+               SUM(paid_cents) AS paid_cents,
+               SUM(fee_cents - paid_cents) AS unpaid_cents
+        FROM commissions
+        GROUP BY status
+        ORDER BY unpaid_cents DESC, status
+        """,
+    )
