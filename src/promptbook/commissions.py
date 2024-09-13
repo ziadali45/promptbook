@@ -284,3 +284,23 @@ def commission_pipeline(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY unpaid_cents DESC, status
         """,
     )
+
+
+def instalments_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Unpaid instalments due on or before a date."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT i.id AS instalment_id, c.code AS commission_code,
+               c.writer, i.label, i.due_on, i.amount_cents,
+               CAST(julianday(?) - julianday(i.due_on) AS INTEGER)
+                   AS days_overdue
+        FROM commission_instalments i
+        JOIN commissions c ON c.id = i.commission_id
+        WHERE i.status IN ('scheduled', 'due')
+          AND i.due_on IS NOT NULL AND i.due_on <= ?
+        ORDER BY i.due_on, c.code, i.id
+        """,
+        (day, day),
+    )
