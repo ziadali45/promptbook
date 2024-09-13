@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import act, make_production, raises_code
 from promptbook.commissions import (
+    Commission,
     commission_pipeline,
     create_commission,
     delivery_risk,
@@ -19,7 +20,7 @@ from promptbook.commissions import (
 )
 
 
-def _brief(conn: sqlite3.Connection, **overrides: object) -> object:
+def _brief(conn: sqlite3.Connection, **overrides: object) -> Commission:
     values: dict[str, object] = {
         "code": "COM-NEWPLAY",
         "title": "The Glass Orchard",
@@ -30,3 +31,15 @@ def _brief(conn: sqlite3.Connection, **overrides: object) -> object:
     }
     values.update(overrides)
     return act(create_commission, conn, **values)
+
+
+def test_brief_window_and_production_link(db: sqlite3.Connection) -> None:
+    production = make_production(db)
+    orchard = _brief(db, production_id=production.id)
+    assert orchard.status == "briefed"
+    assert orchard.unpaid_cents == 120000
+    with raises_code("commission_window_invalid"):
+        _brief(db, code="COM-LATE", delivery_due_on="2027-01-01")
+    with raises_code("production_not_found"):
+        _brief(db, code="COM-ORPHAN", production_id=999)
+    assert [row.code for row in list_commissions(db).items] == ["COM-NEWPLAY"]
