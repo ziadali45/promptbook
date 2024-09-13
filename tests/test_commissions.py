@@ -43,3 +43,21 @@ def test_brief_window_and_production_link(db: sqlite3.Connection) -> None:
     with raises_code("production_not_found"):
         _brief(db, code="COM-ORPHAN", production_id=999)
     assert [row.code for row in list_commissions(db).items] == ["COM-NEWPLAY"]
+
+
+def test_instalments_cannot_overschedule_fee(db: sqlite3.Connection) -> None:
+    orchard = _brief(db)
+    signing = act(
+        schedule_instalment,
+        db,
+        orchard.id,
+        label="Signing",
+        amount_cents=40000,
+        due_on="2027-01-15",
+    )
+    assert signing.status == "scheduled"
+    with raises_code("commission_overscheduled"):
+        act(schedule_instalment, db, orchard.id, label="Delivery", amount_cents=90000)
+    act(schedule_instalment, db, orchard.id, label="Delivery", amount_cents=80000)
+    stages = list_instalments(db, orchard.id).items
+    assert [stage.label for stage in stages] == ["Signing", "Delivery"]
