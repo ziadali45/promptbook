@@ -304,3 +304,24 @@ def instalments_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day),
     )
+
+
+def delivery_risk(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Undelivered commissions due within thirty days."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT c.id AS commission_id, c.code, c.title, c.writer,
+               c.delivery_due_on, c.status,
+               c.fee_cents - c.paid_cents AS unpaid_cents,
+               CAST(julianday(c.delivery_due_on) - julianday(?)
+                    AS INTEGER) AS days_left
+        FROM commissions c
+        WHERE c.status IN ('briefed', 'drafting')
+          AND c.delivery_due_on IS NOT NULL
+          AND c.delivery_due_on <= date(?, '+30 days')
+        ORDER BY c.delivery_due_on, c.code
+        """,
+        (day, day),
+    )
