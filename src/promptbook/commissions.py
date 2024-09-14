@@ -115,7 +115,7 @@ set_commission_status = status_setter(
 
 INSTALMENT_STATUSES = ("scheduled", "due", "paid", "waived")
 INSTALMENT_TRANSITIONS = {
-    "scheduled": ("due", "waived"),
+    "scheduled": ("due", "paid", "waived"),
     "due": ("paid", "waived"),
     "paid": (),
     "waived": ("scheduled",),
