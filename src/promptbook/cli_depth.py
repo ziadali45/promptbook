@@ -50,3 +50,37 @@ COMMISSION_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_INSTALMENT: tuple[ArgSpec, ...] = (
+    ("label", "text", None),
+    ("amount_cents", "text", None),
+    NOTES,
+)
+
+INSTALMENT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="commission instalment",
+    specs=_INSTALMENT,
+    creator=commissions.schedule_instalment,
+    lister=commissions.list_instalments,
+    getter=commissions.get_instalment,
+    updater=commissions.update_instalment,
+    statuses=commissions.INSTALMENT_STATUSES,
+    setter=commissions.set_instalment_status,
+    list_fields=("id", "label", "due_on", "amount_cents", "paid_on", "status"),
+    add_specs=(("due_on", "text", None),),
+    add_required=("label",),
+    extra=(
+        action_leaf(
+            "pay",
+            "pay a commission instalment",
+            commissions.pay_instalment,
+            (("paid_on", "text", None),),
+        ),
+        as_of_report_leaf(
+            "due",
+            "unpaid instalments due",
+            commissions.instalments_due,
+            ("instalment_id", "commission_code", "label", "due_on", "days_overdue"),
+        ),
+    ),
+)
