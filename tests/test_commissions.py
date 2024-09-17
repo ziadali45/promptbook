@@ -76,3 +76,15 @@ def test_paying_instalment_moves_fee_balance(db: sqlite3.Connection) -> None:
     assert (refreshed.paid_cents, refreshed.unpaid_cents) == (40000, 80000)
     with raises_code("instalment_not_payable"):
         act(pay_instalment, db, signing.id, paid_on="2027-01-17")
+
+
+def test_abandoned_commission_schedules_nothing(db: sqlite3.Connection) -> None:
+    orchard = _brief(db)
+    act(set_commission_status, db, orchard.id, status="drafting")
+    act(set_commission_status, db, orchard.id, status="abandoned")
+    with raises_code("commission_abandoned"):
+        act(schedule_instalment, db, orchard.id, label="Signing", amount_cents=1000)
+    revived = act(set_commission_status, db, orchard.id, status="briefed")
+    assert revived.status == "briefed"
+    with raises_code("commission_transition_invalid"):
+        act(set_commission_status, db, orchard.id, status="produced")
