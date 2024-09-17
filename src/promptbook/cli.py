@@ -36,6 +36,7 @@ from promptbook.cli_company import (
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_cover import CLAIM_LEAVES, POLICY_LEAVES, VOUCHER_LEAVES
+from promptbook.cli_depth import COMMISSION_LEAVES, INSTALMENT_LEAVES
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
@@ -233,6 +234,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("media-assets", "media assets", MEDIA_ASSET_LEAVES),
     ("media-usages", "media usages", MEDIA_USAGE_LEAVES),
     ("search", "cross-register search", SEARCH_LEAVES),
+    ("commissions", "commissioned writing", COMMISSION_LEAVES),
+    ("commission-instalments", "commission instalments", INSTALMENT_LEAVES),
 )
 
 
