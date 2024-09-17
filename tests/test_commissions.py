@@ -88,3 +88,32 @@ def test_abandoned_commission_schedules_nothing(db: sqlite3.Connection) -> None:
     assert revived.status == "briefed"
     with raises_code("commission_transition_invalid"):
         act(set_commission_status, db, orchard.id, status="produced")
+
+
+def test_commission_reports(db: sqlite3.Connection) -> None:
+    orchard = _brief(db, delivery_due_on="2027-02-01")
+    act(
+        schedule_instalment,
+        db,
+        orchard.id,
+        label="Signing",
+        amount_cents=40000,
+        due_on="2027-01-15",
+    )
+    act(set_commission_status, db, orchard.id, status="drafting")
+    pipeline = commission_pipeline(db)
+    assert pipeline == [
+        {
+            "status": "drafting",
+            "commissions": 1,
+            "fee_cents": 120000,
+            "paid_cents": 0,
+            "unpaid_cents": 120000,
+        }
+    ]
+    due_rows = instalments_due(db, as_of="2027-01-20")
+    assert due_rows[0]["days_overdue"] == 5
+    assert due_rows[0]["writer"] == "Mina Hart"
+    risk_rows = delivery_risk(db, as_of="2027-01-20")
+    assert risk_rows[0]["days_left"] == 12
+    assert instalments_due(db, as_of="2027-01-14") == []
