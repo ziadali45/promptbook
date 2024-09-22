@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production, raises_code
+from conftest import CliRunner, act, make_production, raises_code
 from promptbook.commissions import (
     Commission,
     commission_pipeline,
@@ -117,3 +117,49 @@ def test_commission_reports(db: sqlite3.Connection) -> None:
     risk_rows = delivery_risk(db, as_of="2027-01-20")
     assert risk_rows[0]["days_left"] == 12
     assert instalments_due(db, as_of="2027-01-14") == []
+
+
+def test_commission_cli_round_trip(cli: CliRunner) -> None:
+    briefed = cli.ok(
+        "commissions",
+        "add",
+        "--code",
+        "COM-CLI",
+        "--title",
+        "Cli Play",
+        "--writer",
+        "Jo Writer",
+        "--fee-cents",
+        "500.00",
+    )
+    assert briefed["fee_cents"] == 50000
+    stage = cli.ok(
+        "commission-instalments",
+        "add",
+        "--id",
+        str(briefed["id"]),
+        "--label",
+        "Signing",
+        "--amount-cents",
+        "200.00",
+        "--due-on",
+        "2027-02-01",
+    )
+    paid = cli.ok(
+        "commission-instalments", "pay", "--id", str(stage["id"]), "--paid-on", "2027-02-02"
+    )
+    assert paid["status"] == "paid"
+    pipeline = cli.ok("commissions", "pipeline")
+    assert pipeline["items"][0]["unpaid_cents"] == 30000
+    refused = cli.fails(
+        1,
+        "commission-instalments",
+        "add",
+        "--id",
+        str(briefed["id"]),
+        "--label",
+        "Too much",
+        "--amount-cents",
+        "400.00",
+    )
+    assert refused["error"] == "commission_overscheduled"
