@@ -58,7 +58,14 @@ def test_instalments_cannot_overschedule_fee(db: sqlite3.Connection) -> None:
     assert signing.status == "scheduled"
     with raises_code("commission_overscheduled"):
         act(schedule_instalment, db, orchard.id, label="Delivery", amount_cents=90000)
-    act(schedule_instalment, db, orchard.id, label="Delivery", amount_cents=80000)
+    act(
+        schedule_instalment,
+        db,
+        orchard.id,
+        label="Delivery",
+        amount_cents=80000,
+        due_on="2027-06-01",
+    )
     stages = list_instalments(db, orchard.id).items
     assert [stage.label for stage in stages] == ["Signing", "Delivery"]
 
