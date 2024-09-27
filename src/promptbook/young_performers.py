@@ -55,3 +55,38 @@ _LICENCE_SPECS: dict[str, FieldSpec] = {
 get_licence = _LICENCES.get
 update_licence = _LICENCES.updater(_LICENCE_SPECS, unique_field="code")
 list_licences = _LICENCES.lister("code", {"status": LICENCE_STATUSES}, active=False)
+
+
+def apply_licence(
+    conn: Conn,
+    *,
+    actor: str,
+    person_id: int,
+    production_id: int | None = None,
+    issued_on: str | None = None,
+    expires_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> YoungPerformerLicence:
+    """Apply for a licence for one young performer."""
+    cleaned = clean_fields(values, _LICENCE_SPECS, partial=False)
+    require_present(cleaned, "young_performer_licence", "code")
+    get_person(conn, person_id)
+    if production_id is not None:
+        get_production(conn, production_id)
+    issued = parse_date("issued_on", issued_on) if issued_on else None
+    expires = parse_date("expires_on", expires_on) if expires_on else None
+    if issued is not None and expires is not None and expires < issued:
+        raise conflict(
+            "licence_window_invalid", "a licence cannot expire before it is issued"
+        )
+    row = {
+        **cleaned,
+        "person_id": person_id,
+        "production_id": production_id,
+        "issued_on": issued.isoformat() if issued else None,
+        "expires_on": expires.isoformat() if expires else None,
+        "max_hours_week": cleaned.get("max_hours_week") or 12,
+        "status": "applied",
+    }
+    return _LICENCES.create(conn, row, actor, now, unique_field="code")
