@@ -90,3 +90,34 @@ def apply_licence(
         "status": "applied",
     }
     return _LICENCES.create(conn, row, actor, now, unique_field="code")
+
+
+def _licence_guard(
+    conn: Conn, licence: YoungPerformerLicence, target: str, extra: dict[str, Any]
+) -> None:
+    if target != "granted":
+        return
+    missing = [
+        label
+        for label, value in (
+            ("guardian", licence.guardian),
+            ("issued_on", licence.issued_on),
+            ("expires_on", licence.expires_on),
+        )
+        if not value
+    ]
+    if missing:
+        raise conflict(
+            "licence_incomplete",
+            f"granting needs {', '.join(missing)} recorded first",
+        )
+
+
+set_licence_status = status_setter(
+    "young_performer_licences",
+    "young_performer_licence",
+    get_licence,
+    LICENCE_STATUSES,
+    LICENCE_TRANSITIONS,
+    guard=_licence_guard,
+)
