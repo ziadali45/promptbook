@@ -28,3 +28,30 @@ LICENCE_TRANSITIONS = {
     "expired": ("applied",),
     "withdrawn": ("applied",),
 }
+
+
+@dataclass(frozen=True)
+class YoungPerformerLicence(TimestampedRecord):
+    code: str
+    person_id: int
+    production_id: int | None
+    guardian: str
+    issued_on: str | None
+    expires_on: str | None
+    max_hours_week: int
+    status: str
+    notes: str
+
+
+_LICENCES = Family(
+    "young_performer_licences", YoungPerformerLicence, "young_performer_licence"
+)
+_LICENCE_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "guardian": ("optional_text", 160),
+    "max_hours_week": ("int", (1, 40, False)),
+    "notes": ("optional_text", 500),
+}
+get_licence = _LICENCES.get
+update_licence = _LICENCES.updater(_LICENCE_SPECS, unique_field="code")
+list_licences = _LICENCES.lister("code", {"status": LICENCE_STATUSES}, active=False)
