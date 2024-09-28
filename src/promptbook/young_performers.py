@@ -121,3 +121,33 @@ set_licence_status = status_setter(
     LICENCE_TRANSITIONS,
     guard=_licence_guard,
 )
+
+SHIFT_STATUSES = ("rostered", "confirmed", "completed", "cancelled")
+SHIFT_TRANSITIONS = {
+    "rostered": ("confirmed", "cancelled"),
+    "confirmed": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": ("rostered",),
+}
+
+
+@dataclass(frozen=True)
+class ChaperoneShift(TimestampedRecord):
+    licence_id: int
+    chaperone_id: int | None
+    shift_on: str
+    starts_at: str
+    ends_at: str
+    venue: str
+    status: str
+    notes: str
+
+
+_SHIFTS = Family("chaperone_shifts", ChaperoneShift, "chaperone_shift")
+_SHIFT_SPECS: dict[str, FieldSpec] = {
+    "venue": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+get_shift = _SHIFTS.get
+update_shift = _SHIFTS.updater(_SHIFT_SPECS)
+list_shifts = _SHIFTS.child_lister(get_licence, "licence_id", "shift_on", SHIFT_STATUSES)
