@@ -151,3 +151,24 @@ _SHIFT_SPECS: dict[str, FieldSpec] = {
 get_shift = _SHIFTS.get
 update_shift = _SHIFTS.updater(_SHIFT_SPECS)
 list_shifts = _SHIFTS.child_lister(get_licence, "licence_id", "shift_on", SHIFT_STATUSES)
+
+
+def _minutes(starts_at: str, ends_at: str) -> int:
+    start_h, start_m = (int(part) for part in starts_at.split(":"))
+    end_h, end_m = (int(part) for part in ends_at.split(":"))
+    return (end_h * 60 + end_m) - (start_h * 60 + start_m)
+
+
+def _week_minutes(conn: Conn, licence_id: int, shift_day: Any) -> int:
+    monday = shift_day - timedelta(days=shift_day.weekday())
+    sunday = monday + timedelta(days=6)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT starts_at, ends_at FROM chaperone_shifts
+        WHERE licence_id = ? AND status != 'cancelled'
+          AND shift_on BETWEEN ? AND ?
+        """,
+        (licence_id, monday.isoformat(), sunday.isoformat()),
+    )
+    return sum(_minutes(str(row["starts_at"]), str(row["ends_at"])) for row in rows)
