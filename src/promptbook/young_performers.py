@@ -43,9 +43,7 @@ class YoungPerformerLicence(TimestampedRecord):
     notes: str
 
 
-_LICENCES = Family(
-    "young_performer_licences", YoungPerformerLicence, "young_performer_licence"
-)
+_LICENCES = Family("young_performer_licences", YoungPerformerLicence, "young_performer_licence")
 _LICENCE_SPECS: dict[str, FieldSpec] = {
     "code": ("code", 32),
     "guardian": ("optional_text", 160),
@@ -77,9 +75,7 @@ def apply_licence(
     issued = parse_date("issued_on", issued_on) if issued_on else None
     expires = parse_date("expires_on", expires_on) if expires_on else None
     if issued is not None and expires is not None and expires < issued:
-        raise conflict(
-            "licence_window_invalid", "a licence cannot expire before it is issued"
-        )
+        raise conflict("licence_window_invalid", "a licence cannot expire before it is issued")
     row = {
         **cleaned,
         "person_id": person_id,
@@ -172,3 +168,61 @@ def _week_minutes(conn: Conn, licence_id: int, shift_day: Any) -> int:
         (licence_id, monday.isoformat(), sunday.isoformat()),
     )
     return sum(_minutes(str(row["starts_at"]), str(row["ends_at"])) for row in rows)
+
+
+def roster_shift(
+    conn: Conn,
+    licence_id: int,
+    *,
+    actor: str,
+    shift_on: str,
+    starts_at: str,
+    ends_at: str,
+    chaperone_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> ChaperoneShift:
+    """Roster a chaperoned shift inside the licence terms."""
+    cleaned = clean_fields(values, _SHIFT_SPECS, partial=False)
+    day = parse_date("shift_on", shift_on)
+    start = parse_time("starts_at", starts_at)
+    finish = parse_time("ends_at", ends_at)
+    if _minutes(start, finish) <= 0:
+        raise conflict("shift_window_invalid", "a shift must end after it starts")
+    with mutation(conn, actor, now):
+        licence = get_licence(conn, licence_id)
+        if licence.status != "granted":
+            raise conflict("licence_not_granted", "only a granted licence rosters")
+        if licence.issued_on and day.isoformat() < licence.issued_on:
+            raise conflict("shift_before_licence", "shift precedes the licence")
+        if licence.expires_on and day.isoformat() > licence.expires_on:
+            raise conflict("shift_after_licence", "shift falls after licence expiry")
+        if chaperone_id is not None:
+            get_person(conn, chaperone_id)
+            if chaperone_id == licence.person_id:
+                raise conflict("chaperone_is_performer", "performer cannot self-chaperone")
+        clash = query_dicts(
+            conn,
+            """
+            SELECT id FROM chaperone_shifts
+            WHERE licence_id = ? AND shift_on = ?
+              AND status != 'cancelled'
+              AND starts_at < ? AND ends_at > ?
+            """,
+            (licence_id, day.isoformat(), finish, start),
+        )
+        if clash:
+            raise conflict("shift_overlap", "the performer is already rostered then")
+        week_after = _week_minutes(conn, licence_id, day) + _minutes(start, finish)
+        if week_after > licence.max_hours_week * 60:
+            raise conflict("licence_hours_cap", "week would pass the hours cap")
+        row = {
+            **cleaned,
+            "licence_id": licence_id,
+            "chaperone_id": chaperone_id,
+            "shift_on": day.isoformat(),
+            "starts_at": start,
+            "ends_at": finish,
+            "status": "rostered",
+        }
+        return _SHIFTS.create(conn, row, actor, now)
