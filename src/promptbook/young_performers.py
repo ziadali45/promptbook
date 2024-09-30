@@ -226,3 +226,12 @@ def roster_shift(
             "status": "rostered",
         }
         return _SHIFTS.create(conn, row, actor, now)
+
+
+set_shift_status = status_setter(
+    "chaperone_shifts",
+    "chaperone_shift",
+    get_shift,
+    SHIFT_STATUSES,
+    SHIFT_TRANSITIONS,
+)
