@@ -275,3 +275,40 @@ def unchaperoned_shifts(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day,),
     )
+
+
+def licence_hours(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Rostered minutes per licence in a window."""
+    start = parse_date("since", since).isoformat()
+    finish = parse_date("until", until).isoformat()
+    rows = query_dicts(
+        conn,
+        """
+        SELECT l.id AS licence_id, l.code, p.name AS performer,
+               l.max_hours_week, s.starts_at, s.ends_at
+        FROM young_performer_licences l
+        JOIN people p ON p.id = l.person_id
+        LEFT JOIN chaperone_shifts s
+          ON s.licence_id = l.id AND s.status != 'cancelled'
+         AND s.shift_on BETWEEN ? AND ?
+        ORDER BY l.code, s.shift_on
+        """,
+        (start, finish),
+    )
+    totals: dict[int, dict[str, Any]] = {}
+    for row in rows:
+        entry = totals.setdefault(
+            int(row["licence_id"]),
+            {
+                "licence_id": row["licence_id"],
+                "code": row["code"],
+                "performer": row["performer"],
+                "max_hours_week": row["max_hours_week"],
+                "shifts": 0,
+                "minutes": 0,
+            },
+        )
+        if row["starts_at"] is not None:
+            entry["shifts"] += 1
+            entry["minutes"] += _minutes(str(row["starts_at"]), str(row["ends_at"]))
+    return sorted(totals.values(), key=lambda item: str(item["code"]))
