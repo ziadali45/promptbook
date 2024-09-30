@@ -235,3 +235,23 @@ set_shift_status = status_setter(
     SHIFT_STATUSES,
     SHIFT_TRANSITIONS,
 )
+
+
+def licences_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Granted licences expiring within forty-five days."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT l.id AS licence_id, l.code, p.name AS performer,
+               l.guardian, l.expires_on,
+               CAST(julianday(l.expires_on) - julianday(?)
+                    AS INTEGER) AS days_left
+        FROM young_performer_licences l
+        JOIN people p ON p.id = l.person_id
+        WHERE l.status = 'granted' AND l.expires_on IS NOT NULL
+          AND l.expires_on <= date(?, '+45 days')
+        ORDER BY l.expires_on, l.code
+        """,
+        (day, day),
+    )
