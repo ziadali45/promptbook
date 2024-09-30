@@ -8,7 +8,7 @@ and never past the licence's weekly hours cap.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from promptbook.errors import conflict
@@ -155,7 +155,7 @@ def _minutes(starts_at: str, ends_at: str) -> int:
     return (end_h * 60 + end_m) - (start_h * 60 + start_m)
 
 
-def _week_minutes(conn: Conn, licence_id: int, shift_day: Any) -> int:
+def _week_minutes(conn: Conn, licence_id: int, shift_day: date) -> int:
     monday = shift_day - timedelta(days=shift_day.weekday())
     sunday = monday + timedelta(days=6)
     rows = query_dicts(
