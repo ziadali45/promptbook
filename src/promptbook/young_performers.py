@@ -255,3 +255,23 @@ def licences_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day),
     )
+
+
+def unchaperoned_shifts(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Future rostered shifts with no chaperone named."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS shift_id, l.code AS licence_code,
+               p.name AS performer, s.shift_on, s.starts_at,
+               s.venue, s.status
+        FROM chaperone_shifts s
+        JOIN young_performer_licences l ON l.id = s.licence_id
+        JOIN people p ON p.id = l.person_id
+        WHERE s.chaperone_id IS NULL AND s.shift_on >= ?
+          AND s.status IN ('rostered', 'confirmed')
+        ORDER BY s.shift_on, s.starts_at, l.code
+        """,
+        (day,),
+    )
