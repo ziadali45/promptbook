@@ -48,3 +48,38 @@ def test_grant_needs_guardian_and_window(db: sqlite3.Connection) -> None:
         )
     with raises_code("person_not_found"):
         act(apply_licence, db, code="LIC-GHOST", person_id=999)
+
+
+def test_shift_inside_licence_terms(db: sqlite3.Connection) -> None:
+    licence = _granted(db)
+    chaperone = make_person(db, code="PER-CHAP", name="Chris Chaperone")
+    evening = act(
+        roster_shift,
+        db,
+        licence.id,
+        shift_on="2027-03-05",
+        starts_at="18:00",
+        ends_at="21:00",
+        chaperone_id=chaperone.id,
+        venue="Grand",
+    )
+    assert evening.status == "rostered"
+    with raises_code("shift_after_licence"):
+        act(
+            roster_shift,
+            db,
+            licence.id,
+            shift_on="2027-06-01",
+            starts_at="18:00",
+            ends_at="20:00",
+        )
+    with raises_code("chaperone_is_performer"):
+        act(
+            roster_shift,
+            db,
+            licence.id,
+            shift_on="2027-03-06",
+            starts_at="10:00",
+            ends_at="12:00",
+            chaperone_id=licence.person_id,
+        )
