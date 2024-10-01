@@ -30,3 +30,21 @@ def _granted(conn: sqlite3.Connection, **overrides: object) -> YoungPerformerLic
     values.update(overrides)
     licence = act(apply_licence, conn, **values)
     return act(set_licence_status, conn, licence.id, status="granted")
+
+
+def test_grant_needs_guardian_and_window(db: sqlite3.Connection) -> None:
+    performer = make_person(db, code="PER-KID", name="Kid Actor")
+    bare = act(apply_licence, db, code="LIC-BARE", person_id=performer.id)
+    with raises_code("licence_incomplete"):
+        act(set_licence_status, db, bare.id, status="granted")
+    with raises_code("licence_window_invalid"):
+        act(
+            apply_licence,
+            db,
+            code="LIC-BACKWARD",
+            person_id=performer.id,
+            issued_on="2027-05-01",
+            expires_on="2027-04-01",
+        )
+    with raises_code("person_not_found"):
+        act(apply_licence, db, code="LIC-GHOST", person_id=999)
