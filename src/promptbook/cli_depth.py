@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from promptbook import commissions
+from promptbook import commissions, young_performers
 from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import (
     action_leaf,
     as_of_report_leaf,
     plain_report_leaf,
+    window_report_leaf,
 )
 from promptbook.cli_specs import CODE, NOTES, ArgSpec, Leaf
 
@@ -81,6 +82,46 @@ INSTALMENT_LEAVES: tuple[Leaf, ...] = child_leaves(
             "unpaid instalments due",
             commissions.instalments_due,
             ("instalment_id", "commission_code", "label", "due_on", "days_overdue"),
+        ),
+    ),
+)
+
+_LICENCE: tuple[ArgSpec, ...] = (
+    CODE,
+    ("guardian", "text", None),
+    ("max_hours_week", "int", None),
+    NOTES,
+)
+
+LICENCE_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="young performer licence",
+    specs=_LICENCE,
+    creator=young_performers.apply_licence,
+    lister=young_performers.list_licences,
+    getter=young_performers.get_licence,
+    updater=young_performers.update_licence,
+    statuses=young_performers.LICENCE_STATUSES,
+    setter=young_performers.set_licence_status,
+    list_fields=("id", "code", "person_id", "expires_on", "max_hours_week", "status"),
+    add_specs=(
+        ("person_id", "int", None),
+        ("production_id", "int", None),
+        ("issued_on", "text", None),
+        ("expires_on", "text", None),
+    ),
+    add_required=("code", "person_id"),
+    extra=(
+        as_of_report_leaf(
+            "expiring",
+            "granted licences expiring soon",
+            young_performers.licences_expiring,
+            ("licence_id", "code", "performer", "expires_on", "days_left"),
+        ),
+        window_report_leaf(
+            "hours",
+            "rostered minutes per licence",
+            young_performers.licence_hours,
+            ("licence_id", "code", "performer", "shifts", "minutes"),
         ),
     ),
 )
