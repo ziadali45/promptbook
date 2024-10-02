@@ -123,3 +123,25 @@ def test_weekly_hours_cap_and_overlap(db: sqlite3.Connection) -> None:
     )
     assert fitted.ends_at == "11:00"
     assert len(list_shifts(db, licence.id).items) == 2
+
+
+def test_licence_reports(db: sqlite3.Connection) -> None:
+    licence = _granted(db, expires_on="2027-03-20")
+    act(
+        roster_shift,
+        db,
+        licence.id,
+        shift_on="2027-03-05",
+        starts_at="18:00",
+        ends_at="20:30",
+        venue="Grand",
+    )
+    expiring = licences_expiring(db, as_of="2027-03-01")
+    assert expiring[0]["performer"] == "Young Performer"
+    assert expiring[0]["days_left"] == 19
+    gaps = unchaperoned_shifts(db, as_of="2027-03-01")
+    assert gaps[0]["venue"] == "Grand"
+    hours = licence_hours(db, since="2027-03-01", until="2027-03-31")
+    assert hours[0]["minutes"] == 150
+    assert hours[0]["shifts"] == 1
+    assert unchaperoned_shifts(db, as_of="2027-03-06") == []
