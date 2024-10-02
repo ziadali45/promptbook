@@ -125,3 +125,32 @@ LICENCE_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_SHIFT: tuple[ArgSpec, ...] = (("venue", "text", None), NOTES)
+
+SHIFT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="chaperone shift",
+    specs=_SHIFT,
+    creator=young_performers.roster_shift,
+    lister=young_performers.list_shifts,
+    getter=young_performers.get_shift,
+    updater=young_performers.update_shift,
+    statuses=young_performers.SHIFT_STATUSES,
+    setter=young_performers.set_shift_status,
+    list_fields=("id", "shift_on", "starts_at", "ends_at", "venue", "status"),
+    add_specs=(
+        ("shift_on", "text", None),
+        ("starts_at", "text", None),
+        ("ends_at", "text", None),
+        ("chaperone_id", "int", None),
+    ),
+    add_required=("shift_on", "starts_at", "ends_at"),
+    extra=(
+        as_of_report_leaf(
+            "unchaperoned",
+            "future shifts with no chaperone",
+            young_performers.unchaperoned_shifts,
+            ("shift_id", "licence_code", "performer", "shift_on", "starts_at"),
+        ),
+    ),
+)
