@@ -83,3 +83,43 @@ def test_shift_inside_licence_terms(db: sqlite3.Connection) -> None:
             ends_at="12:00",
             chaperone_id=licence.person_id,
         )
+
+
+def test_weekly_hours_cap_and_overlap(db: sqlite3.Connection) -> None:
+    licence = _granted(db)
+    act(
+        roster_shift,
+        db,
+        licence.id,
+        shift_on="2027-03-01",
+        starts_at="09:00",
+        ends_at="13:00",
+    )
+    with raises_code("shift_overlap"):
+        act(
+            roster_shift,
+            db,
+            licence.id,
+            shift_on="2027-03-01",
+            starts_at="12:00",
+            ends_at="14:00",
+        )
+    with raises_code("licence_hours_cap"):
+        act(
+            roster_shift,
+            db,
+            licence.id,
+            shift_on="2027-03-03",
+            starts_at="09:00",
+            ends_at="12:00",
+        )
+    fitted = act(
+        roster_shift,
+        db,
+        licence.id,
+        shift_on="2027-03-03",
+        starts_at="09:00",
+        ends_at="11:00",
+    )
+    assert fitted.ends_at == "11:00"
+    assert len(list_shifts(db, licence.id).items) == 2
