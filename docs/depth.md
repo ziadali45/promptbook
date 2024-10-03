@@ -1,0 +1,38 @@
+# Commissions and young performers
+
+## Commissioned writing
+
+A commission briefs a writer for a fee, optionally tied
+to a production, with a delivery date that cannot precede
+the brief. The fee is scheduled in instalments — signing,
+draft, delivery — and instalments can never schedule or
+pay past the fee. Paying an instalment moves the paid
+balance in the same transaction; marking one paid through
+the status leaf is refused so the balance cannot drift.
+
+```text
+promptbook commissions add --code COM-NEW --title "New Play" --writer "Mina Hart" --fee-cents 1200.00
+promptbook commission-instalments add --id 1 --label Signing --amount-cents 400.00 --due-on 2027-01-15
+promptbook commission-instalments pay --id 1 --paid-on 2027-01-16
+promptbook commissions pipeline
+promptbook commission-instalments due --as-of 2027-02-01
+promptbook commissions delivery-risk --as-of 2027-02-01
+```
+
+## Young performer licences
+
+A licence records the guardian, the issued/expiry window,
+and a weekly hours cap. Granting is refused until the
+guardian and window are recorded. Chaperone shifts can
+only be rostered under a granted licence, inside its
+window, without overlap, with a chaperone who is not the
+performer, and never past the weekly cap.
+
+```text
+promptbook young-performer-licences add --code LIC-1 --person-id 2 --guardian "Pat" --issued-on 2027-03-01 --expires-on 2027-05-31
+promptbook young-performer-licences status --id 1 --status granted
+promptbook chaperone-shifts add --id 1 --shift-on 2027-03-05 --starts-at 18:00 --ends-at 21:00 --chaperone-id 3
+promptbook young-performer-licences expiring --as-of 2027-04-15
+promptbook chaperone-shifts unchaperoned --as-of 2027-03-01
+promptbook young-performer-licences hours --since 2027-03-01 --until 2027-03-31
+```
