@@ -128,7 +128,7 @@ LICENCE_LEAVES: tuple[Leaf, ...] = stateful_leaves(
 
 _SHIFT: tuple[ArgSpec, ...] = (("venue", "text", None), NOTES)
 
-SHIFT_LEAVES: tuple[Leaf, ...] = child_leaves(
+CHAPERONE_SHIFT_LEAVES: tuple[Leaf, ...] = child_leaves(
     entity="chaperone shift",
     specs=_SHIFT,
     creator=young_performers.roster_shift,
