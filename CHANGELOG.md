@@ -6,6 +6,26 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.11.0] - 2024-12-28
+
+### Added
+
+- Commissions and fee instalments: instalments can never
+  schedule or pay past the fee, paying moves the balance
+  atomically, with pipeline, due, and delivery-risk
+  reports.
+- Young performer licences and chaperone shifts: grant
+  needs guardian and window, shifts roster only inside a
+  granted licence under its weekly hours cap, with
+  expiring, unchaperoned, and hours reports.
+
+### Changed
+
+- Action leaves (score, decide, redeem, settle, receive,
+  match, reverse) share one seam; voucher/insurance
+  leaves split into `cli_cover` and vehicle leaves into
+  `cli_fleet`, all with same-commit deletions.
+
 ## [0.10.1] - 2024-12-28
 
 ### Changed
