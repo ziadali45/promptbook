@@ -145,3 +145,43 @@ def test_licence_reports(db: sqlite3.Connection) -> None:
     assert hours[0]["minutes"] == 150
     assert hours[0]["shifts"] == 1
     assert unchaperoned_shifts(db, as_of="2027-03-06") == []
+
+
+def test_licence_cli_round_trip(cli: CliRunner) -> None:
+    performer = cli.ok(
+        "people", "add", "--code", "PER-YCLI", "--name", "Young Cli"
+    )
+    licence = cli.ok(
+        "young-performer-licences",
+        "add",
+        "--code",
+        "LIC-CLI",
+        "--person-id",
+        str(performer["id"]),
+        "--guardian",
+        "Pat Guardian",
+        "--issued-on",
+        "2027-03-01",
+        "--expires-on",
+        "2027-05-31",
+    )
+    granted = cli.ok(
+        "young-performer-licences", "status", "--id", str(licence["id"]),
+        "--status", "granted",
+    )
+    assert granted["status"] == "granted"
+    shift = cli.ok(
+        "chaperone-shifts",
+        "add",
+        "--id",
+        str(licence["id"]),
+        "--shift-on",
+        "2027-03-05",
+        "--starts-at",
+        "18:00",
+        "--ends-at",
+        "21:00",
+    )
+    assert shift["status"] == "rostered"
+    gaps = cli.ok("chaperone-shifts", "unchaperoned", "--as-of", "2027-03-01")
+    assert gaps["items"][0]["licence_code"] == "LIC-CLI"
