@@ -66,9 +66,7 @@ _COMMISSION_SPECS: dict[str, FieldSpec] = {
 }
 get_commission = _COMMISSIONS.get
 update_commission = _COMMISSIONS.updater(_COMMISSION_SPECS, unique_field="code")
-list_commissions = _COMMISSIONS.lister(
-    "code", {"status": COMMISSION_STATUSES}, active=False
-)
+list_commissions = _COMMISSIONS.lister("code", {"status": COMMISSION_STATUSES}, active=False)
 
 
 def create_commission(
@@ -133,9 +131,7 @@ class CommissionInstalment(TimestampedRecord):
     notes: str
 
 
-_INSTALMENTS = Family(
-    "commission_instalments", CommissionInstalment, "commission_instalment"
-)
+_INSTALMENTS = Family("commission_instalments", CommissionInstalment, "commission_instalment")
 _INSTALMENT_SPECS: dict[str, FieldSpec] = {
     "label": ("text", 160),
     "amount_cents": _FEE,
@@ -177,9 +173,7 @@ def schedule_instalment(
     with mutation(conn, actor, now):
         commission = get_commission(conn, commission_id)
         if commission.status == "abandoned":
-            raise conflict(
-                "commission_abandoned", "an abandoned commission schedules nothing"
-            )
+            raise conflict("commission_abandoned", "an abandoned commission schedules nothing")
         if commission.fee_cents and _scheduled_cents(conn, commission_id) + amount > (
             commission.fee_cents
         ):

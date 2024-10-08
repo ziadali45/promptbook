@@ -148,9 +148,7 @@ def test_licence_reports(db: sqlite3.Connection) -> None:
 
 
 def test_licence_cli_round_trip(cli: CliRunner) -> None:
-    performer = cli.ok(
-        "people", "add", "--code", "PER-YCLI", "--name", "Young Cli"
-    )
+    performer = cli.ok("people", "add", "--code", "PER-YCLI", "--name", "Young Cli")
     licence = cli.ok(
         "young-performer-licences",
         "add",
@@ -166,8 +164,12 @@ def test_licence_cli_round_trip(cli: CliRunner) -> None:
         "2027-05-31",
     )
     granted = cli.ok(
-        "young-performer-licences", "status", "--id", str(licence["id"]),
-        "--status", "granted",
+        "young-performer-licences",
+        "status",
+        "--id",
+        str(licence["id"]),
+        "--status",
+        "granted",
     )
     assert granted["status"] == "granted"
     shift = cli.ok(

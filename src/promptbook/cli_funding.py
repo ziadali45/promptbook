@@ -40,7 +40,10 @@ GRANT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
 
 GRANT_REPORT_LEAVES: tuple[Leaf, ...] = (
     action_leaf(
-        "receive", "receive a grant tranche", grants.receive_grant, (("amount_cents", "text", None),)
+        "receive",
+        "receive a grant tranche",
+        grants.receive_grant,
+        (("amount_cents", "text", None),),
     ),
     plain_report_leaf(
         "summary",

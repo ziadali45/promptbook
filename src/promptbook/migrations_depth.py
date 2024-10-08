@@ -28,8 +28,7 @@ MIGRATION_44: tuple[str, ...] = (
         notes TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )""",
-    "CREATE INDEX instalment_commission_idx"
-    " ON commission_instalments (commission_id, status)",
+    "CREATE INDEX instalment_commission_idx ON commission_instalments (commission_id, status)",
 )
 
 
@@ -60,6 +59,5 @@ MIGRATION_45: tuple[str, ...] = (
         notes TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     )""",
-    "CREATE INDEX chaperone_licence_idx"
-    " ON chaperone_shifts (licence_id, shift_on)",
+    "CREATE INDEX chaperone_licence_idx ON chaperone_shifts (licence_id, shift_on)",
 )

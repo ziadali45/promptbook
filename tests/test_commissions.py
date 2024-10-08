@@ -72,9 +72,7 @@ def test_instalments_cannot_overschedule_fee(db: sqlite3.Connection) -> None:
 
 def test_paying_instalment_moves_fee_balance(db: sqlite3.Connection) -> None:
     orchard = _brief(db)
-    signing = act(
-        schedule_instalment, db, orchard.id, label="Signing", amount_cents=40000
-    )
+    signing = act(schedule_instalment, db, orchard.id, label="Signing", amount_cents=40000)
     with raises_code("instalment_pay_via_pay"):
         act(set_instalment_status, db, signing.id, status="paid")
     paid_stage = act(pay_instalment, db, signing.id, paid_on="2027-01-16")
