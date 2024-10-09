@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from promptbook import bank, bank_lines
-from promptbook.cli_core import actor_call, record_handler
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_register import child_leaves, register_family_leaves
-from promptbook.cli_report_leaves import as_of_report_leaf
+from promptbook.cli_report_leaves import action_leaf, as_of_report_leaf
 from promptbook.cli_specs import CODE, ID, NAME, NOTES, ArgSpec, Leaf, args_with
 
 _ACCOUNT: tuple[ArgSpec, ...] = (
@@ -83,23 +82,12 @@ BANK_LINE_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_specs=(("line_on", "text", None),),
     add_required=("line_on", "description", "amount_cents"),
     extra=(
-        (
+        action_leaf(
             "match",
             "match a bank line to a record",
-            record_handler(
-                lambda a, c: actor_call(
-                    bank_lines.match_bank_line,
-                    c,
-                    a.id,
-                    matched_kind=a.matched_kind,
-                    matched_id=a.matched_id,
-                )
-            ),
-            args_with(
-                (("matched_kind", "choice", bank_lines.MATCH_KINDS), ("matched_id", "int", None)),
-                ID,
-                required=("id", "matched_kind"),
-            ),
+            bank_lines.match_bank_line,
+            (("matched_kind", "choice", bank_lines.MATCH_KINDS), ("matched_id", "int", None)),
+            required=("matched_kind",),
         ),
         as_of_report_leaf(
             "unmatched",

@@ -14,8 +14,6 @@ from promptbook.cli_assets import (
     SPONSOR_LEAVES,
     STORED_ITEM_LEAVES,
     UNIT_LEAVES,
-    VEHICLE_BOOKING_LEAVES,
-    VEHICLE_LEAVES,
 )
 from promptbook.cli_audience import (
     ACCESS_LEAVES,
@@ -31,15 +29,19 @@ from promptbook.cli_calls import CALL_LEAVES, CALL_REPORT_LEAVES
 from promptbook.cli_casting import CASTING_LEAVES, CASTING_REPORT_LEAVES, ROLE_LEAVES
 from promptbook.cli_company import (
     AUDITIONEE_LEAVES,
-    CLAIM_LEAVES,
     PAYROLL_RUN_LEAVES,
     PAYSLIP_LEAVES,
-    POLICY_LEAVES,
     SESSION_LEAVES,
-    VOUCHER_LEAVES,
 )
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_cover import CLAIM_LEAVES, POLICY_LEAVES, VOUCHER_LEAVES
+from promptbook.cli_depth import (
+    CHAPERONE_SHIFT_LEAVES,
+    COMMISSION_LEAVES,
+    INSTALMENT_LEAVES,
+    LICENCE_LEAVES,
+)
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
@@ -52,6 +54,7 @@ from promptbook.cli_finance import (
     PAYMENT_LEAVES,
     REPORT_LEAVES,
 )
+from promptbook.cli_fleet import VEHICLE_BOOKING_LEAVES, VEHICLE_LEAVES
 from promptbook.cli_front import (
     INCIDENT_LEAVES,
     LOST_LEAVES,
@@ -236,6 +239,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("media-assets", "media assets", MEDIA_ASSET_LEAVES),
     ("media-usages", "media usages", MEDIA_USAGE_LEAVES),
     ("search", "cross-register search", SEARCH_LEAVES),
+    ("commissions", "commissioned writing", COMMISSION_LEAVES),
+    ("commission-instalments", "commission instalments", INSTALMENT_LEAVES),
+    ("young-performer-licences", "young performer licences", LICENCE_LEAVES),
+    ("chaperone-shifts", "chaperone shifts", CHAPERONE_SHIFT_LEAVES),
 )
 
 
