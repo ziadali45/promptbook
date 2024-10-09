@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date, window_days
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -194,8 +194,7 @@ set_booking_status = status_setter(
 
 def vehicle_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Booked days and distance per vehicle in a window."""
-    start = parse_date("since", since).isoformat()
-    end = parse_date("until", until).isoformat()
+    fleet_start, fleet_end = window_days(since, until)
     return query_dicts(
         conn,
         """
@@ -215,13 +214,13 @@ def vehicle_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str,
         GROUP BY v.id, v.code, v.label, v.kind
         ORDER BY booked_days DESC, v.code
         """,
-        (end, start),
+        (fleet_end, fleet_start),
     )
 
 
 def cover_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Vehicles whose insurance or inspection lapses soon."""
-    day = parse_date("as_of", as_of).isoformat()
+    cover_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -239,13 +238,13 @@ def cover_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
                    date(?, '+60 days')))
         ORDER BY days_left, code
         """,
-        (day, day, day),
+        (cover_day, cover_day, cover_day),
     )
 
 
 def bookings_out(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Vehicles currently out, flagging overdue returns."""
-    day = parse_date("as_of", as_of).isoformat()
+    out_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -258,5 +257,5 @@ def bookings_out(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE b.status = 'out'
         ORDER BY b.ends_on, v.code
         """,
-        (day,),
+        (out_day,),
     )
