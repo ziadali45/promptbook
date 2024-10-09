@@ -57,6 +57,29 @@ def plain_report_leaf(name: str, help_text: str, fn: Any, fields: tuple[str, ...
     )
 
 
+def action_leaf(
+    name: str,
+    help_text: str,
+    fn: Any,
+    specs: tuple[ArgSpec, ...],
+    required: tuple[str, ...] | None = None,
+) -> Leaf:
+    """Mutation leaf taking ``--id`` plus action fields.
+
+    Score, decide, redeem, settle, receive, and match leaves
+    all had this shape written out per family; the domain
+    function receives every spec value by name, and only
+    the named fields are required flags.
+    """
+    fields = tuple(spec[0] for spec in specs) if required is None else required
+    return (
+        name,
+        help_text,
+        record_handler(lambda a, c: actor_call(fn, c, a.id, **spec_values(a, specs))),
+        args_with(specs, ID, required=("id", *fields)),
+    )
+
+
 def status_leaf(
     entity: str,
     setter: Any,
