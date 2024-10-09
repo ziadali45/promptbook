@@ -14,7 +14,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -282,7 +282,7 @@ def commission_pipeline(conn: Conn) -> list[dict[str, Any]]:
 
 def instalments_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Unpaid instalments due on or before a date."""
-    day = parse_date("as_of", as_of).isoformat()
+    due_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -296,13 +296,13 @@ def instalments_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND i.due_on IS NOT NULL AND i.due_on <= ?
         ORDER BY i.due_on, c.code, i.id
         """,
-        (day, day),
+        (due_day, due_day),
     )
 
 
 def delivery_risk(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Undelivered commissions due within thirty days."""
-    day = parse_date("as_of", as_of).isoformat()
+    risk_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -317,5 +317,5 @@ def delivery_risk(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND c.delivery_due_on <= date(?, '+30 days')
         ORDER BY c.delivery_due_on, c.code
         """,
-        (day, day),
+        (risk_day, risk_day),
     )
