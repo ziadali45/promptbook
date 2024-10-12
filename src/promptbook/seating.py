@@ -1,0 +1,45 @@
+"""Seat sections and performance seat holds.
+
+Holds reserve seats in one section for one performance
+without selling them; held and confirmed seats together
+can never pass the section capacity for that performance.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from promptbook.errors import conflict
+from promptbook.family import Family, TimestampedRecord
+from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.timeutil import as_of_day, parse_date
+from promptbook.transitions import status_setter
+from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.venues import get_venue
+
+
+@dataclass(frozen=True)
+class SeatSection(TimestampedRecord):
+    code: str
+    venue_id: int
+    name: str
+    capacity: int
+    price_cents: int
+    active: int
+    notes: str
+
+
+_SECTIONS = Family("seat_sections", SeatSection, "seat_section")
+_SECTION_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 120),
+    "capacity": ("int", (0, 100000, False)),
+    "price_cents": ("money_cents", (0, 10_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_section = _SECTIONS.get
+update_section = _SECTIONS.updater(_SECTION_SPECS, unique_field="code")
+list_sections = _SECTIONS.lister("code")
+set_section_active = _SECTIONS.active
