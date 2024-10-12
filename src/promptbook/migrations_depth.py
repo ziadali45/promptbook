@@ -61,3 +61,35 @@ MIGRATION_45: tuple[str, ...] = (
     )""",
     "CREATE INDEX chaperone_licence_idx ON chaperone_shifts (licence_id, shift_on)",
 )
+
+
+MIGRATION_46: tuple[str, ...] = (
+    """
+    CREATE TABLE seat_sections (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        venue_id INTEGER NOT NULL REFERENCES venues (id),
+        name TEXT NOT NULL,
+        capacity INTEGER NOT NULL DEFAULT 0,
+        price_cents INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE seat_holds (
+        id INTEGER PRIMARY KEY,
+        section_id INTEGER NOT NULL
+            REFERENCES seat_sections (id),
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        holder TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        held_on TEXT NOT NULL, expires_on TEXT,
+        status TEXT NOT NULL DEFAULT 'held',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX hold_section_idx"
+    " ON seat_holds (section_id, performance_id, status)",
+)
