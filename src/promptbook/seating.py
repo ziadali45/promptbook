@@ -91,3 +91,17 @@ _HOLD_SPECS: dict[str, FieldSpec] = {
 get_hold = _HOLDS.get
 update_hold = _HOLDS.updater(_HOLD_SPECS)
 list_holds = _HOLDS.child_lister(get_section, "section_id", "held_on", HOLD_STATUSES)
+
+
+def _reserved_seats(conn: Conn, section_id: int, performance_id: int) -> int:
+    reserved_rows = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(SUM(seats), 0) AS reserved
+        FROM seat_holds
+        WHERE section_id = ? AND performance_id = ?
+          AND status IN ('held', 'confirmed')
+        """,
+        (section_id, performance_id),
+    )
+    return int(reserved_rows[0]["reserved"])
