@@ -60,3 +60,34 @@ def create_section(
         "active": 1,
     }
     return _SECTIONS.create(conn, section_row, actor, now, unique_field="code")
+
+HOLD_STATUSES = ("held", "confirmed", "released", "expired")
+HOLD_TRANSITIONS = {
+    "held": ("confirmed", "released", "expired"),
+    "confirmed": ("released",),
+    "released": ("held",),
+    "expired": ("held",),
+}
+
+
+@dataclass(frozen=True)
+class SeatHold(TimestampedRecord):
+    section_id: int
+    performance_id: int
+    holder: str
+    seats: int
+    held_on: str
+    expires_on: str | None
+    status: str
+    notes: str
+
+
+_HOLDS = Family("seat_holds", SeatHold, "seat_hold")
+_HOLD_SPECS: dict[str, FieldSpec] = {
+    "holder": ("text", 160),
+    "seats": ("int", (1, 10000, False)),
+    "notes": ("optional_text", 500),
+}
+get_hold = _HOLDS.get
+update_hold = _HOLDS.updater(_HOLD_SPECS)
+list_holds = _HOLDS.child_lister(get_section, "section_id", "held_on", HOLD_STATUSES)
