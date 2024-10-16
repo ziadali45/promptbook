@@ -105,3 +105,49 @@ def _reserved_seats(conn: Conn, section_id: int, performance_id: int) -> int:
         (section_id, performance_id),
     )
     return int(reserved_rows[0]["reserved"])
+
+
+def place_hold(
+    conn: Conn,
+    section_id: int,
+    *,
+    actor: str,
+    performance_id: int,
+    held_on: str,
+    expires_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> SeatHold:
+    """Hold seats, refusing holds past section capacity."""
+    hold_values = clean_fields(values, _HOLD_SPECS, partial=False)
+    require_present(hold_values, "seat_hold", "holder")
+    held_day = parse_date("held_on", held_on)
+    expiry_day = parse_date("expires_on", expires_on) if expires_on else None
+    if expiry_day is not None and expiry_day < held_day:
+        raise conflict("hold_window_invalid", "a hold cannot expire before it is held")
+    wanted = hold_values.get("seats") or 1
+    with mutation(conn, actor, now):
+        section = get_section(conn, section_id)
+        performance = get_performance(conn, performance_id)
+        if performance.venue_id != section.venue_id:
+            raise conflict(
+                "hold_venue_mismatch",
+                "the performance is not in this section's venue",
+            )
+        if not section.active:
+            raise conflict("section_inactive", f"section {section.code} is inactive")
+        if _reserved_seats(conn, section_id, performance_id) + wanted > section.capacity:
+            raise conflict(
+                "section_overheld",
+                "held and confirmed seats would pass section capacity",
+            )
+        hold_row = {
+            **hold_values,
+            "section_id": section_id,
+            "performance_id": performance_id,
+            "seats": wanted,
+            "held_on": held_day.isoformat(),
+            "expires_on": expiry_day.isoformat() if expiry_day else None,
+            "status": "held",
+        }
+        return _HOLDS.create(conn, hold_row, actor, now)
