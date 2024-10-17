@@ -168,3 +168,27 @@ set_hold_status = status_setter(
     "seat_holds", "seat_hold", get_hold, HOLD_STATUSES, HOLD_TRANSITIONS,
     guard=_hold_guard,
 )
+
+
+def section_availability(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Capacity, reserved, and free seats per section."""
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS section_id, s.code, s.name, s.capacity,
+               COALESCE(SUM(CASE WHEN h.status IN ('held', 'confirmed')
+                            THEN h.seats ELSE 0 END), 0) AS reserved,
+               s.capacity - COALESCE(SUM(
+                   CASE WHEN h.status IN ('held', 'confirmed')
+                        THEN h.seats ELSE 0 END), 0) AS free
+        FROM seat_sections s
+        JOIN performances p ON p.venue_id = s.venue_id AND p.id = ?
+        LEFT JOIN seat_holds h
+          ON h.section_id = s.id AND h.performance_id = p.id
+        WHERE s.active = 1
+        GROUP BY s.id, s.code, s.name, s.capacity
+        ORDER BY s.code
+        """,
+        (performance_id,),
+    )
