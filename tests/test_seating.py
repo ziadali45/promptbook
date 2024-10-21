@@ -74,3 +74,19 @@ def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
             holder="Backwards", seats=1, held_on="2027-02-10",
             expires_on="2027-02-01",
         )
+
+
+def test_availability_and_expiry_reports(db: sqlite3.Connection) -> None:
+    stalls_id, performance_id = _stalls(db)
+    act(
+        place_hold, db, stalls_id, performance_id=performance_id,
+        holder="Press Row", seats=3, held_on="2027-02-01",
+        expires_on="2027-02-05",
+    )
+    availability = section_availability(db, performance_id)
+    assert availability[0]["reserved"] == 3
+    assert availability[0]["free"] == 7
+    expiring = holds_expiring(db, as_of="2027-02-07")
+    assert expiring[0]["holder"] == "Press Row"
+    assert expiring[0]["days_past_expiry"] == 2
+    assert holds_expiring(db, as_of="2027-02-04") == []
