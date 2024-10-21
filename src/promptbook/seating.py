@@ -192,3 +192,23 @@ def section_availability(conn: Conn, performance_id: int) -> list[dict[str, Any]
         """,
         (performance_id,),
     )
+
+
+def holds_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Held seats whose hold expiry has arrived."""
+    hold_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT h.id AS hold_id, s.code AS section_code, h.holder,
+               h.seats, h.held_on, h.expires_on,
+               CAST(julianday(?) - julianday(h.expires_on)
+                    AS INTEGER) AS days_past_expiry
+        FROM seat_holds h
+        JOIN seat_sections s ON s.id = h.section_id
+        WHERE h.status = 'held' AND h.expires_on IS NOT NULL
+          AND h.expires_on <= ?
+        ORDER BY h.expires_on, s.code, h.id
+        """,
+        (hold_day, hold_day),
+    )
