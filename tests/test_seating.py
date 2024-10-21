@@ -52,3 +52,25 @@ def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
     with raises_code("section_overheld"):
         act(set_hold_status, db, school_hold.id, status="held")
     assert len(list_holds(db, stalls_id).items) == 2
+
+
+def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
+    _stalls_id, performance_id = _stalls(db)
+    other_venue = act(
+        create_venue, db, code="VEN-OTHER", name="Other Hall", capacity=80
+    )
+    balcony = act(
+        create_section, db, venue_id=other_venue.id, code="SEC-BALCONY",
+        name="Balcony", capacity=20,
+    )
+    with raises_code("hold_venue_mismatch"):
+        act(
+            place_hold, db, balcony.id, performance_id=performance_id,
+            holder="Wrong Hall", seats=2, held_on="2027-02-01",
+        )
+    with raises_code("hold_window_invalid"):
+        act(
+            place_hold, db, _stalls_id, performance_id=performance_id,
+            holder="Backwards", seats=1, held_on="2027-02-10",
+            expires_on="2027-02-01",
+        )
