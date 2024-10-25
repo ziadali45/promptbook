@@ -90,3 +90,34 @@ def test_availability_and_expiry_reports(db: sqlite3.Connection) -> None:
     assert expiring[0]["holder"] == "Press Row"
     assert expiring[0]["days_past_expiry"] == 2
     assert holds_expiring(db, as_of="2027-02-04") == []
+
+
+def test_seat_cli_round_trip(cli: CliRunner) -> None:
+    hall = cli.ok("venues", "add", "--code", "VEN-SEAT", "--name", "Seat Hall",
+                  "--capacity", "50")
+    show = cli.ok("productions", "add", "--code", "PROD-SEAT", "--title", "Seat Show")
+    night = cli.ok(
+        "performances", "schedule", "--id", str(show["id"]),
+        "--venue-id", str(hall["id"]),
+        "--performance-on", "2027-03-01", "--starts-at", "19:30",
+    )
+    stalls = cli.ok(
+        "seat-sections", "add", "--code", "SEC-CLI", "--name", "Stalls",
+        "--venue-id", str(hall["id"]), "--capacity", "6",
+    )
+    held = cli.ok(
+        "seat-holds", "add", "--id", str(stalls["id"]),
+        "--performance-id", str(night["id"]), "--holder", "Cli Group",
+        "--seats", "4", "--held-on", "2027-02-01",
+    )
+    assert held["status"] == "held"
+    availability = cli.ok(
+        "seat-sections", "availability", "--id", str(night["id"])
+    )
+    assert availability["items"][0]["free"] == 2
+    refused = cli.fails(
+        1, "seat-holds", "add", "--id", str(stalls["id"]),
+        "--performance-id", str(night["id"]), "--holder", "Too Many",
+        "--seats", "3", "--held-on", "2027-02-02",
+    )
+    assert refused["error"] == "section_overheld"
