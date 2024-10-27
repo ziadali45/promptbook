@@ -387,5 +387,14 @@ TABLES: dict[str, tuple[str, ...]] = {
                    "holder", "seats", "held_on",
                    "expires_on", "status", "notes",
                    "created_at", "updated_at"),
+    "music_works": ("id", "code", "title", "composer",
+                    "publisher", "royalty_bp",
+                    "duration_minutes", "active", "notes",
+                    "created_at", "updated_at"),
+    "music_usages": ("id", "work_id", "production_id",
+                     "performance_id", "used_on",
+                     "gross_cents", "royalty_cents",
+                     "status", "notes", "created_at",
+                     "updated_at"),
 }
 # fmt: on
