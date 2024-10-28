@@ -161,3 +161,23 @@ def royalties_by_production(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY royalty_cents DESC, p.code
         """,
     )
+
+
+def unpaid_royalties(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Reported or invoiced royalties still unpaid."""
+    royalty_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT u.id AS usage_id, w.code AS work_code, w.title,
+               w.composer, u.used_on, u.royalty_cents, u.status,
+               CAST(julianday(?) - julianday(u.used_on)
+                    AS INTEGER) AS days_waiting
+        FROM music_usages u
+        JOIN music_works w ON w.id = u.work_id
+        WHERE u.status IN ('reported', 'invoiced')
+          AND u.used_on <= ?
+        ORDER BY u.used_on, w.code, u.id
+        """,
+        (royalty_day, royalty_day),
+    )
