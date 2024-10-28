@@ -82,3 +82,48 @@ _USAGE_SPECS: dict[str, FieldSpec] = {
 get_usage = _USAGES.get
 update_usage = _USAGES.updater(_USAGE_SPECS)
 list_usages = _USAGES.child_lister(get_work, "work_id", "used_on", USAGE_STATUSES)
+
+
+def royalty_for(gross_cents: int, royalty_bp: int) -> int:
+    """Royalty earned on a gross, floored to whole cents."""
+    return (gross_cents * royalty_bp) // 10000
+
+
+def record_usage(
+    conn: Conn,
+    work_id: int,
+    *,
+    actor: str,
+    production_id: int,
+    used_on: str,
+    performance_id: int | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> MusicUsage:
+    """Record a use of a work and the royalty it earns."""
+    usage_values = clean_fields(values, _USAGE_SPECS, partial=False)
+    used_day = parse_date("used_on", used_on).isoformat()
+    gross = usage_values.get("gross_cents") or 0
+    with mutation(conn, actor, now):
+        work = get_work(conn, work_id)
+        get_production(conn, production_id)
+        if performance_id is not None:
+            performance = get_performance(conn, performance_id)
+            if performance.production_id != production_id:
+                raise conflict(
+                    "usage_performance_mismatch",
+                    "the performance belongs to another production",
+                )
+        if not work.active:
+            raise conflict("music_work_inactive", f"work {work.code} is inactive")
+        usage_row = {
+            **usage_values,
+            "work_id": work_id,
+            "production_id": production_id,
+            "performance_id": performance_id,
+            "used_on": used_day,
+            "gross_cents": gross,
+            "royalty_cents": royalty_for(gross, work.royalty_bp),
+            "status": "planned",
+        }
+        return _USAGES.create(conn, usage_row, actor, now)
