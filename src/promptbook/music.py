@@ -51,3 +51,34 @@ create_work = _WORKS.creator(
     defaults={"royalty_bp": 0, "duration_minutes": 0},
     unique_field="code",
 )
+
+USAGE_STATUSES = ("planned", "reported", "invoiced", "paid", "waived")
+USAGE_TRANSITIONS = {
+    "planned": ("reported", "waived"),
+    "reported": ("invoiced", "waived"),
+    "invoiced": ("paid",),
+    "paid": (),
+    "waived": ("planned",),
+}
+
+
+@dataclass(frozen=True)
+class MusicUsage(TimestampedRecord):
+    work_id: int
+    production_id: int
+    performance_id: int | None
+    used_on: str
+    gross_cents: int
+    royalty_cents: int
+    status: str
+    notes: str
+
+
+_USAGES = Family("music_usages", MusicUsage, "music_usage")
+_USAGE_SPECS: dict[str, FieldSpec] = {
+    "gross_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_usage = _USAGES.get
+update_usage = _USAGES.updater(_USAGE_SPECS)
+list_usages = _USAGES.child_lister(get_work, "work_id", "used_on", USAGE_STATUSES)
