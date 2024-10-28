@@ -140,3 +140,24 @@ set_usage_status = status_setter(
     "music_usages", "music_usage", get_usage, USAGE_STATUSES, USAGE_TRANSITIONS,
     guard=_usage_guard,
 )
+
+
+def royalties_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Gross and royalty totals per production."""
+    return query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.code AS production_code,
+               COUNT(u.id) AS usages,
+               COALESCE(SUM(u.gross_cents), 0) AS gross_cents,
+               COALESCE(SUM(u.royalty_cents), 0) AS royalty_cents,
+               COALESCE(SUM(CASE WHEN u.status = 'paid'
+                            THEN u.royalty_cents ELSE 0 END), 0)
+                   AS paid_cents
+        FROM productions p
+        JOIN music_usages u ON u.production_id = p.id
+        WHERE u.status != 'waived'
+        GROUP BY p.id, p.code
+        ORDER BY royalty_cents DESC, p.code
+        """,
+    )
