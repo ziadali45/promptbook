@@ -127,3 +127,16 @@ def record_usage(
             "status": "planned",
         }
         return _USAGES.create(conn, usage_row, actor, now)
+
+
+def _usage_guard(conn: Conn, usage: MusicUsage, target: str, extra: dict[str, Any]) -> None:
+    if target == "invoiced" and usage.royalty_cents <= 0:
+        raise conflict(
+            "usage_no_royalty", "a usage with no royalty cannot be invoiced"
+        )
+
+
+set_usage_status = status_setter(
+    "music_usages", "music_usage", get_usage, USAGE_STATUSES, USAGE_TRANSITIONS,
+    guard=_usage_guard,
+)
