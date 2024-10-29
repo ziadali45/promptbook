@@ -43,3 +43,24 @@ def test_usage_records_computed_royalty(db: sqlite3.Connection) -> None:
             performance_id=performance_id, used_on="2027-03-02",
         )
     assert len(list_usages(db, overture.id).items) == 1
+
+
+def test_inactive_work_and_zero_royalty_guards(db: sqlite3.Connection) -> None:
+    hamlet = make_production(db)
+    free_cue = act(
+        create_work, db, code="MUS-FREE", title="Free Cue",
+        composer="Public Domain", royalty_bp=0,
+    )
+    usage = act(
+        record_usage, db, free_cue.id, production_id=hamlet.id,
+        used_on="2027-03-01", gross_cents=50000,
+    )
+    act(set_usage_status, db, usage.id, status="reported")
+    with raises_code("usage_no_royalty"):
+        act(set_usage_status, db, usage.id, status="invoiced")
+    act(set_work_active, db, free_cue.id, active=False)
+    with raises_code("music_work_inactive"):
+        act(
+            record_usage, db, free_cue.id, production_id=hamlet.id,
+            used_on="2027-03-03",
+        )
