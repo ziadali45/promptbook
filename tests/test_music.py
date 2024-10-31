@@ -64,3 +64,26 @@ def test_inactive_work_and_zero_royalty_guards(db: sqlite3.Connection) -> None:
             record_usage, db, free_cue.id, production_id=hamlet.id,
             used_on="2027-03-03",
         )
+
+
+def test_royalty_reports(db: sqlite3.Connection) -> None:
+    hamlet = make_production(db)
+    score = act(
+        create_work, db, code="MUS-SCORE", title="Incidental Score",
+        composer="Nia Notes", royalty_bp=500,
+    )
+    first_use = act(
+        record_usage, db, score.id, production_id=hamlet.id,
+        used_on="2027-03-01", gross_cents=100000,
+    )
+    act(set_usage_status, db, first_use.id, status="reported")
+    totals = royalties_by_production(db)
+    assert totals[0]["royalty_cents"] == 5000
+    assert totals[0]["paid_cents"] == 0
+    waiting = unpaid_royalties(db, as_of="2027-03-11")
+    assert waiting[0]["composer"] == "Nia Notes"
+    assert waiting[0]["days_waiting"] == 10
+    act(set_usage_status, db, first_use.id, status="invoiced")
+    act(set_usage_status, db, first_use.id, status="paid")
+    assert unpaid_royalties(db, as_of="2027-03-11") == []
+    assert royalties_by_production(db)[0]["paid_cents"] == 5000
