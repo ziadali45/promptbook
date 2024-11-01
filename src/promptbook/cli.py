@@ -80,6 +80,7 @@ from promptbook.cli_marketing import (
     PRESS_LEAVES,
     SPEND_LEAVES,
 )
+from promptbook.cli_music import USAGE_LEAVES, WORK_LEAVES
 from promptbook.cli_operations import (
     ENROLMENT_LEAVES,
     MEDIA_ASSET_LEAVES,
@@ -246,6 +247,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("chaperone-shifts", "chaperone shifts", CHAPERONE_SHIFT_LEAVES),
     ("seat-sections", "seat sections", SECTION_LEAVES),
     ("seat-holds", "seat holds", HOLD_LEAVES),
+    ("music-works", "music works", WORK_LEAVES),
+    ("music-usages", "music usages", USAGE_LEAVES),
 )
 
 
