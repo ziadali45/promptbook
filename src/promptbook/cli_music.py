@@ -36,3 +36,31 @@ WORK_LEAVES: tuple[Leaf, ...] = register_family_leaves(
         ),
     ),
 )
+
+_USAGE: tuple[ArgSpec, ...] = (("gross_cents", "text", None), NOTES)
+
+USAGE_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="music usage",
+    specs=_USAGE,
+    creator=music.record_usage,
+    lister=music.list_usages,
+    getter=music.get_usage,
+    updater=music.update_usage,
+    statuses=music.USAGE_STATUSES,
+    setter=music.set_usage_status,
+    list_fields=("id", "production_id", "used_on", "gross_cents", "royalty_cents", "status"),
+    add_specs=(
+        ("production_id", "int", None),
+        ("performance_id", "int", None),
+        ("used_on", "text", None),
+    ),
+    add_required=("production_id", "used_on"),
+    extra=(
+        as_of_report_leaf(
+            "unpaid",
+            "unpaid music royalties",
+            music.unpaid_royalties,
+            ("usage_id", "work_code", "composer", "used_on", "royalty_cents"),
+        ),
+    ),
+)
