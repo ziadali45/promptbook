@@ -87,3 +87,22 @@ def test_royalty_reports(db: sqlite3.Connection) -> None:
     act(set_usage_status, db, first_use.id, status="paid")
     assert unpaid_royalties(db, as_of="2027-03-11") == []
     assert royalties_by_production(db)[0]["paid_cents"] == 5000
+
+
+def test_music_cli_round_trip(cli: CliRunner) -> None:
+    show = cli.ok("productions", "add", "--code", "PROD-MUS", "--title", "Music Show")
+    work = cli.ok(
+        "music-works", "add", "--code", "MUS-CLI", "--title", "Cli Score",
+        "--composer", "Cli Composer", "--royalty-bp", "400",
+    )
+    usage = cli.ok(
+        "music-usages", "add", "--id", str(work["id"]),
+        "--production-id", str(show["id"]), "--used-on", "2027-03-01",
+        "--gross-cents", "1000.00",
+    )
+    assert usage["royalty_cents"] == 4000
+    royalties = cli.ok("music-works", "royalties")
+    assert royalties["items"][0]["production_code"] == "PROD-MUS"
+    cli.ok("music-usages", "status", "--id", str(usage["id"]), "--status", "reported")
+    unpaid = cli.ok("music-usages", "unpaid", "--as-of", "2027-03-05")
+    assert unpaid["items"][0]["work_code"] == "MUS-CLI"
