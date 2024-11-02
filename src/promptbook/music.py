@@ -47,7 +47,10 @@ update_work = _WORKS.updater(_WORK_SPECS, unique_field="code")
 list_works = _WORKS.lister("code")
 set_work_active = _WORKS.active
 create_work = _WORKS.creator(
-    _WORK_SPECS, "code", "title", "composer",
+    _WORK_SPECS,
+    "code",
+    "title",
+    "composer",
     defaults={"royalty_bp": 0, "duration_minutes": 0},
     unique_field="code",
 )
@@ -131,13 +134,15 @@ def record_usage(
 
 def _usage_guard(conn: Conn, usage: MusicUsage, target: str, extra: dict[str, Any]) -> None:
     if target == "invoiced" and usage.royalty_cents <= 0:
-        raise conflict(
-            "usage_no_royalty", "a usage with no royalty cannot be invoiced"
-        )
+        raise conflict("usage_no_royalty", "a usage with no royalty cannot be invoiced")
 
 
 set_usage_status = status_setter(
-    "music_usages", "music_usage", get_usage, USAGE_STATUSES, USAGE_TRANSITIONS,
+    "music_usages",
+    "music_usage",
+    get_usage,
+    USAGE_STATUSES,
+    USAGE_TRANSITIONS,
     guard=_usage_guard,
 )
 
