@@ -61,6 +61,7 @@ def create_section(
     }
     return _SECTIONS.create(conn, section_row, actor, now, unique_field="code")
 
+
 HOLD_STATUSES = ("held", "confirmed", "released", "expired")
 HOLD_TRANSITIONS = {
     "held": ("confirmed", "released", "expired"),
@@ -159,13 +160,15 @@ def _hold_guard(conn: Conn, hold: SeatHold, target: str, extra: dict[str, Any]) 
     section = get_section(conn, hold.section_id)
     reserved_now = _reserved_seats(conn, hold.section_id, hold.performance_id)
     if reserved_now + hold.seats > section.capacity:
-        raise conflict(
-            "section_overheld", "re-holding would pass section capacity"
-        )
+        raise conflict("section_overheld", "re-holding would pass section capacity")
 
 
 set_hold_status = status_setter(
-    "seat_holds", "seat_hold", get_hold, HOLD_STATUSES, HOLD_TRANSITIONS,
+    "seat_holds",
+    "seat_hold",
+    get_hold,
+    HOLD_STATUSES,
+    HOLD_TRANSITIONS,
     guard=_hold_guard,
 )
 
