@@ -34,19 +34,34 @@ def _stalls(conn: sqlite3.Connection) -> tuple[int, int]:
 def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
     stalls_id, performance_id = _stalls(db)
     school_hold = act(
-        place_hold, db, stalls_id, performance_id=performance_id,
-        holder="School Group", seats=7, held_on="2027-02-01",
+        place_hold,
+        db,
+        stalls_id,
+        performance_id=performance_id,
+        holder="School Group",
+        seats=7,
+        held_on="2027-02-01",
     )
     assert school_hold.status == "held"
     with raises_code("section_overheld"):
         act(
-            place_hold, db, stalls_id, performance_id=performance_id,
-            holder="Late Group", seats=4, held_on="2027-02-02",
+            place_hold,
+            db,
+            stalls_id,
+            performance_id=performance_id,
+            holder="Late Group",
+            seats=4,
+            held_on="2027-02-02",
         )
     act(set_hold_status, db, school_hold.id, status="released")
     late_hold = act(
-        place_hold, db, stalls_id, performance_id=performance_id,
-        holder="Late Group", seats=4, held_on="2027-02-02",
+        place_hold,
+        db,
+        stalls_id,
+        performance_id=performance_id,
+        holder="Late Group",
+        seats=4,
+        held_on="2027-02-02",
     )
     assert late_hold.seats == 4
     with raises_code("section_overheld"):
@@ -56,22 +71,34 @@ def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
 
 def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
     _stalls_id, performance_id = _stalls(db)
-    other_venue = act(
-        create_venue, db, code="VEN-OTHER", name="Other Hall", capacity=80
-    )
+    other_venue = act(create_venue, db, code="VEN-OTHER", name="Other Hall", capacity=80)
     balcony = act(
-        create_section, db, venue_id=other_venue.id, code="SEC-BALCONY",
-        name="Balcony", capacity=20,
+        create_section,
+        db,
+        venue_id=other_venue.id,
+        code="SEC-BALCONY",
+        name="Balcony",
+        capacity=20,
     )
     with raises_code("hold_venue_mismatch"):
         act(
-            place_hold, db, balcony.id, performance_id=performance_id,
-            holder="Wrong Hall", seats=2, held_on="2027-02-01",
+            place_hold,
+            db,
+            balcony.id,
+            performance_id=performance_id,
+            holder="Wrong Hall",
+            seats=2,
+            held_on="2027-02-01",
         )
     with raises_code("hold_window_invalid"):
         act(
-            place_hold, db, _stalls_id, performance_id=performance_id,
-            holder="Backwards", seats=1, held_on="2027-02-10",
+            place_hold,
+            db,
+            _stalls_id,
+            performance_id=performance_id,
+            holder="Backwards",
+            seats=1,
+            held_on="2027-02-10",
             expires_on="2027-02-01",
         )
 
@@ -79,8 +106,13 @@ def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
 def test_availability_and_expiry_reports(db: sqlite3.Connection) -> None:
     stalls_id, performance_id = _stalls(db)
     act(
-        place_hold, db, stalls_id, performance_id=performance_id,
-        holder="Press Row", seats=3, held_on="2027-02-01",
+        place_hold,
+        db,
+        stalls_id,
+        performance_id=performance_id,
+        holder="Press Row",
+        seats=3,
+        held_on="2027-02-01",
         expires_on="2027-02-05",
     )
     availability = section_availability(db, performance_id)
