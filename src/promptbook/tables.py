@@ -396,5 +396,15 @@ TABLES: dict[str, tuple[str, ...]] = {
                      "gross_cents", "royalty_cents",
                      "status", "notes", "created_at",
                      "updated_at"),
+    "purchase_orders": ("id", "code", "supplier",
+                        "production_id", "ordered_on",
+                        "needed_on", "total_cents",
+                        "approved_by", "status", "notes",
+                        "created_at", "updated_at"),
+    "purchase_order_lines": ("id", "order_id", "description",
+                             "quantity", "unit_price_cents",
+                             "received_quantity", "status",
+                             "notes", "created_at",
+                             "updated_at"),
 }
 # fmt: on
