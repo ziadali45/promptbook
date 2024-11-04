@@ -6,6 +6,23 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.0] - 2024-12-28
+
+### Added
+
+- Seat sections and holds: held plus confirmed seats
+  never pass section capacity for a performance, with
+  availability and expiring-hold reports.
+- Music works and royalty usages: royalty computed from
+  basis points of gross at record time, with production
+  totals and unpaid-royalty reports.
+
+### Changed
+
+- As-of and window day helpers moved to `timeutil`;
+  analytics and domain reports share them instead of
+  re-parsing dates per report.
+
 ## [0.11.0] - 2024-12-28
 
 ### Added

@@ -36,3 +36,31 @@ promptbook young-performer-licences expiring --as-of 2027-04-15
 promptbook chaperone-shifts unchaperoned --as-of 2027-03-01
 promptbook young-performer-licences hours --since 2027-03-01 --until 2027-03-31
 ```
+
+## Seat sections and holds
+
+Sections belong to a venue and carry a capacity; holds
+reserve seats for one performance in that venue. Held and
+confirmed seats together never pass section capacity, and
+re-holding a released hold rechecks capacity first.
+
+```text
+promptbook seat-sections add --code SEC-STALLS --name Stalls --venue-id 1 --capacity 120
+promptbook seat-holds add --id 1 --performance-id 1 --holder "School Group" --seats 30 --held-on 2027-02-01 --expires-on 2027-02-15
+promptbook seat-sections availability --id 1
+promptbook seat-holds expiring --as-of 2027-02-16
+```
+
+## Music royalties
+
+A music work carries a royalty rate in basis points of
+gross. Recording a usage computes the royalty once, from
+the work's rate and the gross taken; invoicing a usage
+with no royalty is refused.
+
+```text
+promptbook music-works add --code MUS-SCORE --title "Incidental Score" --composer "Nia Notes" --royalty-bp 500
+promptbook music-usages add --id 1 --production-id 1 --used-on 2027-03-01 --gross-cents 1000.00
+promptbook music-works royalties
+promptbook music-usages unpaid --as-of 2027-03-15
+```

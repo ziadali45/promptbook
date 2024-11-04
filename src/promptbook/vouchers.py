@@ -15,7 +15,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -159,7 +159,7 @@ def redeem_voucher(
 
 def voucher_liability(conn: Conn, *, as_of: str) -> dict[str, Any]:
     """Outstanding voucher balance the company still owes."""
-    day = parse_date("as_of", as_of).isoformat()
+    liability_day = as_of_day(as_of)
     totals = query_dicts(
         conn,
         """
@@ -173,9 +173,9 @@ def voucher_liability(conn: Conn, *, as_of: str) -> dict[str, Any]:
         FROM gift_vouchers
         WHERE status IN ('active', 'part_used')
         """,
-        (day,),
+        (liability_day,),
     )[0]
-    totals["as_of"] = day
+    totals["as_of"] = liability_day
     totals["spent_cents"] = int(totals["face_cents"]) - int(totals["liability_cents"])
     return totals
 

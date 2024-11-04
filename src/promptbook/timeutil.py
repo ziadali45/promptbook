@@ -24,6 +24,17 @@ def parse_window(since: str, until: str) -> tuple[date, date]:
     return start, end
 
 
+def as_of_day(as_of: str) -> str:
+    """Validate an as-of date, returned as an ISO day."""
+    return parse_date("as_of", as_of).isoformat()
+
+
+def window_days(since: str, until: str) -> tuple[str, str]:
+    """Validate a since/until window as ISO days."""
+    start, end = parse_window(since, until)
+    return start.isoformat(), end.isoformat()
+
+
 def parse_time(field: str, value: str) -> str:
     """Validate an HH:MM wall-clock time, returned normalised."""
     if not isinstance(value, str):

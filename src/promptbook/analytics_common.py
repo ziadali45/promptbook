@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.errors import validation
-from promptbook.timeutil import parse_date, parse_window
+from promptbook.timeutil import as_of_day, window_days
 
 
 def require_limit(limit: int, maximum: int = 500) -> int:
@@ -30,13 +30,8 @@ def require_threshold_bp(threshold_bp: int) -> int:
     return threshold_bp
 
 
-def window(since: str, until: str) -> tuple[str, str]:
-    start, end = parse_window(since, until)
-    return start.isoformat(), end.isoformat()
-
-
-def as_of_date(as_of: str) -> str:
-    return parse_date("as_of", as_of).isoformat()
+window = window_days
+as_of_date = as_of_day
 
 
 def share_bp(part: int, whole: int) -> int:

@@ -14,7 +14,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -127,7 +127,7 @@ set_loan_status = status_setter(
 
 def overdue_loans(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Keys still out past their due date."""
-    day = parse_date("as_of", as_of).isoformat()
+    loan_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -141,7 +141,7 @@ def overdue_loans(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND l.due_on < ?
         ORDER BY l.due_on, l.holder
         """,
-        (day, day),
+        (loan_day, loan_day),
     )
 
 

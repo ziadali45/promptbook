@@ -16,7 +16,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date, parse_time
+from promptbook.timeutil import as_of_day, parse_date, parse_time, window_days
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -239,7 +239,7 @@ set_shift_status = status_setter(
 
 def licences_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Granted licences expiring within forty-five days."""
-    day = parse_date("as_of", as_of).isoformat()
+    expiry_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -253,13 +253,13 @@ def licences_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND l.expires_on <= date(?, '+45 days')
         ORDER BY l.expires_on, l.code
         """,
-        (day, day),
+        (expiry_day, expiry_day),
     )
 
 
 def unchaperoned_shifts(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Future rostered shifts with no chaperone named."""
-    day = parse_date("as_of", as_of).isoformat()
+    gap_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -273,15 +273,14 @@ def unchaperoned_shifts(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND s.status IN ('rostered', 'confirmed')
         ORDER BY s.shift_on, s.starts_at, l.code
         """,
-        (day,),
+        (gap_day,),
     )
 
 
 def licence_hours(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Rostered minutes per licence in a window."""
-    start = parse_date("since", since).isoformat()
-    finish = parse_date("until", until).isoformat()
-    rows = query_dicts(
+    hours_start, hours_finish = window_days(since, until)
+    shift_rows = query_dicts(
         conn,
         """
         SELECT l.id AS licence_id, l.code, p.name AS performer,
@@ -293,10 +292,10 @@ def licence_hours(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]
          AND s.shift_on BETWEEN ? AND ?
         ORDER BY l.code, s.shift_on
         """,
-        (start, finish),
+        (hours_start, hours_finish),
     )
     totals: dict[int, dict[str, Any]] = {}
-    for row in rows:
+    for row in shift_rows:
         entry = totals.setdefault(
             int(row["licence_id"]),
             {

@@ -14,7 +14,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -201,7 +201,7 @@ def tier_summary(conn: Conn) -> list[dict[str, Any]]:
 
 def benefits_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Promised benefits due on or before a date, undelivered."""
-    day = parse_date("as_of", as_of).isoformat()
+    benefit_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -213,7 +213,7 @@ def benefits_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND b.due_on IS NOT NULL AND b.due_on <= ?
         ORDER BY b.due_on, s.name
         """,
-        (day,),
+        (benefit_day,),
     )
 
 
