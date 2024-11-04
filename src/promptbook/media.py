@@ -14,7 +14,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -138,7 +138,7 @@ def record_usage(
 
 def rights_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Assets whose usage rights lapse within sixty days."""
-    day = parse_date("as_of", as_of).isoformat()
+    rights_day = as_of_day(as_of)
     return query_dicts(
         conn,
         """
@@ -151,7 +151,7 @@ def rights_expiring(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
           AND rights_until <= date(?, '+60 days')
         ORDER BY rights_until, code
         """,
-        (day, day),
+        (rights_day, rights_day),
     )
 
 

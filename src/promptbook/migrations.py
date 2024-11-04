@@ -24,7 +24,12 @@ from promptbook.migrations_company import (
     MIGRATION_37,
     MIGRATION_38,
 )
-from promptbook.migrations_depth import MIGRATION_44, MIGRATION_45
+from promptbook.migrations_depth import (
+    MIGRATION_44,
+    MIGRATION_45,
+    MIGRATION_46,
+    MIGRATION_47,
+)
 from promptbook.migrations_finance import (
     MIGRATION_19,
     MIGRATION_20,
@@ -111,4 +116,6 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (43, "media assets and usages", MIGRATION_43),
     (44, "commissions and instalments", MIGRATION_44),
     (45, "young performer licences and chaperones", MIGRATION_45),
+    (46, "seat sections and holds", MIGRATION_46),
+    (47, "music works and usages", MIGRATION_47),
 )

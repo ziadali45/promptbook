@@ -80,6 +80,7 @@ from promptbook.cli_marketing import (
     PRESS_LEAVES,
     SPEND_LEAVES,
 )
+from promptbook.cli_music import USAGE_LEAVES, WORK_LEAVES
 from promptbook.cli_operations import (
     ENROLMENT_LEAVES,
     MEDIA_ASSET_LEAVES,
@@ -108,6 +109,7 @@ from promptbook.cli_planning import (
 )
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
+from promptbook.cli_seating import HOLD_LEAVES, SECTION_LEAVES
 from promptbook.cli_specs import Leaf
 from promptbook.cli_technical import (
     CHECK_LEAVES,
@@ -243,6 +245,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("commission-instalments", "commission instalments", INSTALMENT_LEAVES),
     ("young-performer-licences", "young performer licences", LICENCE_LEAVES),
     ("chaperone-shifts", "chaperone shifts", CHAPERONE_SHIFT_LEAVES),
+    ("seat-sections", "seat sections", SECTION_LEAVES),
+    ("seat-holds", "seat holds", HOLD_LEAVES),
+    ("music-works", "music works", WORK_LEAVES),
+    ("music-usages", "music usages", USAGE_LEAVES),
 )
 
 
