@@ -35,3 +35,27 @@ ORDER_TRANSITIONS = {
     "received": (),
     "cancelled": ("draft",),
 }
+
+
+@dataclass(frozen=True)
+class PurchaseOrder(TimestampedRecord):
+    code: str
+    supplier: str
+    production_id: int | None
+    ordered_on: str | None
+    needed_on: str | None
+    total_cents: int
+    approved_by: str
+    status: str
+    notes: str
+
+
+_ORDERS = Family("purchase_orders", PurchaseOrder, "purchase_order")
+_ORDER_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "supplier": ("text", 160),
+    "notes": ("optional_text", 500),
+}
+get_order = _ORDERS.get
+update_order = _ORDERS.updater(_ORDER_SPECS, unique_field="code")
+list_orders = _ORDERS.lister("code", {"status": ORDER_STATUSES}, active=False)
