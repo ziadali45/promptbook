@@ -59,3 +59,36 @@ _ORDER_SPECS: dict[str, FieldSpec] = {
 get_order = _ORDERS.get
 update_order = _ORDERS.updater(_ORDER_SPECS, unique_field="code")
 list_orders = _ORDERS.lister("code", {"status": ORDER_STATUSES}, active=False)
+
+
+def create_order(
+    conn: Conn,
+    *,
+    actor: str,
+    production_id: int | None = None,
+    ordered_on: str | None = None,
+    needed_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> PurchaseOrder:
+    """Draft a purchase order against a supplier."""
+    order_values = clean_fields(values, _ORDER_SPECS, partial=False)
+    require_present(order_values, "purchase_order", "code", "supplier")
+    if production_id is not None:
+        get_production(conn, production_id)
+    ordered_day = parse_date("ordered_on", ordered_on) if ordered_on else None
+    needed_day = parse_date("needed_on", needed_on) if needed_on else None
+    if ordered_day is not None and needed_day is not None and needed_day < ordered_day:
+        raise conflict(
+            "order_window_invalid", "goods cannot be needed before ordering"
+        )
+    order_row = {
+        **order_values,
+        "production_id": production_id,
+        "ordered_on": ordered_day.isoformat() if ordered_day else None,
+        "needed_on": needed_day.isoformat() if needed_day else None,
+        "total_cents": 0,
+        "approved_by": "",
+        "status": "draft",
+    }
+    return _ORDERS.create(conn, order_row, actor, now, unique_field="code")
