@@ -92,3 +92,43 @@ def create_order(
         "status": "draft",
     }
     return _ORDERS.create(conn, order_row, actor, now, unique_field="code")
+
+
+def approve_order(
+    conn: Conn, order_id: int, *, actor: str, approved_by: str, now: Stamp = None
+) -> PurchaseOrder:
+    """Approve a draft order with a named approver."""
+    approver = approved_by.strip() if isinstance(approved_by, str) else ""
+    if not approver:
+        raise conflict("order_approver_required", "approval needs a named approver")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        order = get_order(conn, order_id)
+        if order.status != "draft":
+            raise conflict("order_not_draft", "only a draft order can be approved")
+        if order.total_cents <= 0:
+            raise conflict("order_empty", "an order with no total cannot be approved")
+        update_row(
+            conn,
+            "purchase_orders",
+            order_id,
+            {"status": "approved", "approved_by": approver, "updated_at": stamp},
+        )
+        audit_event(
+            conn, _actor, stamp, "purchase_order.approved",
+            "purchase_order", order_id, approver,
+        )
+    return get_order(conn, order_id)
+
+
+def _order_guard(conn: Conn, order: PurchaseOrder, target: str, extra: dict[str, Any]) -> None:
+    if target == "approved":
+        raise conflict(
+            "order_approve_via_approve",
+            "approve through approve so the approver is recorded",
+        )
+
+
+set_order_status = status_setter(
+    "purchase_orders", "purchase_order", get_order,
+    ORDER_STATUSES, ORDER_TRANSITIONS, guard=_order_guard,
+)
