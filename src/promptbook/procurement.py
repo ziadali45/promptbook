@@ -165,3 +165,36 @@ _LINE_SPECS: dict[str, FieldSpec] = {
 get_line = _LINES.get
 update_line = _LINES.updater(_LINE_SPECS)
 list_lines = _LINES.child_lister(get_order, "order_id", "id", LINE_STATUSES)
+
+
+def add_line(
+    conn: Conn, order_id: int, *, actor: str, now: Stamp = None, **values: Any
+) -> PurchaseOrderLine:
+    """Add a line to a draft order, keeping its total current."""
+    line_values = clean_fields(values, _LINE_SPECS, partial=False)
+    require_present(line_values, "purchase_order_line", "description")
+    quantity = line_values.get("quantity") or 1
+    unit_price = line_values.get("unit_price_cents") or 0
+    with mutation(conn, actor, now) as (_actor, stamp):
+        order = get_order(conn, order_id)
+        if order.status != "draft":
+            raise conflict("order_not_draft", "lines change only on a draft order")
+        line_row = {
+            **line_values,
+            "order_id": order_id,
+            "quantity": quantity,
+            "unit_price_cents": unit_price,
+            "received_quantity": 0,
+            "status": "open",
+        }
+        created = _LINES.create(conn, line_row, actor, now)
+        update_row(
+            conn,
+            "purchase_orders",
+            order_id,
+            {
+                "total_cents": order.total_cents + quantity * unit_price,
+                "updated_at": stamp,
+            },
+        )
+        return created
