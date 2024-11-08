@@ -271,3 +271,22 @@ def spend_by_supplier(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY total_cents DESC, supplier
         """,
     )
+
+
+def overdue_orders(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Orders needed by a date and not fully received."""
+    order_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT o.id AS order_id, o.code, o.supplier, o.needed_on,
+               o.total_cents, o.status,
+               CAST(julianday(?) - julianday(o.needed_on)
+                    AS INTEGER) AS days_overdue
+        FROM purchase_orders o
+        WHERE o.needed_on IS NOT NULL AND o.needed_on < ?
+          AND o.status IN ('approved', 'ordered', 'part_received')
+        ORDER BY o.needed_on, o.code
+        """,
+        (order_day, order_day),
+    )
