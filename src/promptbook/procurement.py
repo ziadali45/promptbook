@@ -132,3 +132,36 @@ set_order_status = status_setter(
     "purchase_orders", "purchase_order", get_order,
     ORDER_STATUSES, ORDER_TRANSITIONS, guard=_order_guard,
 )
+
+LINE_STATUSES = ("open", "part_received", "complete", "cancelled")
+
+
+@dataclass(frozen=True)
+class PurchaseOrderLine(TimestampedRecord):
+    order_id: int
+    description: str
+    quantity: int
+    unit_price_cents: int
+    received_quantity: int
+    status: str
+    notes: str
+
+    @property
+    def line_total_cents(self) -> int:
+        return self.quantity * self.unit_price_cents
+
+    @property
+    def outstanding_quantity(self) -> int:
+        return self.quantity - self.received_quantity
+
+
+_LINES = Family("purchase_order_lines", PurchaseOrderLine, "purchase_order_line")
+_LINE_SPECS: dict[str, FieldSpec] = {
+    "description": ("text", 240),
+    "quantity": ("int", (1, 100000, False)),
+    "unit_price_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_line = _LINES.get
+update_line = _LINES.updater(_LINE_SPECS)
+list_lines = _LINES.child_lister(get_order, "order_id", "id", LINE_STATUSES)
