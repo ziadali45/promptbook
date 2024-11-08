@@ -252,3 +252,22 @@ def receive_line(
             "purchase_order_line", line_id, str(quantity),
         )
     return get_line(conn, line_id)
+
+
+def spend_by_supplier(conn: Conn) -> list[dict[str, Any]]:
+    """Order totals and counts per supplier."""
+    return query_dicts(
+        conn,
+        """
+        SELECT supplier, COUNT(*) AS orders,
+               SUM(total_cents) AS total_cents,
+               SUM(CASE WHEN status IN ('approved', 'ordered',
+                                        'part_received')
+                        THEN total_cents ELSE 0 END)
+                   AS committed_cents
+        FROM purchase_orders
+        WHERE status != 'cancelled'
+        GROUP BY supplier
+        ORDER BY total_cents DESC, supplier
+        """,
+    )
