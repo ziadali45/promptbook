@@ -198,3 +198,57 @@ def add_line(
             },
         )
         return created
+
+
+def receive_line(
+    conn: Conn, line_id: int, *, actor: str, quantity: int, now: Stamp = None
+) -> PurchaseOrderLine:
+    """Receive goods against a line, never past its quantity."""
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+        raise conflict("receipt_quantity_invalid", "receipt needs a positive quantity")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        line = get_line(conn, line_id)
+        order = get_order(conn, line.order_id)
+        if order.status not in ("approved", "ordered", "part_received"):
+            raise conflict(
+                "order_not_receivable",
+                f"a {order.status} order cannot receive goods",
+            )
+        if quantity > line.outstanding_quantity:
+            raise conflict(
+                "receipt_over_quantity",
+                "receipt would pass the quantity ordered",
+            )
+        received_now = line.received_quantity + quantity
+        line_status = "complete" if received_now == line.quantity else "part_received"
+        update_row(
+            conn,
+            "purchase_order_lines",
+            line_id,
+            {
+                "received_quantity": received_now,
+                "status": line_status,
+                "updated_at": stamp,
+            },
+        )
+        remaining = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS open_lines FROM purchase_order_lines
+            WHERE order_id = ? AND status != 'complete'
+              AND status != 'cancelled'
+            """,
+            (line.order_id,),
+        )
+        order_status = "received" if int(remaining[0]["open_lines"]) == 0 else "part_received"
+        update_row(
+            conn,
+            "purchase_orders",
+            line.order_id,
+            {"status": order_status, "updated_at": stamp},
+        )
+        audit_event(
+            conn, _actor, stamp, "purchase_order_line.received",
+            "purchase_order_line", line_id, str(quantity),
+        )
+    return get_line(conn, line_id)
