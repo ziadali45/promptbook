@@ -56,3 +56,30 @@ def test_lines_keep_order_total_current(db: sqlite3.Connection) -> None:
     with raises_code("order_not_draft"):
         act(add_line, db, timber.id, description="Late extra")
     assert len(list_lines(db, timber.id).items) == 2
+
+
+def test_approval_guards(db: sqlite3.Connection) -> None:
+    timber = _draft(db)
+    with raises_code("order_empty"):
+        act(approve_order, db, timber.id, approved_by="Sam Manager")
+    act(
+        add_line,
+        db,
+        timber.id,
+        description="Paint",
+        quantity=2,
+        unit_price_cents=3000,
+    )
+    with raises_code("order_approver_required"):
+        act(approve_order, db, timber.id, approved_by="  ")
+    with raises_code("order_approve_via_approve"):
+        act(set_order_status, db, timber.id, status="approved")
+    with raises_code("order_window_invalid"):
+        act(
+            create_order,
+            db,
+            code="PO-BACKWARD",
+            supplier="Backwards Co",
+            ordered_on="2027-02-10",
+            needed_on="2027-02-01",
+        )
