@@ -29,3 +29,30 @@ def _draft(conn: sqlite3.Connection) -> PurchaseOrder:
         ordered_on="2027-02-01",
         needed_on="2027-02-20",
     )
+
+
+def test_lines_keep_order_total_current(db: sqlite3.Connection) -> None:
+    timber = _draft(db)
+    planks = act(
+        add_line,
+        db,
+        timber.id,
+        description="Stage planks",
+        quantity=10,
+        unit_price_cents=1500,
+    )
+    act(
+        add_line,
+        db,
+        timber.id,
+        description="Screws",
+        quantity=4,
+        unit_price_cents=250,
+    )
+    assert planks.line_total_cents == 15000
+    approved = act(approve_order, db, timber.id, approved_by="Sam Manager")
+    assert approved.total_cents == 16000
+    assert approved.approved_by == "Sam Manager"
+    with raises_code("order_not_draft"):
+        act(add_line, db, timber.id, description="Late extra")
+    assert len(list_lines(db, timber.id).items) == 2
