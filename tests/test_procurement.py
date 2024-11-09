@@ -83,3 +83,28 @@ def test_approval_guards(db: sqlite3.Connection) -> None:
             ordered_on="2027-02-10",
             needed_on="2027-02-01",
         )
+
+
+def test_receipt_never_passes_quantity(db: sqlite3.Connection) -> None:
+    timber = _draft(db)
+    planks = act(
+        add_line,
+        db,
+        timber.id,
+        description="Stage planks",
+        quantity=10,
+        unit_price_cents=1500,
+    )
+    with raises_code("order_not_receivable"):
+        act(receive_line, db, planks.id, quantity=1)
+    act(approve_order, db, timber.id, approved_by="Sam Manager")
+    with raises_code("receipt_over_quantity"):
+        act(receive_line, db, planks.id, quantity=11)
+    part = act(receive_line, db, planks.id, quantity=6)
+    assert part.status == "part_received"
+    assert part.outstanding_quantity == 4
+    complete = act(receive_line, db, planks.id, quantity=4)
+    assert complete.status == "complete"
+    supplier_rows = spend_by_supplier(db)
+    assert supplier_rows[0]["total_cents"] == 15000
+    assert supplier_rows[0]["committed_cents"] == 0
