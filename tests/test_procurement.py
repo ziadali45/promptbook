@@ -108,3 +108,20 @@ def test_receipt_never_passes_quantity(db: sqlite3.Connection) -> None:
     supplier_rows = spend_by_supplier(db)
     assert supplier_rows[0]["total_cents"] == 15000
     assert supplier_rows[0]["committed_cents"] == 0
+
+
+def test_overdue_orders_report(db: sqlite3.Connection) -> None:
+    timber = _draft(db)
+    act(
+        add_line,
+        db,
+        timber.id,
+        description="Stage planks",
+        quantity=2,
+        unit_price_cents=1500,
+    )
+    act(approve_order, db, timber.id, approved_by="Sam Manager")
+    overdue = overdue_orders(db, as_of="2027-02-25")
+    assert overdue[0]["code"] == "PO-TIMBER"
+    assert overdue[0]["days_overdue"] == 5
+    assert overdue_orders(db, as_of="2027-02-20") == []
