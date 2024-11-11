@@ -50,3 +50,36 @@ ORDER_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_LINE: tuple[ArgSpec, ...] = (
+    ("description", "text", None),
+    ("quantity", "int", None),
+    ("unit_price_cents", "text", None),
+    NOTES,
+)
+
+ORDER_LINE_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="purchase order line",
+    specs=_LINE,
+    creator=procurement.add_line,
+    lister=procurement.list_lines,
+    getter=procurement.get_line,
+    updater=procurement.update_line,
+    list_fields=(
+        "id",
+        "description",
+        "quantity",
+        "received_quantity",
+        "unit_price_cents",
+        "status",
+    ),
+    add_required=("description",),
+    extra=(
+        action_leaf(
+            "receive",
+            "receive goods against a line",
+            procurement.receive_line,
+            (("quantity", "int", None),),
+        ),
+    ),
+)
