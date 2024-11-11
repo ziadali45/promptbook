@@ -107,6 +107,7 @@ from promptbook.cli_planning import (
     RIGHTS_LEAVES,
     RISK_LEAVES,
 )
+from promptbook.cli_procurement import ORDER_LEAVES, ORDER_LINE_LEAVES
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_seating import HOLD_LEAVES, SECTION_LEAVES
@@ -249,6 +250,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("seat-holds", "seat holds", HOLD_LEAVES),
     ("music-works", "music works", WORK_LEAVES),
     ("music-usages", "music usages", USAGE_LEAVES),
+    ("purchase-orders", "purchase orders", ORDER_LEAVES),
+    ("purchase-order-lines", "purchase order lines", ORDER_LINE_LEAVES),
 )
 
 
