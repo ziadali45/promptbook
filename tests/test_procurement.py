@@ -125,3 +125,48 @@ def test_overdue_orders_report(db: sqlite3.Connection) -> None:
     assert overdue[0]["code"] == "PO-TIMBER"
     assert overdue[0]["days_overdue"] == 5
     assert overdue_orders(db, as_of="2027-02-20") == []
+
+
+def test_purchase_order_cli_round_trip(cli: CliRunner) -> None:
+    order = cli.ok(
+        "purchase-orders",
+        "add",
+        "--code",
+        "PO-CLI",
+        "--supplier",
+        "Cli Supplier",
+        "--needed-on",
+        "2027-02-20",
+    )
+    line = cli.ok(
+        "purchase-order-lines",
+        "add",
+        "--id",
+        str(order["id"]),
+        "--description",
+        "Cli timber",
+        "--quantity",
+        "5",
+        "--unit-price-cents",
+        "20.00",
+    )
+    approved = cli.ok(
+        "purchase-orders",
+        "approve",
+        "--id",
+        str(order["id"]),
+        "--approved-by",
+        "Sam Manager",
+    )
+    assert approved["total_cents"] == 10000
+    received = cli.ok(
+        "purchase-order-lines",
+        "receive",
+        "--id",
+        str(line["id"]),
+        "--quantity",
+        "5",
+    )
+    assert received["status"] == "complete"
+    suppliers = cli.ok("purchase-orders", "suppliers")
+    assert suppliers["items"][0]["supplier"] == "Cli Supplier"
