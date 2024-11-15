@@ -406,5 +406,12 @@ TABLES: dict[str, tuple[str, ...]] = {
                              "received_quantity", "status",
                              "notes", "created_at",
                              "updated_at"),
+    "board_meetings": ("id", "code", "title", "meeting_on",
+                       "chair", "quorum_required",
+                       "attendees_count", "status", "notes",
+                       "created_at", "updated_at"),
+    "board_actions": ("id", "meeting_id", "owner", "action",
+                      "due_on", "completed_on", "status",
+                      "notes", "created_at", "updated_at"),
 }
 # fmt: on
