@@ -96,3 +96,35 @@ set_meeting_status = status_setter(
     MEETING_TRANSITIONS,
     guard=_meeting_guard,
 )
+
+ACTION_STATUSES = ("open", "done", "deferred", "dropped")
+ACTION_TRANSITIONS = {
+    "open": ("done", "deferred", "dropped"),
+    "deferred": ("open", "dropped"),
+    "done": ("open",),
+    "dropped": ("open",),
+}
+
+
+@dataclass(frozen=True)
+class BoardAction(TimestampedRecord):
+    meeting_id: int
+    owner: str
+    action: str
+    due_on: str | None
+    completed_on: str | None
+    status: str
+    notes: str
+
+
+_ACTIONS = Family("board_actions", BoardAction, "board_action")
+_ACTION_SPECS: dict[str, FieldSpec] = {
+    "owner": ("text", 160),
+    "action": ("text", 300),
+    "notes": ("optional_text", 500),
+}
+get_action = _ACTIONS.get
+update_action = _ACTIONS.updater(_ACTION_SPECS)
+list_actions = _ACTIONS.child_lister(
+    get_meeting, "meeting_id", "due_on", ACTION_STATUSES
+)
