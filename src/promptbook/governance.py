@@ -204,3 +204,41 @@ def overdue_actions(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (action_day, action_day),
     )
+
+
+def actions_by_owner(conn: Conn) -> list[dict[str, Any]]:
+    """Open and completed board actions per owner."""
+    return query_dicts(
+        conn,
+        """
+        SELECT owner, COUNT(*) AS actions,
+               SUM(CASE WHEN status IN ('open', 'deferred')
+                        THEN 1 ELSE 0 END) AS open_actions,
+               SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END)
+                   AS done_actions
+        FROM board_actions
+        WHERE status != 'dropped'
+        GROUP BY owner
+        ORDER BY open_actions DESC, owner
+        """,
+    )
+
+
+def meeting_attendance(
+    conn: Conn, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    """Held meetings and quorum headroom in a window."""
+    board_start, board_end = window_days(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS meeting_id, code, title, meeting_on, chair,
+               quorum_required, attendees_count,
+               attendees_count - quorum_required AS quorum_headroom
+        FROM board_meetings
+        WHERE status = 'held'
+          AND meeting_on BETWEEN ? AND ?
+        ORDER BY meeting_on, code
+        """,
+        (board_start, board_end),
+    )
