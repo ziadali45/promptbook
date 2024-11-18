@@ -128,3 +128,37 @@ update_action = _ACTIONS.updater(_ACTION_SPECS)
 list_actions = _ACTIONS.child_lister(
     get_meeting, "meeting_id", "due_on", ACTION_STATUSES
 )
+
+
+def assign_action(
+    conn: Conn,
+    meeting_id: int,
+    *,
+    actor: str,
+    due_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> BoardAction:
+    """Assign a follow-up action from a meeting."""
+    action_values = clean_fields(values, _ACTION_SPECS, partial=False)
+    require_present(action_values, "board_action", "owner", "action")
+    with mutation(conn, actor, now):
+        meeting = get_meeting(conn, meeting_id)
+        if meeting.status == "cancelled":
+            raise conflict(
+                "meeting_cancelled", "a cancelled meeting assigns no actions"
+            )
+        due_day = parse_date("due_on", due_on) if due_on else None
+        if due_day is not None and due_day.isoformat() < meeting.meeting_on:
+            raise conflict(
+                "action_due_before_meeting",
+                "an action cannot be due before its meeting",
+            )
+        action_row = {
+            **action_values,
+            "meeting_id": meeting_id,
+            "due_on": due_day.isoformat() if due_day else None,
+            "completed_on": None,
+            "status": "open",
+        }
+        return _ACTIONS.create(conn, action_row, actor, now)
