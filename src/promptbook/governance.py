@@ -184,3 +184,23 @@ set_action_status = status_setter(
     ACTION_TRANSITIONS,
     guard=_action_guard,
 )
+
+
+def overdue_actions(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Open board actions past their due date."""
+    action_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT a.id AS action_id, m.code AS meeting_code,
+               a.owner, a.action, a.due_on, a.status,
+               CAST(julianday(?) - julianday(a.due_on)
+                    AS INTEGER) AS days_overdue
+        FROM board_actions a
+        JOIN board_meetings m ON m.id = a.meeting_id
+        WHERE a.status IN ('open', 'deferred')
+          AND a.due_on IS NOT NULL AND a.due_on < ?
+        ORDER BY a.due_on, a.owner, a.id
+        """,
+        (action_day, action_day),
+    )
