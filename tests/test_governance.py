@@ -28,3 +28,24 @@ def _meeting(conn: sqlite3.Connection) -> BoardMeeting:
         chair="Chair Person",
         quorum_required=4,
     )
+
+
+def test_meeting_needs_quorum_to_be_held(db: sqlite3.Connection) -> None:
+    march = _meeting(db)
+    with raises_code("meeting_no_quorum"):
+        act(set_meeting_status, db, march.id, status="held", attendees_count=3)
+    held = act(
+        set_meeting_status,
+        db,
+        march.id,
+        status="held",
+        attendees_count=6,
+    )
+    assert held.attendees_count == 6
+    attendance = meeting_attendance(
+        db,
+        since="2027-03-01",
+        until="2027-03-31",
+    )
+    assert attendance[0]["quorum_headroom"] == 2
+    assert meeting_attendance(db, since="2027-04-01", until="2027-04-30") == []
