@@ -49,3 +49,36 @@ def test_meeting_needs_quorum_to_be_held(db: sqlite3.Connection) -> None:
     )
     assert attendance[0]["quorum_headroom"] == 2
     assert meeting_attendance(db, since="2027-04-01", until="2027-04-30") == []
+
+
+def test_actions_need_owner_and_sane_due_date(db: sqlite3.Connection) -> None:
+    march = _meeting(db)
+    budget_action = act(
+        assign_action,
+        db,
+        march.id,
+        owner="Finance Lead",
+        action="Circulate draft budget",
+        due_on="2027-03-20",
+    )
+    assert budget_action.status == "open"
+    with raises_code("action_due_before_meeting"):
+        act(
+            assign_action,
+            db,
+            march.id,
+            owner="Finance Lead",
+            action="Impossible deadline",
+            due_on="2027-03-01",
+        )
+    with raises_code("action_completed_on_required"):
+        act(set_action_status, db, budget_action.id, status="done")
+    done = act(
+        set_action_status,
+        db,
+        budget_action.id,
+        status="done",
+        completed_on="2027-03-18",
+    )
+    assert done.completed_on == "2027-03-18"
+    assert len(list_actions(db, march.id).items) == 1
