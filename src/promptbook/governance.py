@@ -162,3 +162,25 @@ def assign_action(
             "status": "open",
         }
         return _ACTIONS.create(conn, action_row, actor, now)
+
+
+def _action_guard(
+    conn: Conn, action: BoardAction, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "done" and not extra.get("completed_on"):
+        raise conflict(
+            "action_completed_on_required",
+            "completing an action needs its completion date",
+        )
+    if target == "open":
+        extra["completed_on"] = None
+
+
+set_action_status = status_setter(
+    "board_actions",
+    "board_action",
+    get_action,
+    ACTION_STATUSES,
+    ACTION_TRANSITIONS,
+    guard=_action_guard,
+)
