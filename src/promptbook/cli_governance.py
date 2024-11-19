@@ -1,0 +1,44 @@
+"""CLI leaves for board meetings and actions."""
+
+from __future__ import annotations
+
+from promptbook import governance
+from promptbook.cli_register import child_leaves, stateful_leaves
+from promptbook.cli_report_leaves import (
+    as_of_report_leaf,
+    plain_report_leaf,
+    window_report_leaf,
+)
+from promptbook.cli_specs import CODE, NOTES, ArgSpec, Leaf
+
+_MEETING: tuple[ArgSpec, ...] = (
+    CODE,
+    ("title", "text", None),
+    ("chair", "text", None),
+    ("quorum_required", "int", None),
+    ("attendees_count", "int", None),
+    NOTES,
+)
+
+MEETING_LEAVES: tuple[Leaf, ...] = stateful_leaves(
+    entity="board meeting",
+    specs=_MEETING,
+    creator=governance.schedule_meeting,
+    lister=governance.list_meetings,
+    getter=governance.get_meeting,
+    updater=governance.update_meeting,
+    statuses=governance.MEETING_STATUSES,
+    setter=governance.set_meeting_status,
+    list_fields=("id", "code", "title", "meeting_on", "attendees_count", "status"),
+    add_specs=(("meeting_on", "text", None),),
+    add_required=("code", "title", "meeting_on"),
+    status_specs=(("attendees_count", "int", None),),
+    extra=(
+        window_report_leaf(
+            "attendance",
+            "held meetings and quorum headroom",
+            governance.meeting_attendance,
+            ("meeting_id", "code", "meeting_on", "attendees_count", "quorum_headroom"),
+        ),
+    ),
+)
