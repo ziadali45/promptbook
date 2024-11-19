@@ -82,3 +82,37 @@ def test_actions_need_owner_and_sane_due_date(db: sqlite3.Connection) -> None:
     )
     assert done.completed_on == "2027-03-18"
     assert len(list_actions(db, march.id).items) == 1
+
+
+def test_overdue_and_owner_reports(db: sqlite3.Connection) -> None:
+    march = _meeting(db)
+    act(
+        assign_action,
+        db,
+        march.id,
+        owner="Finance Lead",
+        action="Circulate draft budget",
+        due_on="2027-03-20",
+    )
+    act(
+        assign_action,
+        db,
+        march.id,
+        owner="Finance Lead",
+        action="Book audit meeting",
+        due_on="2027-04-01",
+    )
+    overdue = overdue_actions(db, as_of="2027-03-25")
+    assert overdue[0]["days_overdue"] == 5
+    owners = actions_by_owner(db)
+    assert owners[0]["open_actions"] == 2
+    assert owners[0]["done_actions"] == 0
+    act(set_meeting_status, db, march.id, status="cancelled")
+    with raises_code("meeting_cancelled"):
+        act(
+            assign_action,
+            db,
+            march.id,
+            owner="Chair Person",
+            action="Too late",
+        )
