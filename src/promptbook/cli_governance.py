@@ -42,3 +42,38 @@ MEETING_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_ACTION: tuple[ArgSpec, ...] = (
+    ("owner", "text", None),
+    ("action", "text", None),
+    NOTES,
+)
+
+BOARD_ACTION_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="board action",
+    specs=_ACTION,
+    creator=governance.assign_action,
+    lister=governance.list_actions,
+    getter=governance.get_action,
+    updater=governance.update_action,
+    statuses=governance.ACTION_STATUSES,
+    setter=governance.set_action_status,
+    list_fields=("id", "owner", "action", "due_on", "completed_on", "status"),
+    add_specs=(("due_on", "text", None),),
+    add_required=("owner", "action"),
+    status_specs=(("completed_on", "text", None),),
+    extra=(
+        as_of_report_leaf(
+            "overdue",
+            "open board actions past due",
+            governance.overdue_actions,
+            ("action_id", "meeting_code", "owner", "due_on", "days_overdue"),
+        ),
+        plain_report_leaf(
+            "owners",
+            "board actions by owner",
+            governance.actions_by_owner,
+            ("owner", "actions", "open_actions", "done_actions"),
+        ),
+    ),
+)
