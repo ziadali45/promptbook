@@ -68,6 +68,7 @@ from promptbook.cli_funding import (
     GRANT_LEAVES,
     GRANT_REPORT_LEAVES,
 )
+from promptbook.cli_governance import BOARD_ACTION_LEAVES, MEETING_LEAVES
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
@@ -252,6 +253,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("music-usages", "music usages", USAGE_LEAVES),
     ("purchase-orders", "purchase orders", ORDER_LEAVES),
     ("purchase-order-lines", "purchase order lines", ORDER_LINE_LEAVES),
+    ("board-meetings", "board meetings", MEETING_LEAVES),
+    ("board-actions", "board actions", BOARD_ACTION_LEAVES),
 )
 
 
