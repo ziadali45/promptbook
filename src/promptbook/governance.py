@@ -48,9 +48,7 @@ _MEETING_SPECS: dict[str, FieldSpec] = {
 }
 get_meeting = _MEETINGS.get
 update_meeting = _MEETINGS.updater(_MEETING_SPECS, unique_field="code")
-list_meetings = _MEETINGS.lister(
-    "meeting_on", {"status": MEETING_STATUSES}, active=False
-)
+list_meetings = _MEETINGS.lister("meeting_on", {"status": MEETING_STATUSES}, active=False)
 
 
 def schedule_meeting(
@@ -74,9 +72,7 @@ def schedule_meeting(
     return _MEETINGS.create(conn, meeting_row, actor, now, unique_field="code")
 
 
-def _meeting_guard(
-    conn: Conn, meeting: BoardMeeting, target: str, extra: dict[str, Any]
-) -> None:
+def _meeting_guard(conn: Conn, meeting: BoardMeeting, target: str, extra: dict[str, Any]) -> None:
     if target != "held":
         return
     attendees = extra.get("attendees_count", meeting.attendees_count)
@@ -125,9 +121,7 @@ _ACTION_SPECS: dict[str, FieldSpec] = {
 }
 get_action = _ACTIONS.get
 update_action = _ACTIONS.updater(_ACTION_SPECS)
-list_actions = _ACTIONS.child_lister(
-    get_meeting, "meeting_id", "due_on", ACTION_STATUSES
-)
+list_actions = _ACTIONS.child_lister(get_meeting, "meeting_id", "due_on", ACTION_STATUSES)
 
 
 def assign_action(
@@ -145,9 +139,7 @@ def assign_action(
     with mutation(conn, actor, now):
         meeting = get_meeting(conn, meeting_id)
         if meeting.status == "cancelled":
-            raise conflict(
-                "meeting_cancelled", "a cancelled meeting assigns no actions"
-            )
+            raise conflict("meeting_cancelled", "a cancelled meeting assigns no actions")
         due_day = parse_date("due_on", due_on) if due_on else None
         if due_day is not None and due_day.isoformat() < meeting.meeting_on:
             raise conflict(
@@ -164,9 +156,7 @@ def assign_action(
         return _ACTIONS.create(conn, action_row, actor, now)
 
 
-def _action_guard(
-    conn: Conn, action: BoardAction, target: str, extra: dict[str, Any]
-) -> None:
+def _action_guard(conn: Conn, action: BoardAction, target: str, extra: dict[str, Any]) -> None:
     if target == "done" and not extra.get("completed_on"):
         raise conflict(
             "action_completed_on_required",
@@ -224,9 +214,7 @@ def actions_by_owner(conn: Conn) -> list[dict[str, Any]]:
     )
 
 
-def meeting_attendance(
-    conn: Conn, *, since: str, until: str
-) -> list[dict[str, Any]]:
+def meeting_attendance(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Held meetings and quorum headroom in a window."""
     board_start, board_end = window_days(since, until)
     return query_dicts(

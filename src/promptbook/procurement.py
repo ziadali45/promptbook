@@ -79,9 +79,7 @@ def create_order(
     ordered_day = parse_date("ordered_on", ordered_on) if ordered_on else None
     needed_day = parse_date("needed_on", needed_on) if needed_on else None
     if ordered_day is not None and needed_day is not None and needed_day < ordered_day:
-        raise conflict(
-            "order_window_invalid", "goods cannot be needed before ordering"
-        )
+        raise conflict("order_window_invalid", "goods cannot be needed before ordering")
     order_row = {
         **order_values,
         "production_id": production_id,
@@ -114,8 +112,13 @@ def approve_order(
             {"status": "approved", "approved_by": approver, "updated_at": stamp},
         )
         audit_event(
-            conn, _actor, stamp, "purchase_order.approved",
-            "purchase_order", order_id, approver,
+            conn,
+            _actor,
+            stamp,
+            "purchase_order.approved",
+            "purchase_order",
+            order_id,
+            approver,
         )
     return get_order(conn, order_id)
 
@@ -129,8 +132,12 @@ def _order_guard(conn: Conn, order: PurchaseOrder, target: str, extra: dict[str,
 
 
 set_order_status = status_setter(
-    "purchase_orders", "purchase_order", get_order,
-    ORDER_STATUSES, ORDER_TRANSITIONS, guard=_order_guard,
+    "purchase_orders",
+    "purchase_order",
+    get_order,
+    ORDER_STATUSES,
+    ORDER_TRANSITIONS,
+    guard=_order_guard,
 )
 
 LINE_STATUSES = ("open", "part_received", "complete", "cancelled")
@@ -248,8 +255,13 @@ def receive_line(
             {"status": order_status, "updated_at": stamp},
         )
         audit_event(
-            conn, _actor, stamp, "purchase_order_line.received",
-            "purchase_order_line", line_id, str(quantity),
+            conn,
+            _actor,
+            stamp,
+            "purchase_order_line.received",
+            "purchase_order_line",
+            line_id,
+            str(quantity),
         )
     return get_line(conn, line_id)
 
