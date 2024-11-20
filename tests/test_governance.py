@@ -116,3 +116,56 @@ def test_overdue_and_owner_reports(db: sqlite3.Connection) -> None:
             owner="Chair Person",
             action="Too late",
         )
+
+
+def test_board_cli_round_trip(cli: CliRunner) -> None:
+    meeting = cli.ok(
+        "board-meetings",
+        "add",
+        "--code",
+        "BRD-CLI",
+        "--title",
+        "Cli Board",
+        "--meeting-on",
+        "2027-03-10",
+        "--quorum-required",
+        "3",
+    )
+    refused = cli.fails(
+        1,
+        "board-meetings",
+        "status",
+        "--id",
+        str(meeting["id"]),
+        "--status",
+        "held",
+        "--attendees-count",
+        "2",
+    )
+    assert refused["error"] == "meeting_no_quorum"
+    held = cli.ok(
+        "board-meetings",
+        "status",
+        "--id",
+        str(meeting["id"]),
+        "--status",
+        "held",
+        "--attendees-count",
+        "5",
+    )
+    assert held["status"] == "held"
+    action = cli.ok(
+        "board-actions",
+        "add",
+        "--id",
+        str(meeting["id"]),
+        "--owner",
+        "Finance Lead",
+        "--action",
+        "Circulate budget",
+        "--due-on",
+        "2027-03-20",
+    )
+    assert action["status"] == "open"
+    owners = cli.ok("board-actions", "owners")
+    assert owners["items"][0]["open_actions"] == 1
