@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Generic, TypeVar
 
+from promptbook.errors import conflict
 from promptbook.record import (
     Page,
     TimestampedRecord,
@@ -87,23 +88,84 @@ class Family(Generic[T]):
 
         return update
 
+    def _prepare_row(
+        self,
+        conn: Conn,
+        specs: dict[str, FieldSpec],
+        required: tuple[str, ...],
+        values: dict[str, Any],
+        *,
+        defaults: dict[str, Any] | None = None,
+        dates: tuple[str, ...] = (),
+        required_dates: tuple[str, ...] = (),
+        refs: tuple[tuple[str, Any], ...] = (),
+        required_refs: tuple[str, ...] = (),
+        window: tuple[str, str, str, str] | None = None,
+    ) -> dict[str, Any]:
+        """Clean spec fields, parse dates, and check references.
+
+        Shared by register and child creators so a family
+        declares its dates, references, defaults, and date
+        window once instead of re-parsing them per creator.
+        """
+        references: dict[str, Any] = {}
+        for field, getter in refs:
+            value = values.pop(field, None)
+            if value is not None:
+                getter(conn, value)
+            references[field] = value
+        parsed = {
+            field: (
+                parse_date(field, values.pop(field)).isoformat()
+                if values.get(field)
+                else None
+            )
+            for field in dates
+        }
+        cleaned = clean_fields(values, specs, partial=False)
+        require_present(cleaned, self.entity, *required)
+        require_present(parsed, self.entity, *required_dates)
+        require_present(references, self.entity, *required_refs)
+        if window is not None:
+            start_field, end_field, code, message = window
+            start_day, end_day = parsed.get(start_field), parsed.get(end_field)
+            if start_day is not None and end_day is not None and end_day < start_day:
+                raise conflict(code, message)
+        for field, value in (defaults or {}).items():
+            if cleaned.get(field) is None:
+                cleaned[field] = value
+        return {**cleaned, **references, **parsed}
+
     def creator(
         self,
         specs: dict[str, FieldSpec],
         *required: str,
         defaults: dict[str, Any] | None = None,
         active: bool = True,
+        dates: tuple[str, ...] = (),
+        required_dates: tuple[str, ...] = (),
+        refs: tuple[tuple[str, Any], ...] = (),
+        required_refs: tuple[str, ...] = (),
+        window: tuple[str, str, str, str] | None = None,
         **options: Any,
     ) -> Any:
         """The create-register-record function families repeat."""
 
         def create(conn: Conn, *, actor: str, now: Stamp = None, **values: Any) -> T:
-            cleaned = clean_fields(values, specs, partial=False)
-            require_present(cleaned, self.entity, *required)
-            for field, value in (defaults or {}).items():
-                if cleaned.get(field) is None:
-                    cleaned[field] = value
-            row = {**cleaned, "active": 1} if active else cleaned
+            row = self._prepare_row(
+                conn,
+                specs,
+                required,
+                values,
+                defaults=defaults,
+                dates=dates,
+                required_dates=required_dates,
+                refs=refs,
+                required_refs=required_refs,
+                window=window,
+            )
+            if active:
+                row = {**row, "active": 1}
             return self.create(conn, row, actor, now, **options)
 
         return create
@@ -133,32 +195,18 @@ class Family(Generic[T]):
             conn: Conn, parent_id: int, *, actor: str, now: Stamp = None, **values: Any
         ) -> T:
             parent_get(conn, parent_id)
-            references: dict[str, Any] = {}
-            for field, getter in refs:
-                value = values.pop(field, None)
-                if value is not None:
-                    getter(conn, value)
-                references[field] = value
-            parsed = {
-                field: (
-                    parse_date(field, values.pop(field)).isoformat() if values.get(field) else None
-                )
-                for field in dates
-            }
-            cleaned = clean_fields(values, specs, partial=False)
-            require_present(cleaned, self.entity, *required)
-            require_present(parsed, self.entity, *required_dates)
-            require_present(references, self.entity, *required_refs)
-            for field, value in (defaults or {}).items():
-                if cleaned.get(field) is None:
-                    cleaned[field] = value
-            row = {
-                **cleaned,
-                foreign_key: parent_id,
-                **references,
-                **parsed,
-                **(extra or {}),
-            }
+            prepared = self._prepare_row(
+                conn,
+                specs,
+                required,
+                values,
+                defaults=defaults,
+                dates=dates,
+                required_dates=required_dates,
+                refs=refs,
+                required_refs=required_refs,
+            )
+            row = {**prepared, foreign_key: parent_id, **(extra or {})}
             return self.create(conn, row, actor, now, **options)
 
         return create
