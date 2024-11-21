@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-28
+
+### Added
+
+- Purchase orders and lines: draft lines keep the total
+  current, approval needs a named approver, receipt
+  never passes quantity ordered, with supplier spend
+  and overdue reports.
+- Board meetings and actions: held needs quorum,
+  actions carry owner and due date, with overdue,
+  owner, and attendance reports.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added
