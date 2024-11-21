@@ -64,3 +64,35 @@ promptbook music-usages add --id 1 --production-id 1 --used-on 2027-03-01 --gros
 promptbook music-works royalties
 promptbook music-usages unpaid --as-of 2027-03-15
 ```
+
+## Purchase orders
+
+Lines are added while an order is a draft and keep its
+total current. Approval needs a named approver and a
+non-zero total; goods receipt never passes the quantity
+ordered, and the order closes itself when every line is
+complete.
+
+```text
+promptbook purchase-orders add --code PO-1 --supplier "Timber Yard" --needed-on 2027-02-20
+promptbook purchase-order-lines add --id 1 --description "Stage planks" --quantity 10 --unit-price-cents 15.00
+promptbook purchase-orders approve --id 1 --approved-by "Sam Manager"
+promptbook purchase-order-lines receive --id 1 --quantity 10
+promptbook purchase-orders suppliers
+promptbook purchase-orders overdue --as-of 2027-02-25
+```
+
+## Board governance
+
+A meeting is only recorded as held when attendance met
+its quorum. Actions carry an owner and due date, cannot
+be due before their meeting, and need a completion date
+to close.
+
+```text
+promptbook board-meetings add --code BRD-1 --title "March Board" --meeting-on 2027-03-10 --quorum-required 4
+promptbook board-meetings status --id 1 --status held --attendees-count 6
+promptbook board-actions add --id 1 --owner "Finance Lead" --action "Circulate budget" --due-on 2027-03-20
+promptbook board-actions overdue --as-of 2027-03-25
+promptbook board-actions owners
+```

@@ -123,3 +123,64 @@ MIGRATION_47: tuple[str, ...] = (
     )""",
     "CREATE INDEX music_usage_idx ON music_usages (work_id, production_id, status)",
 )
+
+
+MIGRATION_48: tuple[str, ...] = (
+    """
+    CREATE TABLE purchase_orders (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        supplier TEXT NOT NULL,
+        production_id INTEGER REFERENCES productions (id),
+        ordered_on TEXT, needed_on TEXT,
+        total_cents INTEGER NOT NULL DEFAULT 0,
+        approved_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE purchase_order_lines (
+        id INTEGER PRIMARY KEY,
+        order_id INTEGER NOT NULL
+            REFERENCES purchase_orders (id),
+        description TEXT NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        unit_price_cents INTEGER NOT NULL DEFAULT 0,
+        received_quantity INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX po_line_idx ON purchase_order_lines (order_id, status)",
+)
+
+
+MIGRATION_49: tuple[str, ...] = (
+    """
+    CREATE TABLE board_meetings (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        meeting_on TEXT NOT NULL,
+        chair TEXT NOT NULL DEFAULT '',
+        quorum_required INTEGER NOT NULL DEFAULT 3,
+        attendees_count INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE board_actions (
+        id INTEGER PRIMARY KEY,
+        meeting_id INTEGER NOT NULL
+            REFERENCES board_meetings (id),
+        owner TEXT NOT NULL,
+        action TEXT NOT NULL,
+        due_on TEXT, completed_on TEXT,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX board_action_idx ON board_actions (meeting_id, status, due_on)",
+)
