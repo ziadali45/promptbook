@@ -15,7 +15,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
-from promptbook.timeutil import as_of_day, parse_date
+from promptbook.timeutil import as_of_day
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 

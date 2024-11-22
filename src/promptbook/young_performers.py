@@ -18,7 +18,7 @@ from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import as_of_day, parse_date, parse_time, window_days
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 LICENCE_STATUSES = ("applied", "granted", "suspended", "expired", "withdrawn")
 LICENCE_TRANSITIONS = {
