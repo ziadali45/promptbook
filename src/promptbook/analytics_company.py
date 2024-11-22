@@ -16,7 +16,7 @@ from promptbook.store import Conn, query_dicts
 
 def audition_funnel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Booked to seen to offered conversion per production."""
-    start, end = window(since, until)
+    funnel_start, funnel_end = window(since, until)
     funnel = query_dicts(
         conn,
         """
@@ -32,14 +32,14 @@ def audition_funnel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any
         WHERE s.session_on BETWEEN ? AND ?
         GROUP BY p.id, p.title ORDER BY booked DESC, p.title
         """,
-        (start, end),
+        (funnel_start, funnel_end),
     )
     return with_share(funnel, "seen_bp", "seen", "booked")
 
 
 def payroll_cost_trend(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Gross and net payroll per period start month."""
-    start, end = window(since, until)
+    payroll_start, payroll_end = window(since, until)
     return query_dicts(
         conn,
         """
@@ -56,13 +56,13 @@ def payroll_cost_trend(conn: Conn, *, since: str, until: str) -> list[dict[str, 
           AND r.status != 'cancelled'
         GROUP BY month ORDER BY month
         """,
-        (start, end),
+        (payroll_start, payroll_end),
     )
 
 
 def voucher_breakage(conn: Conn, *, as_of: str) -> dict[str, Any]:
     """Expired unspent voucher balance against face issued."""
-    day = as_of_date(as_of)
+    breakage_day = as_of_date(as_of)
     totals = query_dicts(
         conn,
         """
@@ -75,7 +75,7 @@ def voucher_breakage(conn: Conn, *, as_of: str) -> dict[str, Any]:
                    AS expired_balance_cents
         FROM gift_vouchers WHERE status != 'cancelled'
         """,
-        (day,),
+        (breakage_day,),
     )[0]
     totals["breakage_bp"] = share_bp(
         int(totals["expired_balance_cents"]), int(totals["face_cents"])
@@ -86,7 +86,7 @@ def voucher_breakage(conn: Conn, *, as_of: str) -> dict[str, Any]:
 
 def insurance_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Cover, premiums, and open claims per policy kind."""
-    day = as_of_date(as_of)
+    exposure_day = as_of_date(as_of)
     return query_dicts(
         conn,
         """
@@ -103,7 +103,7 @@ def insurance_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE p.status = 'active' AND p.starts_on <= ? AND p.ends_on >= ?
         GROUP BY p.kind ORDER BY cover_cents DESC, p.kind
         """,
-        (day, day),
+        (exposure_day, exposure_day),
     )
 
 
@@ -128,7 +128,7 @@ def literary_pipeline(conn: Conn) -> list[dict[str, Any]]:
 
 def workshop_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Booked places against capacity per workshop."""
-    start, end = window(since, until)
+    workshop_start, workshop_end = window(since, until)
     fill = query_dicts(
         conn,
         """
@@ -144,7 +144,7 @@ def workshop_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]
         GROUP BY w.id, w.code, w.title, w.session_on, w.capacity
         ORDER BY w.session_on, w.code
         """,
-        (start, end),
+        (workshop_start, workshop_end),
     )
     return with_share(fill, "fill_bp", "booked_places", "capacity")
 
@@ -171,7 +171,7 @@ def storage_pressure(conn: Conn) -> list[dict[str, Any]]:
 
 def key_risk(conn: Conn, *, as_of: str) -> dict[str, Any]:
     """Copies out, overdue, and lost across the key register."""
-    day = as_of_date(as_of)
+    key_day = as_of_date(as_of)
     totals = query_dicts(
         conn,
         """
@@ -186,10 +186,10 @@ def key_risk(conn: Conn, *, as_of: str) -> dict[str, Any]:
         LEFT JOIN key_loans l ON l.key_id = k.id
         WHERE k.active = 1
         """,
-        (day,),
+        (key_day,),
     )[0]
     totals["out_bp"] = share_bp(int(totals["copies_out"]), int(totals["copies"]))
-    totals["as_of"] = day
+    totals["as_of"] = key_day
     return totals
 
 
@@ -214,7 +214,7 @@ def sponsor_pipeline(conn: Conn) -> list[dict[str, Any]]:
 
 def vehicle_fleet(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Fleet size, bookings, and distance per vehicle kind."""
-    day = as_of_date(as_of)
+    fleet_day = as_of_date(as_of)
     return query_dicts(
         conn,
         """
@@ -234,13 +234,13 @@ def vehicle_fleet(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE v.active = 1
         GROUP BY v.kind ORDER BY vehicles DESC, v.kind
         """,
-        (day,),
+        (fleet_day,),
     )
 
 
 def media_rights_risk(conn: Conn, *, as_of: str) -> dict[str, Any]:
     """Assets by rights state: live, expiring, lapsed, retired."""
-    day = as_of_date(as_of)
+    rights_day = as_of_date(as_of)
     totals = query_dicts(
         conn,
         """
@@ -257,8 +257,8 @@ def media_rights_risk(conn: Conn, *, as_of: str) -> dict[str, Any]:
                         0) AS expiring_soon
         FROM media_assets
         """,
-        (day, day, day),
+        (rights_day, rights_day, rights_day),
     )[0]
     totals["lapsed_bp"] = share_bp(int(totals["lapsed"]), int(totals["assets"]))
-    totals["as_of"] = day
+    totals["as_of"] = rights_day
     return totals
