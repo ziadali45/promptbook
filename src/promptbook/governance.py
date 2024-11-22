@@ -51,25 +51,16 @@ update_meeting = _MEETINGS.updater(_MEETING_SPECS, unique_field="code")
 list_meetings = _MEETINGS.lister("meeting_on", {"status": MEETING_STATUSES}, active=False)
 
 
-def schedule_meeting(
-    conn: Conn,
-    *,
-    actor: str,
-    meeting_on: str,
-    now: Stamp = None,
-    **values: Any,
-) -> BoardMeeting:
-    """Schedule a board meeting with its quorum."""
-    meeting_values = clean_fields(values, _MEETING_SPECS, partial=False)
-    require_present(meeting_values, "board_meeting", "code", "title")
-    meeting_row = {
-        **meeting_values,
-        "meeting_on": parse_date("meeting_on", meeting_on).isoformat(),
-        "quorum_required": meeting_values.get("quorum_required") or 3,
-        "attendees_count": meeting_values.get("attendees_count") or 0,
-        "status": "scheduled",
-    }
-    return _MEETINGS.create(conn, meeting_row, actor, now, unique_field="code")
+schedule_meeting = _MEETINGS.creator(
+    _MEETING_SPECS,
+    "code",
+    "title",
+    defaults={"quorum_required": 3, "attendees_count": 0, "status": "scheduled"},
+    active=False,
+    dates=("meeting_on",),
+    required_dates=("meeting_on",),
+    unique_field="code",
+)
 
 
 def _meeting_guard(conn: Conn, meeting: BoardMeeting, target: str, extra: dict[str, Any]) -> None:
