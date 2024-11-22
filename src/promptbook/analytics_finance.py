@@ -15,8 +15,8 @@ from promptbook.store import Conn, query_dicts
 
 def receivables_by_customer(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Outstanding invoice balance and overdue share per customer."""
-    day = as_of_date(as_of)
-    rows = query_dicts(
+    receivable_day = as_of_date(as_of)
+    receivables = query_dicts(
         conn,
         """
         SELECT customer, COUNT(*) AS invoices,
@@ -29,15 +29,15 @@ def receivables_by_customer(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         GROUP BY customer
         ORDER BY outstanding_cents DESC, customer
         """,
-        (day,),
+        (receivable_day,),
     )
-    return with_share(rows, "overdue_bp", "overdue_cents", "outstanding_cents")
+    return with_share(receivables, "overdue_bp", "overdue_cents", "outstanding_cents")
 
 
 def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Outstanding bill balance and overdue share per supplier."""
-    day = as_of_date(as_of)
-    rows = query_dicts(
+    payable_day = as_of_date(as_of)
+    payables = query_dicts(
         conn,
         """
         SELECT supplier, COUNT(*) AS bills,
@@ -49,9 +49,9 @@ def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE status IN ('approved', 'part_paid', 'disputed')
         GROUP BY supplier ORDER BY outstanding_cents DESC, supplier
         """,
-        (day,),
+        (payable_day,),
     )
-    return with_share(rows, "overdue_bp", "overdue_cents", "outstanding_cents")
+    return with_share(payables, "overdue_bp", "overdue_cents", "outstanding_cents")
 
 
 def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
@@ -95,8 +95,7 @@ def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[st
 
 def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Journal entry volume and posted value per status in a window."""
-    start, end = window(since, until)
-    activity = query_dicts(
+    journal_activity_rows = query_dicts(
         conn,
         """
         SELECT e.status, COUNT(DISTINCT e.id) AS entries,
@@ -108,11 +107,11 @@ def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         WHERE e.entry_on BETWEEN ? AND ?
         GROUP BY e.status ORDER BY entries DESC, e.status
         """,
-        (start, end),
+        window(since, until),
     )
-    for bucket in activity:
+    for bucket in journal_activity_rows:
         bucket["balanced"] = int(bucket["debit_cents"]) == int(bucket["credit_cents"])
-    return activity
+    return journal_activity_rows
 
 
 def bank_reconciliation_health(conn: Conn) -> list[dict[str, Any]]:
@@ -142,8 +141,7 @@ def bank_reconciliation_health(conn: Conn) -> list[dict[str, Any]]:
 
 def account_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Posted journal debit and credit totals per account."""
-    start, end = window(since, until)
-    activity = query_dicts(
+    account_activity_rows = query_dicts(
         conn,
         """
         SELECT a.code, a.name, a.kind, COUNT(l.id) AS lines,
@@ -160,17 +158,16 @@ def account_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         GROUP BY a.code, a.name, a.kind
         ORDER BY debit_cents + credit_cents DESC, a.code
         """,
-        (start, end),
+        window(since, until),
     )
-    for account in activity:
+    for account in account_activity_rows:
         account["net_cents"] = int(account["debit_cents"]) - int(account["credit_cents"])
-    return activity
+    return account_activity_rows
 
 
 def payment_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Cash received and paid out per payment method."""
-    start, end = window(since, until)
-    mix = query_dicts(
+    payment_mix_rows = query_dicts(
         conn,
         """
         SELECT method, COUNT(*) AS payments,
@@ -182,11 +179,13 @@ def payment_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
         WHERE paid_on BETWEEN ? AND ?
         GROUP BY method ORDER BY received_cents + paid_cents DESC, method
         """,
-        (start, end),
+        window(since, until),
     )
-    for row in mix:
-        row["net_cents"] = int(row["received_cents"]) - int(row["paid_cents"])
-    return mix
+    for method_row in payment_mix_rows:
+        method_row["net_cents"] = int(method_row["received_cents"]) - int(
+            method_row["paid_cents"]
+        )
+    return payment_mix_rows
 
 
 def period_comparison(
@@ -197,7 +196,7 @@ def period_comparison(
     prior = window(prior_since, prior_until)
 
     def totals(span: tuple[str, str]) -> dict[str, int]:
-        rows = query_dicts(
+        period_rows = query_dicts(
             conn,
             """
             SELECT
@@ -213,7 +212,7 @@ def period_comparison(
             """,
             (*span, *span, *span),
         )
-        return {key: int(value) for key, value in rows[0].items()}
+        return {key: int(value) for key, value in period_rows[0].items()}
 
     now, before = totals(current), totals(prior)
     return {
