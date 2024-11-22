@@ -45,21 +45,15 @@ list_sections = _SECTIONS.lister("code")
 set_section_active = _SECTIONS.active
 
 
-def create_section(
-    conn: Conn, *, actor: str, venue_id: int, now: Stamp = None, **values: Any
-) -> SeatSection:
-    """Register a seating section inside one venue."""
-    section_values = clean_fields(values, _SECTION_SPECS, partial=False)
-    require_present(section_values, "seat_section", "code", "name")
-    get_venue(conn, venue_id)
-    section_row = {
-        **section_values,
-        "venue_id": venue_id,
-        "capacity": section_values.get("capacity") or 0,
-        "price_cents": section_values.get("price_cents") or 0,
-        "active": 1,
-    }
-    return _SECTIONS.create(conn, section_row, actor, now, unique_field="code")
+create_section = _SECTIONS.creator(
+    _SECTION_SPECS,
+    "code",
+    "name",
+    defaults={"capacity": 0, "price_cents": 0},
+    refs=(("venue_id", get_venue),),
+    required_refs=("venue_id",),
+    unique_field="code",
+)
 
 
 HOLD_STATUSES = ("held", "confirmed", "released", "expired")
