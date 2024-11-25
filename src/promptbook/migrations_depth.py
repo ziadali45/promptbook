@@ -184,3 +184,35 @@ MIGRATION_49: tuple[str, ...] = (
     )""",
     "CREATE INDEX board_action_idx ON board_actions (meeting_id, status, due_on)",
 )
+
+
+MIGRATION_50: tuple[str, ...] = (
+    """
+    CREATE TABLE privacy_requests (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        subject_name TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        owner TEXT NOT NULL DEFAULT '',
+        identity_verified INTEGER NOT NULL DEFAULT 0,
+        received_on TEXT NOT NULL, due_on TEXT,
+        completed_on TEXT,
+        outcome_reason TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE privacy_request_steps (
+        id INTEGER PRIMARY KEY,
+        request_id INTEGER NOT NULL
+            REFERENCES privacy_requests (id),
+        label TEXT NOT NULL,
+        owner TEXT NOT NULL DEFAULT '',
+        due_on TEXT, completed_on TEXT,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX privacy_step_idx ON privacy_request_steps (request_id, status, due_on)",
+)

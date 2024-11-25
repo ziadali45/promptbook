@@ -413,5 +413,14 @@ TABLES: dict[str, tuple[str, ...]] = {
     "board_actions": ("id", "meeting_id", "owner", "action",
                       "due_on", "completed_on", "status",
                       "notes", "created_at", "updated_at"),
+    "privacy_requests": ("id", "code", "subject_name", "kind",
+                         "owner", "identity_verified",
+                         "received_on", "due_on", "completed_on",
+                         "outcome_reason", "status", "notes",
+                         "created_at", "updated_at"),
+    "privacy_request_steps": ("id", "request_id", "label",
+                              "owner", "due_on", "completed_on",
+                              "status", "notes", "created_at",
+                              "updated_at"),
 }
 # fmt: on
