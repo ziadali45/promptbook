@@ -114,14 +114,10 @@ class Family(Generic[T]):
             if value is not None:
                 getter(conn, value)
             references[field] = value
-        parsed = {
-            field: (
-                parse_date(field, values.pop(field)).isoformat()
-                if values.get(field)
-                else None
-            )
-            for field in dates
-        }
+        parsed: dict[str, Any] = {}
+        for field in dates:
+            raw_day = values.pop(field, None)
+            parsed[field] = parse_date(field, raw_day).isoformat() if raw_day else None
         cleaned = clean_fields(values, specs, partial=False)
         require_present(cleaned, self.entity, *required)
         require_present(parsed, self.entity, *required_dates)
