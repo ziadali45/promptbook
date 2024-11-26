@@ -49,3 +49,33 @@ _REQUEST_SPECS: dict[str, FieldSpec] = {
     "outcome_reason": ("optional_text", 500),
     "notes": ("optional_text", 500),
 }
+get_request = _REQUESTS.get
+update_request = _REQUESTS.updater(_REQUEST_SPECS, unique_field="code")
+list_requests = _REQUESTS.lister(
+    "received_on",
+    {"status": REQUEST_STATUSES},
+    active=False,
+)
+
+
+log_request = _REQUESTS.creator(
+    _REQUEST_SPECS,
+    "code",
+    "subject_name",
+    "kind",
+    defaults={
+        "identity_verified": 0,
+        "completed_on": None,
+        "status": "received",
+    },
+    active=False,
+    dates=("received_on", "due_on"),
+    required_dates=("received_on",),
+    window=(
+        "received_on",
+        "due_on",
+        "privacy_due_before_received",
+        "a privacy request cannot be due before it is received",
+    ),
+    unique_field="code",
+)
