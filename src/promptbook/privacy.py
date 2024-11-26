@@ -9,8 +9,12 @@ refused while any step is still open or blocked.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_date
 from promptbook.validation import FieldSpec
 
 REQUEST_KINDS = ("access", "erasure", "rectification", "portability", "objection")
@@ -79,3 +83,44 @@ log_request = _REQUESTS.creator(
     ),
     unique_field="code",
 )
+
+
+def _request_guard(
+    conn: Conn,
+    request: PrivacyRequest,
+    target: str,
+    extra: dict[str, Any],
+) -> None:
+    if "identity_verified" in extra:
+        extra["identity_verified"] = int(bool(extra["identity_verified"]))
+    verified = extra.get("identity_verified", request.identity_verified)
+    if target in ("in_progress", "fulfilled") and not verified:
+        raise conflict("privacy_identity_unverified", "verify the subject identity first")
+    if target == "fulfilled":
+        completed_raw = extra.get("completed_on")
+        if not completed_raw:
+            raise conflict("privacy_completed_on_required", "completion date is required")
+        completed_day = parse_date("completed_on", completed_raw).isoformat()
+        if completed_day < request.received_on:
+            raise conflict("privacy_completed_before_received", "completion precedes receipt")
+        open_steps = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS unfinished FROM privacy_request_steps
+            WHERE request_id = ? AND status IN ('open', 'blocked')
+            """,
+            (request.id,),
+        )
+        if int(open_steps[0]["unfinished"]):
+            raise conflict("privacy_steps_open", "finish or drop every step first")
+        extra["completed_on"] = completed_day
+    if target == "refused":
+        reason = str(extra.get("outcome_reason") or request.outcome_reason).strip()
+        if not reason:
+            raise conflict("privacy_refusal_reason_required", "record the refusal reason")
+        extra["outcome_reason"] = reason
+    if target == "received" or (
+        target == "in_progress" and request.status == "fulfilled"
+    ):
+        extra["completed_on"] = None
+        extra["outcome_reason"] = ""
