@@ -15,6 +15,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 REQUEST_KINDS = ("access", "erasure", "rectification", "portability", "objection")
@@ -95,14 +96,14 @@ def _request_guard(
         extra["identity_verified"] = int(bool(extra["identity_verified"]))
     verified = extra.get("identity_verified", request.identity_verified)
     if target in ("in_progress", "fulfilled") and not verified:
-        raise conflict("privacy_identity_unverified", "verify the subject identity first")
+        raise conflict("privacy_identity_unverified", "verify identity first")
     if target == "fulfilled":
         completed_raw = extra.get("completed_on")
         if not completed_raw:
-            raise conflict("privacy_completed_on_required", "completion date is required")
+            raise conflict("privacy_completed_on_required", "date is required")
         completed_day = parse_date("completed_on", completed_raw).isoformat()
         if completed_day < request.received_on:
-            raise conflict("privacy_completed_before_received", "completion precedes receipt")
+            raise conflict("privacy_completed_before_received", "too early")
         open_steps = query_dicts(
             conn,
             """
@@ -117,10 +118,50 @@ def _request_guard(
     if target == "refused":
         reason = str(extra.get("outcome_reason") or request.outcome_reason).strip()
         if not reason:
-            raise conflict("privacy_refusal_reason_required", "record the refusal reason")
+            raise conflict("privacy_refusal_reason_required", "record a reason")
         extra["outcome_reason"] = reason
     if target == "received" or (
         target == "in_progress" and request.status == "fulfilled"
     ):
         extra["completed_on"] = None
         extra["outcome_reason"] = ""
+
+
+set_request_status = status_setter(
+    "privacy_requests",
+    "privacy_request",
+    get_request,
+    REQUEST_STATUSES,
+    REQUEST_TRANSITIONS,
+    guard=_request_guard,
+)
+
+STEP_STATUSES = ("open", "blocked", "done", "dropped")
+STEP_TRANSITIONS = {
+    "open": ("blocked", "done", "dropped"),
+    "blocked": ("open", "done", "dropped"),
+    "done": ("open",),
+    "dropped": ("open",),
+}
+
+
+@dataclass(frozen=True)
+class PrivacyRequestStep(TimestampedRecord):
+    request_id: int
+    label: str
+    owner: str
+    due_on: str | None
+    completed_on: str | None
+    status: str
+    notes: str
+
+
+_STEPS = Family("privacy_request_steps", PrivacyRequestStep, "privacy_request_step")
+_STEP_SPECS: dict[str, FieldSpec] = {
+    "label": ("text", 240),
+    "owner": ("optional_text", 160),
+    "notes": ("optional_text", 500),
+}
+get_step = _STEPS.get
+update_step = _STEPS.updater(_STEP_SPECS)
+list_steps = _STEPS.child_lister(get_request, "request_id", "due_on", STEP_STATUSES)
