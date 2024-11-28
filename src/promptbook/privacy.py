@@ -200,3 +200,32 @@ def add_step(
             "status": "open",
         }
         return _STEPS.create(conn, step_row, actor, now)
+
+
+def _step_guard(
+    conn: Conn,
+    step: PrivacyRequestStep,
+    target: str,
+    extra: dict[str, Any],
+) -> None:
+    if target == "done":
+        completed_raw = extra.get("completed_on")
+        if not completed_raw:
+            raise conflict("privacy_step_completed_on_required", "date is required")
+        step_completed = parse_date("completed_on", completed_raw).isoformat()
+        parent_request = get_request(conn, step.request_id)
+        if step_completed < parent_request.received_on:
+            raise conflict("privacy_step_completed_before_received", "too early")
+        extra["completed_on"] = step_completed
+    if target == "open":
+        extra["completed_on"] = None
+
+
+set_step_status = status_setter(
+    "privacy_request_steps",
+    "privacy_request_step",
+    get_step,
+    STEP_STATUSES,
+    STEP_TRANSITIONS,
+    guard=_step_guard,
+)
