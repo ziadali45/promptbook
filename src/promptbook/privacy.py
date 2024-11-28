@@ -13,10 +13,10 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 REQUEST_KINDS = ("access", "erasure", "rectification", "portability", "objection")
 REQUEST_STATUSES = ("received", "in_progress", "fulfilled", "refused", "withdrawn")
@@ -165,3 +165,38 @@ _STEP_SPECS: dict[str, FieldSpec] = {
 get_step = _STEPS.get
 update_step = _STEPS.updater(_STEP_SPECS)
 list_steps = _STEPS.child_lister(get_request, "request_id", "due_on", STEP_STATUSES)
+
+
+def add_step(
+    conn: Conn,
+    request_id: int,
+    *,
+    actor: str,
+    due_on: str | None = None,
+    now: Stamp = None,
+    **values: Any,
+) -> PrivacyRequestStep:
+    """Add a handling step inside the request window."""
+    step_values = clean_fields(values, _STEP_SPECS, partial=False)
+    require_present(step_values, "privacy_request_step", "label")
+    with mutation(conn, actor, now):
+        privacy_request = get_request(conn, request_id)
+        if privacy_request.status not in ("received", "in_progress"):
+            raise conflict("privacy_request_closed", "closed requests take no steps")
+        step_due = parse_date("due_on", due_on).isoformat() if due_on else None
+        if step_due is not None and step_due < privacy_request.received_on:
+            raise conflict("privacy_step_due_before_received", "step due too early")
+        if (
+            step_due is not None
+            and privacy_request.due_on is not None
+            and step_due > privacy_request.due_on
+        ):
+            raise conflict("privacy_step_due_after_request", "step due too late")
+        step_row = {
+            **step_values,
+            "request_id": request_id,
+            "due_on": step_due,
+            "completed_on": None,
+            "status": "open",
+        }
+        return _STEPS.create(conn, step_row, actor, now)
