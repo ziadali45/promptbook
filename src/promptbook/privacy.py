@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date
+from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -229,3 +229,42 @@ set_step_status = status_setter(
     STEP_TRANSITIONS,
     guard=_step_guard,
 )
+
+
+def overdue_requests(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Open privacy requests past their due date."""
+    privacy_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS request_id, code, subject_name, kind, owner,
+               received_on, due_on, status,
+               CAST(julianday(?) - julianday(due_on)
+                    AS INTEGER) AS days_overdue
+        FROM privacy_requests
+        WHERE status IN ('received', 'in_progress')
+          AND due_on IS NOT NULL AND due_on < ?
+        ORDER BY due_on, code
+        """,
+        (privacy_day, privacy_day),
+    )
+
+
+def request_workload(conn: Conn) -> list[dict[str, Any]]:
+    """Open and closed privacy requests per owner and kind."""
+    return query_dicts(
+        conn,
+        """
+        SELECT owner, kind, COUNT(*) AS requests,
+               SUM(CASE WHEN status IN ('received', 'in_progress')
+                        THEN 1 ELSE 0 END) AS open_requests,
+               SUM(CASE WHEN status = 'fulfilled'
+                        THEN 1 ELSE 0 END) AS fulfilled_requests,
+               SUM(CASE WHEN identity_verified = 0
+                         AND status IN ('received', 'in_progress')
+                        THEN 1 ELSE 0 END) AS unverified_open
+        FROM privacy_requests
+        GROUP BY owner, kind
+        ORDER BY open_requests DESC, owner, kind
+        """,
+    )
