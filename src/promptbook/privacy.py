@@ -268,3 +268,23 @@ def request_workload(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY open_requests DESC, owner, kind
         """,
     )
+
+
+def steps_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Open or blocked privacy steps due by a date."""
+    step_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS step_id, r.code AS request_code,
+               s.label, s.owner, s.due_on, s.status,
+               CAST(julianday(?) - julianday(s.due_on)
+                    AS INTEGER) AS days_overdue
+        FROM privacy_request_steps s
+        JOIN privacy_requests r ON r.id = s.request_id
+        WHERE s.status IN ('open', 'blocked')
+          AND s.due_on IS NOT NULL AND s.due_on <= ?
+        ORDER BY s.due_on, r.code, s.id
+        """,
+        (step_day, step_day),
+    )
