@@ -120,9 +120,7 @@ def _request_guard(
         if not reason:
             raise conflict("privacy_refusal_reason_required", "record a reason")
         extra["outcome_reason"] = reason
-    if target == "received" or (
-        target == "in_progress" and request.status == "fulfilled"
-    ):
+    if target == "received" or (target == "in_progress" and request.status == "fulfilled"):
         extra["completed_on"] = None
         extra["outcome_reason"] = ""
 
