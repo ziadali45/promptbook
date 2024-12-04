@@ -9,8 +9,11 @@ from promptbook.privacy import (
     PrivacyRequest,
     add_step,
     log_request,
+    overdue_requests,
+    request_workload,
     set_request_status,
     set_step_status,
+    steps_due,
 )
 
 
@@ -99,3 +102,35 @@ def test_steps_gate_fulfilment(db: sqlite3.Connection) -> None:
     assert fulfilled.completed_on == "2027-03-20"
     with raises_code("privacy_request_closed"):
         act(add_step, db, access_request.id, label="After closure")
+
+
+def test_privacy_reports_and_refusal_reason(db: sqlite3.Connection) -> None:
+    access_request = _request(db)
+    act(
+        add_step,
+        db,
+        access_request.id,
+        label="Search mailing list",
+        owner="Data Lead",
+        due_on="2027-03-15",
+    )
+    overdue = overdue_requests(db, as_of="2027-04-05")
+    assert overdue[0]["code"] == "PRIV-ACCESS-1"
+    assert overdue[0]["days_overdue"] == 5
+    workload = request_workload(db)
+    assert workload[0]["open_requests"] == 1
+    assert workload[0]["unverified_open"] == 1
+    due_steps = steps_due(db, as_of="2027-03-20")
+    assert due_steps[0]["request_code"] == "PRIV-ACCESS-1"
+    assert due_steps[0]["days_overdue"] == 5
+    with raises_code("privacy_refusal_reason_required"):
+        act(set_request_status, db, access_request.id, status="refused")
+    refused = act(
+        set_request_status,
+        db,
+        access_request.id,
+        status="refused",
+        outcome_reason="Identity could not be verified",
+    )
+    assert refused.outcome_reason == "Identity could not be verified"
+    assert overdue_requests(db, as_of="2027-04-05") == []
