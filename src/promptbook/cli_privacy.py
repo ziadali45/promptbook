@@ -34,4 +34,47 @@ REQUEST_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ("completed_on", "text", None),
         ("outcome_reason", "text", None),
     ),
+    extra=(
+        as_of_report_leaf(
+            "overdue",
+            "privacy requests past due",
+            privacy.overdue_requests,
+            ("request_id", "code", "subject_name", "kind", "due_on", "days_overdue"),
+        ),
+        plain_report_leaf(
+            "workload",
+            "privacy requests by owner and kind",
+            privacy.request_workload,
+            ("owner", "kind", "requests", "open_requests", "unverified_open"),
+        ),
+    ),
+)
+
+_STEP: tuple[ArgSpec, ...] = (
+    ("label", "text", None),
+    ("owner", "text", None),
+    NOTES,
+)
+
+STEP_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="privacy request step",
+    specs=_STEP,
+    creator=privacy.add_step,
+    lister=privacy.list_steps,
+    getter=privacy.get_step,
+    updater=privacy.update_step,
+    statuses=privacy.STEP_STATUSES,
+    setter=privacy.set_step_status,
+    list_fields=("id", "label", "owner", "due_on", "completed_on", "status"),
+    add_specs=(("due_on", "text", None),),
+    add_required=("label",),
+    status_specs=(("completed_on", "text", None),),
+    extra=(
+        as_of_report_leaf(
+            "due",
+            "privacy steps due by a date",
+            privacy.steps_due,
+            ("step_id", "request_code", "label", "owner", "due_on", "days_overdue"),
+        ),
+    ),
 )
