@@ -172,3 +172,52 @@ def test_privacy_cli_step_due(cli: CliRunner) -> None:
     due = cli.ok("privacy-request-steps", "due", "--as-of", "2027-03-20")
     assert due["items"][0]["request_code"] == "PRIV-CLI"
     assert due["items"][0]["days_overdue"] == 5
+
+
+def test_privacy_cli_fulfilment(cli: CliRunner) -> None:
+    privacy_request = _cli_request(cli)
+    request_id = str(privacy_request["id"])
+    step = cli.ok(
+        "privacy-request-steps",
+        "add",
+        "--id",
+        request_id,
+        "--label",
+        "Delete profile",
+        "--due-on",
+        "2027-03-15",
+    )
+    working = cli.ok(
+        "privacy-requests",
+        "status",
+        "--id",
+        request_id,
+        "--status",
+        "in_progress",
+        "--identity-verified",
+        "yes",
+    )
+    assert working["identity_verified"] == 1
+    cli.ok(
+        "privacy-request-steps",
+        "status",
+        "--id",
+        str(step["id"]),
+        "--status",
+        "done",
+        "--completed-on",
+        "2027-03-18",
+    )
+    fulfilled = cli.ok(
+        "privacy-requests",
+        "status",
+        "--id",
+        request_id,
+        "--status",
+        "fulfilled",
+        "--completed-on",
+        "2027-03-20",
+    )
+    assert fulfilled["status"] == "fulfilled"
+    workload = cli.ok("privacy-requests", "workload")
+    assert workload["items"][0]["open_requests"] == 0
