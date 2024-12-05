@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
-from conftest import act, raises_code
+from conftest import CliRunner, act, raises_code
 from promptbook.privacy import (
     PrivacyRequest,
     add_step,
@@ -134,3 +135,40 @@ def test_privacy_reports_and_refusal_reason(db: sqlite3.Connection) -> None:
     )
     assert refused.outcome_reason == "Identity could not be verified"
     assert overdue_requests(db, as_of="2027-04-05") == []
+
+
+def _cli_request(cli: CliRunner) -> dict[str, Any]:
+    return cli.ok(
+        "privacy-requests",
+        "add",
+        "--code",
+        "PRIV-CLI",
+        "--subject-name",
+        "Cli Subject",
+        "--kind",
+        "erasure",
+        "--owner",
+        "Data Lead",
+        "--received-on",
+        "2027-03-01",
+        "--due-on",
+        "2027-03-31",
+    )
+
+
+def test_privacy_cli_step_due(cli: CliRunner) -> None:
+    privacy_request = _cli_request(cli)
+    step = cli.ok(
+        "privacy-request-steps",
+        "add",
+        "--id",
+        str(privacy_request["id"]),
+        "--label",
+        "Delete profile",
+        "--due-on",
+        "2027-03-15",
+    )
+    assert step["status"] == "open"
+    due = cli.ok("privacy-request-steps", "due", "--as-of", "2027-03-20")
+    assert due["items"][0]["request_code"] == "PRIV-CLI"
+    assert due["items"][0]["days_overdue"] == 5
