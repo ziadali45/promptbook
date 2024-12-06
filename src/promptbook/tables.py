@@ -422,5 +422,13 @@ TABLES: dict[str, tuple[str, ...]] = {
                               "owner", "due_on", "completed_on",
                               "status", "notes", "created_at",
                               "updated_at"),
+    "gala_events": ("id", "code", "title", "venue_id",
+                    "production_id", "event_on", "target_cents",
+                    "raised_cents", "status", "notes",
+                    "created_at", "updated_at"),
+    "auction_lots": ("id", "event_id", "donor", "title",
+                     "reserve_cents", "winning_bid_cents",
+                     "winner", "status", "notes",
+                     "created_at", "updated_at"),
 }
 # fmt: on
