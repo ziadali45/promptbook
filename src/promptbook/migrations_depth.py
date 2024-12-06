@@ -216,3 +216,36 @@ MIGRATION_50: tuple[str, ...] = (
     )""",
     "CREATE INDEX privacy_step_idx ON privacy_request_steps (request_id, status, due_on)",
 )
+
+
+MIGRATION_51: tuple[str, ...] = (
+    """
+    CREATE TABLE gala_events (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        venue_id INTEGER REFERENCES venues (id),
+        production_id INTEGER REFERENCES productions (id),
+        event_on TEXT NOT NULL,
+        target_cents INTEGER NOT NULL DEFAULT 0,
+        raised_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE auction_lots (
+        id INTEGER PRIMARY KEY,
+        event_id INTEGER NOT NULL
+            REFERENCES gala_events (id),
+        donor TEXT NOT NULL,
+        title TEXT NOT NULL,
+        reserve_cents INTEGER NOT NULL DEFAULT 0,
+        winning_bid_cents INTEGER NOT NULL DEFAULT 0,
+        winner TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pledged',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX auction_lot_idx ON auction_lots (event_id, status)",
+)
