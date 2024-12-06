@@ -92,6 +92,9 @@ def _request_guard(
     target: str,
     extra: dict[str, Any],
 ) -> None:
+    for optional_field in ("identity_verified", "completed_on", "outcome_reason"):
+        if extra.get(optional_field) is None:
+            extra.pop(optional_field, None)
     if "identity_verified" in extra:
         extra["identity_verified"] = int(bool(extra["identity_verified"]))
     verified = extra.get("identity_verified", request.identity_verified)
