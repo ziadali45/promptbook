@@ -9,9 +9,13 @@ without a named winner, is refused.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 from promptbook.venues import get_venue
 
@@ -67,4 +71,35 @@ plan_event = _EVENTS.creator(
     required_dates=("event_on",),
     refs=(("venue_id", get_venue), ("production_id", get_production)),
     unique_field="code",
+)
+
+
+def _event_guard(
+    conn: Conn,
+    event: GalaEvent,
+    target: str,
+    extra: dict[str, Any],
+) -> None:
+    if target == "closed":
+        offered = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS offered_lots FROM auction_lots
+            WHERE event_id = ? AND status = 'offered'
+            """,
+            (event.id,),
+        )
+        if int(offered[0]["offered_lots"]):
+            raise conflict("gala_lots_offered", "settle offered lots before closing")
+    if target == "cancelled" and event.raised_cents:
+        raise conflict("gala_has_sales", "a gala with sales cannot be cancelled")
+
+
+set_event_status = status_setter(
+    "gala_events",
+    "gala_event",
+    get_event,
+    EVENT_STATUSES,
+    EVENT_TRANSITIONS,
+    guard=_event_guard,
 )
