@@ -243,3 +243,44 @@ set_lot_status = status_setter(
     LOT_TRANSITIONS,
     guard=_lot_guard,
 )
+
+
+def event_progress(conn: Conn) -> list[dict[str, Any]]:
+    """Gala target progress and lot outcomes per event."""
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS event_id, e.code, e.title, e.event_on,
+               e.target_cents, e.raised_cents,
+               MAX(e.target_cents - e.raised_cents, 0)
+                   AS remaining_cents,
+               COUNT(l.id) AS lots,
+               COALESCE(SUM(l.status = 'sold'), 0) AS sold_lots,
+               COALESCE(SUM(l.status = 'offered'), 0) AS offered_lots,
+               e.status
+        FROM gala_events e
+        LEFT JOIN auction_lots l ON l.event_id = e.id
+        GROUP BY e.id, e.code, e.title, e.event_on,
+                 e.target_cents, e.raised_cents, e.status
+        ORDER BY e.event_on, e.code
+        """,
+    )
+
+
+def lots_by_donor(conn: Conn) -> list[dict[str, Any]]:
+    """Pledged, sold, and reserve value per auction donor."""
+    return query_dicts(
+        conn,
+        """
+        SELECT donor, COUNT(*) AS lots,
+               SUM(status = 'sold') AS sold_lots,
+               SUM(reserve_cents) AS reserve_cents,
+               SUM(winning_bid_cents) AS winning_bid_cents,
+               SUM(winning_bid_cents - reserve_cents)
+                   AS over_reserve_cents
+        FROM auction_lots
+        WHERE status != 'withdrawn'
+        GROUP BY donor
+        ORDER BY winning_bid_cents DESC, donor
+        """,
+    )
