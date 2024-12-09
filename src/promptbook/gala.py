@@ -103,3 +103,40 @@ set_event_status = status_setter(
     EVENT_TRANSITIONS,
     guard=_event_guard,
 )
+
+LOT_STATUSES = ("pledged", "offered", "sold", "unsold", "withdrawn")
+LOT_TRANSITIONS = {
+    "pledged": ("offered", "withdrawn"),
+    "offered": ("sold", "unsold", "withdrawn"),
+    "sold": (),
+    "unsold": ("offered", "withdrawn"),
+    "withdrawn": ("pledged",),
+}
+
+
+@dataclass(frozen=True)
+class AuctionLot(TimestampedRecord):
+    event_id: int
+    donor: str
+    title: str
+    reserve_cents: int
+    winning_bid_cents: int
+    winner: str
+    status: str
+    notes: str
+
+    @property
+    def over_reserve_cents(self) -> int:
+        return self.winning_bid_cents - self.reserve_cents
+
+
+_LOTS = Family("auction_lots", AuctionLot, "auction_lot")
+_LOT_SPECS: dict[str, FieldSpec] = {
+    "donor": ("text", 160),
+    "title": ("text", 240),
+    "reserve_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_lot = _LOTS.get
+update_lot = _LOTS.updater(_LOT_SPECS)
+list_lots = _LOTS.child_lister(get_event, "event_id", "id", LOT_STATUSES)
