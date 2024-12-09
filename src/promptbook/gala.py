@@ -214,7 +214,32 @@ def sell_lot(
                 "updated_at": stamp,
             },
         )
-        audit_event(
-            conn, _actor, stamp, "auction_lot.sold", "auction_lot", lot_id, winning_name
-        )
+        audit_event(conn, _actor, stamp, "auction_lot.sold", "auction_lot", lot_id, winning_name)
     return get_lot(conn, lot_id)
+
+
+def _lot_guard(
+    conn: Conn,
+    lot: AuctionLot,
+    target: str,
+    extra: dict[str, Any],
+) -> None:
+    if target == "sold":
+        raise conflict("auction_sell_via_sell", "sell through sell so totals move")
+    if target == "offered":
+        gala_event = get_event(conn, lot.event_id)
+        if gala_event.status not in ("planned", "open"):
+            raise conflict("gala_not_open_for_lots", "lots need a planned or open gala")
+    if target in ("pledged", "unsold", "withdrawn"):
+        extra["winning_bid_cents"] = 0
+        extra["winner"] = ""
+
+
+set_lot_status = status_setter(
+    "auction_lots",
+    "auction_lot",
+    get_lot,
+    LOT_STATUSES,
+    LOT_TRANSITIONS,
+    guard=_lot_guard,
+)
