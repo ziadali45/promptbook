@@ -14,9 +14,9 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 from promptbook.venues import get_venue
 
 EVENT_STATUSES = ("planned", "open", "closed", "cancelled")
@@ -140,3 +140,29 @@ _LOT_SPECS: dict[str, FieldSpec] = {
 get_lot = _LOTS.get
 update_lot = _LOTS.updater(_LOT_SPECS)
 list_lots = _LOTS.child_lister(get_event, "event_id", "id", LOT_STATUSES)
+
+
+def pledge_lot(
+    conn: Conn,
+    event_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> AuctionLot:
+    """Pledge a donor lot to a planned or open gala."""
+    lot_values = clean_fields(values, _LOT_SPECS, partial=False)
+    require_present(lot_values, "auction_lot", "donor", "title")
+    with mutation(conn, actor, now):
+        gala_event = get_event(conn, event_id)
+        if gala_event.status not in ("planned", "open"):
+            raise conflict("gala_not_open_for_lots", "lots need a planned or open gala")
+        lot_row = {
+            **lot_values,
+            "event_id": event_id,
+            "reserve_cents": lot_values.get("reserve_cents") or 0,
+            "winning_bid_cents": 0,
+            "winner": "",
+            "status": "pledged",
+        }
+        return _LOTS.create(conn, lot_row, actor, now)
