@@ -11,7 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
 from promptbook.validation import FieldSpec
+from promptbook.venues import get_venue
 
 EVENT_STATUSES = ("planned", "open", "closed", "cancelled")
 EVENT_TRANSITIONS = {
@@ -46,3 +48,23 @@ _EVENT_SPECS: dict[str, FieldSpec] = {
     "target_cents": ("money_cents", (0, 10_000_000_000, False)),
     "notes": ("optional_text", 500),
 }
+get_event = _EVENTS.get
+update_event = _EVENTS.updater(_EVENT_SPECS, unique_field="code")
+list_events = _EVENTS.lister(
+    "event_on",
+    {"status": EVENT_STATUSES},
+    active=False,
+)
+
+
+plan_event = _EVENTS.creator(
+    _EVENT_SPECS,
+    "code",
+    "title",
+    defaults={"target_cents": 0, "raised_cents": 0, "status": "planned"},
+    active=False,
+    dates=("event_on",),
+    required_dates=("event_on",),
+    refs=(("venue_id", get_venue), ("production_id", get_production)),
+    unique_field="code",
+)
