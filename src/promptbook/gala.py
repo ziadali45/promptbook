@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 from promptbook.venues import get_venue
@@ -166,3 +166,55 @@ def pledge_lot(
             "status": "pledged",
         }
         return _LOTS.create(conn, lot_row, actor, now)
+
+
+def sell_lot(
+    conn: Conn,
+    lot_id: int,
+    *,
+    actor: str,
+    winner: str,
+    winning_bid_cents: int,
+    now: Stamp = None,
+) -> AuctionLot:
+    """Sell an offered lot, moving the event total with it."""
+    winning_name = winner.strip() if isinstance(winner, str) else ""
+    if not winning_name:
+        raise conflict("auction_winner_required", "a sale needs a named winner")
+    if isinstance(winning_bid_cents, bool) or not isinstance(winning_bid_cents, int):
+        raise conflict("auction_bid_invalid", "bid must be integer cents")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        auction_lot = get_lot(conn, lot_id)
+        gala_event = get_event(conn, auction_lot.event_id)
+        if gala_event.status != "open":
+            raise conflict("gala_not_open", "lots sell only while the gala is open")
+        if auction_lot.status != "offered":
+            raise conflict("auction_lot_not_offered", "only an offered lot can sell")
+        if winning_bid_cents < auction_lot.reserve_cents:
+            raise conflict("auction_bid_below_reserve", "bid is below the reserve")
+        if winning_bid_cents <= 0:
+            raise conflict("auction_bid_required", "a sale needs a winning bid")
+        update_row(
+            conn,
+            "auction_lots",
+            lot_id,
+            {
+                "winning_bid_cents": winning_bid_cents,
+                "winner": winning_name,
+                "status": "sold",
+                "updated_at": stamp,
+            },
+        )
+        update_row(
+            conn,
+            "gala_events",
+            gala_event.id,
+            {
+                "raised_cents": gala_event.raised_cents + winning_bid_cents,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn, _actor, stamp, "auction_lot.sold", "auction_lot", lot_id, winning_name
+        )
+    return get_lot(conn, lot_id)
