@@ -39,3 +39,37 @@ EVENT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_LOT: tuple[ArgSpec, ...] = (
+    ("donor", "text", None),
+    ("title", "text", None),
+    ("reserve_cents", "text", None),
+    NOTES,
+)
+
+LOT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="auction lot",
+    specs=_LOT,
+    creator=gala.pledge_lot,
+    lister=gala.list_lots,
+    getter=gala.get_lot,
+    updater=gala.update_lot,
+    statuses=gala.LOT_STATUSES,
+    setter=gala.set_lot_status,
+    list_fields=("id", "donor", "title", "reserve_cents", "winning_bid_cents", "status"),
+    add_required=("donor", "title"),
+    extra=(
+        action_leaf(
+            "sell",
+            "sell an offered auction lot",
+            gala.sell_lot,
+            (("winner", "text", None), ("winning_bid_cents", "int", None)),
+        ),
+        plain_report_leaf(
+            "donors",
+            "auction lots by donor",
+            gala.lots_by_donor,
+            ("donor", "lots", "sold_lots", "reserve_cents", "winning_bid_cents"),
+        ),
+    ),
+)
