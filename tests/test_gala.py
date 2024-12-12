@@ -7,7 +7,9 @@ import sqlite3
 from conftest import act, raises_code
 from promptbook.gala import (
     GalaEvent,
+    event_progress,
     get_event,
+    lots_by_donor,
     plan_event,
     pledge_lot,
     sell_lot,
@@ -84,3 +86,40 @@ def test_sale_moves_event_total(db: sqlite3.Connection) -> None:
     assert updated_gala.remaining_cents == 25000
     with raises_code("gala_has_sales"):
         act(set_event_status, db, spring_gala.id, status="cancelled")
+
+
+def test_gala_reports_and_closing(db: sqlite3.Connection) -> None:
+    spring_gala = _gala(db)
+    act(set_event_status, db, spring_gala.id, status="open")
+    signed_poster = act(
+        pledge_lot,
+        db,
+        spring_gala.id,
+        donor="Poster Donor",
+        title="Signed poster",
+        reserve_cents=50000,
+    )
+    act(set_lot_status, db, signed_poster.id, status="offered")
+    act(sell_lot, db, signed_poster.id, winner="Bidder One", winning_bid_cents=75000)
+    dinner_lot = act(
+        pledge_lot,
+        db,
+        spring_gala.id,
+        donor="Dinner Donor",
+        title="Dinner for two",
+        reserve_cents=20000,
+    )
+    act(set_lot_status, db, dinner_lot.id, status="offered")
+    with raises_code("gala_lots_offered"):
+        act(set_event_status, db, spring_gala.id, status="closed")
+    progress = event_progress(db)
+    assert progress[0]["raised_cents"] == 75000
+    assert progress[0]["remaining_cents"] == 25000
+    assert progress[0]["sold_lots"] == 1
+    assert progress[0]["offered_lots"] == 1
+    donors = lots_by_donor(db)
+    assert donors[0]["donor"] == "Poster Donor"
+    assert donors[0]["over_reserve_cents"] == 25000
+    act(set_lot_status, db, dinner_lot.id, status="unsold")
+    closed = act(set_event_status, db, spring_gala.id, status="closed")
+    assert closed.status == "closed"
