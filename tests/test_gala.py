@@ -166,3 +166,39 @@ def test_gala_cli_lot_offer(cli: CliRunner) -> None:
         "offered",
     )
     assert offered["status"] == "offered"
+
+
+def test_gala_cli_sale_and_reports(cli: CliRunner) -> None:
+    cli_gala = _cli_gala(cli)
+    gala_id = str(cli_gala["id"])
+    lot = cli.ok(
+        "auction-lots",
+        "add",
+        "--id",
+        gala_id,
+        "--donor",
+        "Cli Donor",
+        "--title",
+        "Signed poster",
+        "--reserve-cents",
+        "500.00",
+    )
+    cli.ok("gala-events", "status", "--id", gala_id, "--status", "open")
+    cli.ok("auction-lots", "status", "--id", str(lot["id"]), "--status", "offered")
+    sold = cli.ok(
+        "auction-lots",
+        "sell",
+        "--id",
+        str(lot["id"]),
+        "--winner",
+        "Bidder One",
+        "--winning-bid-cents",
+        "75000",
+    )
+    assert sold["status"] == "sold"
+    progress = cli.ok("gala-events", "progress")
+    assert progress["items"][0]["raised_cents"] == 75000
+    assert progress["items"][0]["sold_lots"] == 1
+    donors = cli.ok("auction-lots", "donors")
+    assert donors["items"][0]["donor"] == "Cli Donor"
+    assert donors["items"][0]["winning_bid_cents"] == 75000
