@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
-from conftest import act, raises_code
+from conftest import CliRunner, act, raises_code
 from promptbook.gala import (
     GalaEvent,
     event_progress,
@@ -123,3 +124,45 @@ def test_gala_reports_and_closing(db: sqlite3.Connection) -> None:
     act(set_lot_status, db, dinner_lot.id, status="unsold")
     closed = act(set_event_status, db, spring_gala.id, status="closed")
     assert closed.status == "closed"
+
+
+def _cli_gala(cli: CliRunner) -> dict[str, Any]:
+    return cli.ok(
+        "gala-events",
+        "add",
+        "--code",
+        "GALA-CLI",
+        "--title",
+        "Cli Gala",
+        "--event-on",
+        "2027-04-15",
+        "--target-cents",
+        "1000.00",
+    )
+
+
+def test_gala_cli_lot_offer(cli: CliRunner) -> None:
+    cli_gala = _cli_gala(cli)
+    lot = cli.ok(
+        "auction-lots",
+        "add",
+        "--id",
+        str(cli_gala["id"]),
+        "--donor",
+        "Cli Donor",
+        "--title",
+        "Signed poster",
+        "--reserve-cents",
+        "500.00",
+    )
+    assert lot["reserve_cents"] == 50000
+    cli.ok("gala-events", "status", "--id", str(cli_gala["id"]), "--status", "open")
+    offered = cli.ok(
+        "auction-lots",
+        "status",
+        "--id",
+        str(lot["id"]),
+        "--status",
+        "offered",
+    )
+    assert offered["status"] == "offered"
