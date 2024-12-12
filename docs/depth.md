@@ -96,3 +96,42 @@ promptbook board-actions add --id 1 --owner "Finance Lead" --action "Circulate b
 promptbook board-actions overdue --as-of 2027-03-25
 promptbook board-actions owners
 ```
+
+## Privacy subject requests
+
+A subject request carries its received and due dates, an
+owner, and an identity-verification gate: work cannot start
+or finish until identity is verified. Handling steps are
+owned pieces inside the request window, and fulfilment is
+refused while any step is open or blocked. Refusal needs a
+recorded reason.
+
+```text
+promptbook privacy-requests add --code PRIV-1 --subject-name "Pat Patron" --kind access --received-on 2027-03-01 --due-on 2027-03-31
+promptbook privacy-request-steps add --id 1 --label "Export patron record" --due-on 2027-03-15
+promptbook privacy-requests status --id 1 --status in_progress --identity-verified yes
+promptbook privacy-request-steps status --id 1 --status done --completed-on 2027-03-18
+promptbook privacy-requests status --id 1 --status fulfilled --completed-on 2027-03-20
+promptbook privacy-requests overdue --as-of 2027-04-05
+promptbook privacy-requests workload
+promptbook privacy-request-steps due --as-of 2027-03-20
+```
+
+## Gala auctions
+
+A gala event carries a fundraising target; donor lots are
+pledged, offered, and sold only while the gala is open. A
+sale needs a named winner and a bid at or above reserve,
+and the winning bid moves the event total in the same
+transaction. Closing is refused while lots are still
+offered, and a gala with sales cannot be cancelled.
+
+```text
+promptbook gala-events add --code GALA-1 --title "Spring Gala" --event-on 2027-04-15 --target-cents 1000.00
+promptbook auction-lots add --id 1 --donor "Poster Donor" --title "Signed poster" --reserve-cents 500.00
+promptbook gala-events status --id 1 --status open
+promptbook auction-lots status --id 1 --status offered
+promptbook auction-lots sell --id 1 --winner "Bidder One" --winning-bid-cents 75000
+promptbook gala-events progress
+promptbook auction-lots donors
+```
