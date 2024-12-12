@@ -7,6 +7,7 @@ import sqlite3
 from conftest import act, raises_code
 from promptbook.gala import (
     GalaEvent,
+    get_event,
     plan_event,
     pledge_lot,
     sell_lot,
@@ -50,3 +51,36 @@ def test_lots_pledge_and_offer(db: sqlite3.Connection) -> None:
         )
     offered = act(set_lot_status, db, signed_poster.id, status="offered")
     assert offered.status == "offered"
+
+
+def test_sale_moves_event_total(db: sqlite3.Connection) -> None:
+    spring_gala = _gala(db)
+    act(set_event_status, db, spring_gala.id, status="open")
+    signed_poster = act(
+        pledge_lot,
+        db,
+        spring_gala.id,
+        donor="Poster Donor",
+        title="Signed poster",
+        reserve_cents=50000,
+    )
+    act(set_lot_status, db, signed_poster.id, status="offered")
+    with raises_code("auction_bid_below_reserve"):
+        act(sell_lot, db, signed_poster.id, winner="Bidder One", winning_bid_cents=40000)
+    with raises_code("auction_winner_required"):
+        act(sell_lot, db, signed_poster.id, winner="  ", winning_bid_cents=75000)
+    with raises_code("auction_sell_via_sell"):
+        act(set_lot_status, db, signed_poster.id, status="sold")
+    sold_poster = act(
+        sell_lot,
+        db,
+        signed_poster.id,
+        winner="Bidder One",
+        winning_bid_cents=75000,
+    )
+    assert sold_poster.over_reserve_cents == 25000
+    updated_gala = get_event(db, spring_gala.id)
+    assert updated_gala.raised_cents == 75000
+    assert updated_gala.remaining_cents == 25000
+    with raises_code("gala_has_sales"):
+        act(set_event_status, db, spring_gala.id, status="cancelled")
