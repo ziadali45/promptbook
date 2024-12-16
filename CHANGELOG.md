@@ -6,6 +6,26 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-28
+
+### Added
+
+- Privacy subject requests and handling steps: identity
+  verification gates work and fulfilment, steps stay inside
+  the request window, refusal needs a reason, with overdue,
+  workload, and steps-due reports.
+- Gala events and auction lots: lots sell only while the
+  gala is open, at or above reserve to a named winner, and
+  the winning bid moves the event total atomically, with
+  progress and donor reports.
+
+### Changed
+
+- Creator seam now carries dates, references, defaults, and
+  date windows; commission, licence, seat-section, purchase
+  order, and board-meeting creators share it, and analytics
+  reports name their windows per report.
+
 ## [0.13.0] - 2026-12-28
 
 ### Added
