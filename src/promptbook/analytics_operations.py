@@ -11,8 +11,8 @@ from promptbook.validation import require_stale_days
 
 def audit_by_actor(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Mutation volume per actor and entity family in a window."""
-    start, end = window(since, until)
-    activity = query_dicts(
+    audit_start, audit_end = window(since, until)
+    actor_activity = query_dicts(
         conn,
         """
         SELECT actor, entity, COUNT(*) AS events,
@@ -22,12 +22,12 @@ def audit_by_actor(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
         WHERE substr(created_at, 1, 10) BETWEEN ? AND ?
         GROUP BY actor, entity ORDER BY events DESC, actor, entity
         """,
-        (start, end),
+        (audit_start, audit_end),
     )
-    total = sum(int(row["events"]) for row in activity)
-    for row in activity:
-        row["event_share_bp"] = share_bp(int(row["events"]), total)
-    return activity
+    actor_total = sum(int(actor_row["events"]) for actor_row in actor_activity)
+    for actor_row in actor_activity:
+        actor_row["event_share_bp"] = share_bp(int(actor_row["events"]), actor_total)
+    return actor_activity
 
 
 def actor_role_coverage(conn: Conn) -> list[dict[str, Any]]:
@@ -42,15 +42,15 @@ def actor_role_coverage(conn: Conn) -> list[dict[str, Any]]:
         FROM actor_roles GROUP BY role ORDER BY holders DESC, role
         """,
     )
-    total = sum(int(row["holders"]) for row in coverage)
-    for row in coverage:
-        row["holder_share_bp"] = share_bp(int(row["holders"]), total)
+    holder_total = sum(int(role_row["holders"]) for role_row in coverage)
+    for role_row in coverage:
+        role_row["holder_share_bp"] = share_bp(int(role_row["holders"]), holder_total)
     return coverage
 
 
 def stale_draft_counts(conn: Conn, *, as_of: str, stale_days: int = 30) -> list[dict[str, Any]]:
     """Draft records untouched for at least stale_days, per family."""
-    day = as_of_date(as_of)
+    stale_day = as_of_date(as_of)
     stale_days = require_stale_days(stale_days, 1, 3650)
     families = (
         ("invoices", "status = 'draft'"),
@@ -59,26 +59,26 @@ def stale_draft_counts(conn: Conn, *, as_of: str, stale_days: int = 30) -> list[
         ("campaigns", "status = 'planned'"),
         ("assets", "status = 'draft'"),
     )
-    report: list[dict[str, Any]] = []
-    for table, condition in families:
-        rows = query_dicts(
+    stale_report: list[dict[str, Any]] = []
+    for stale_table, stale_condition in families:
+        stale_rows = query_dicts(
             conn,
             f"""
             SELECT COUNT(*) AS stale, MIN(updated_at) AS oldest
-            FROM {table}
-            WHERE {condition}
+            FROM {stale_table}
+            WHERE {stale_condition}
               AND substr(updated_at, 1, 10) <= date(?, '-' || ? || ' days')
             """,
-            (day, stale_days),
+            (stale_day, stale_days),
         )
-        report.append({"family": table, **rows[0]})
-    return report
+        stale_report.append({"family": stale_table, **stale_rows[0]})
+    return stale_report
 
 
 def company_dashboard(conn: Conn, *, as_of: str) -> dict[str, Any]:
     """One-screen company snapshot: shows, sales, cash, and risks."""
-    day = as_of_date(as_of)
-    rows = query_dicts(
+    dashboard_day = as_of_date(as_of)
+    dashboard_rows = query_dicts(
         conn,
         """
         SELECT
@@ -98,10 +98,10 @@ def company_dashboard(conn: Conn, *, as_of: str) -> dict[str, Any]:
            WHERE status IN ('open', 'in_progress', 'blocked')
              AND due_on IS NOT NULL AND due_on < ?) AS overdue_actions
         """,
-        (day, day),
+        (dashboard_day, dashboard_day),
     )
-    dashboard = dict(rows[0])
-    dashboard["as_of"] = day
+    dashboard = dict(dashboard_rows[0])
+    dashboard["as_of"] = dashboard_day
     dashboard["net_receivables_cents"] = int(dashboard["receivables_cents"]) - int(
         dashboard["payables_cents"]
     )
