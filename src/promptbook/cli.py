@@ -68,6 +68,7 @@ from promptbook.cli_funding import (
     GRANT_LEAVES,
     GRANT_REPORT_LEAVES,
 )
+from promptbook.cli_gala import EVENT_LEAVES, LOT_LEAVES
 from promptbook.cli_governance import BOARD_ACTION_LEAVES, MEETING_LEAVES
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
@@ -108,6 +109,7 @@ from promptbook.cli_planning import (
     RIGHTS_LEAVES,
     RISK_LEAVES,
 )
+from promptbook.cli_privacy import REQUEST_LEAVES, STEP_LEAVES
 from promptbook.cli_procurement import ORDER_LEAVES, ORDER_LINE_LEAVES
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
@@ -255,6 +257,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("purchase-order-lines", "purchase order lines", ORDER_LINE_LEAVES),
     ("board-meetings", "board meetings", MEETING_LEAVES),
     ("board-actions", "board actions", BOARD_ACTION_LEAVES),
+    ("privacy-requests", "privacy subject requests", REQUEST_LEAVES),
+    ("privacy-request-steps", "privacy request steps", STEP_LEAVES),
+    ("gala-events", "gala fundraising events", EVENT_LEAVES),
+    ("auction-lots", "gala auction lots", LOT_LEAVES),
 )
 
 

@@ -184,3 +184,68 @@ MIGRATION_49: tuple[str, ...] = (
     )""",
     "CREATE INDEX board_action_idx ON board_actions (meeting_id, status, due_on)",
 )
+
+
+MIGRATION_50: tuple[str, ...] = (
+    """
+    CREATE TABLE privacy_requests (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        subject_name TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        owner TEXT NOT NULL DEFAULT '',
+        identity_verified INTEGER NOT NULL DEFAULT 0,
+        received_on TEXT NOT NULL, due_on TEXT,
+        completed_on TEXT,
+        outcome_reason TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE privacy_request_steps (
+        id INTEGER PRIMARY KEY,
+        request_id INTEGER NOT NULL
+            REFERENCES privacy_requests (id),
+        label TEXT NOT NULL,
+        owner TEXT NOT NULL DEFAULT '',
+        due_on TEXT, completed_on TEXT,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX privacy_step_idx ON privacy_request_steps (request_id, status, due_on)",
+)
+
+
+MIGRATION_51: tuple[str, ...] = (
+    """
+    CREATE TABLE gala_events (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        venue_id INTEGER REFERENCES venues (id),
+        production_id INTEGER REFERENCES productions (id),
+        event_on TEXT NOT NULL,
+        target_cents INTEGER NOT NULL DEFAULT 0,
+        raised_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE auction_lots (
+        id INTEGER PRIMARY KEY,
+        event_id INTEGER NOT NULL
+            REFERENCES gala_events (id),
+        donor TEXT NOT NULL,
+        title TEXT NOT NULL,
+        reserve_cents INTEGER NOT NULL DEFAULT 0,
+        winning_bid_cents INTEGER NOT NULL DEFAULT 0,
+        winner TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pledged',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX auction_lot_idx ON auction_lots (event_id, status)",
+)
