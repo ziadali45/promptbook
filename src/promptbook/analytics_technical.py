@@ -16,7 +16,7 @@ from promptbook.store import Conn, query_dicts
 
 def cue_readiness(conn: Conn) -> list[dict[str, Any]]:
     """Cue completion share per production and cue kind."""
-    rows = query_dicts(
+    cue_rows = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title, c.kind,
@@ -29,12 +29,12 @@ def cue_readiness(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY p.title, c.kind
         """,
     )
-    return with_share(rows, "ready_bp", "ready_cues", "cues")
+    return with_share(cue_rows, "ready_bp", "ready_cues", "cues")
 
 
 def equipment_by_condition(conn: Conn) -> list[dict[str, Any]]:
     """Active equipment counts and share per condition and category."""
-    rows = query_dicts(
+    condition_rows = query_dicts(
         conn,
         """
         SELECT category, condition, COUNT(*) AS items,
@@ -43,13 +43,13 @@ def equipment_by_condition(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY category, condition ORDER BY category, condition
         """,
     )
-    return with_total_share(rows, "item_share_bp", "items")
+    return with_total_share(condition_rows, "item_share_bp", "items")
 
 
 def safety_due_by_category(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Latest safety check per item, overdue share per category."""
-    day = as_of_date(as_of)
-    rows = query_dicts(
+    safety_day = as_of_date(as_of)
+    safety_rows = query_dicts(
         conn,
         """
         SELECT e.category, COUNT(*) AS items,
@@ -66,15 +66,15 @@ def safety_due_by_category(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE e.active = 1
         GROUP BY e.category ORDER BY overdue DESC, e.category
         """,
-        (day,),
+        (safety_day,),
     )
-    return with_share(rows, "overdue_bp", "overdue", "items")
+    return with_share(safety_rows, "overdue_bp", "overdue", "items")
 
 
 def house_counts_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Filed show-report house counts against capacity per production."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    house_start, house_end = window(since, until)
+    house_rows = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title, COUNT(r.id) AS reports,
@@ -88,9 +88,9 @@ def house_counts_by_production(conn: Conn, *, since: str, until: str) -> list[di
           AND perf.performance_on BETWEEN ? AND ?
         GROUP BY p.id, p.title ORDER BY house_total DESC, p.title
         """,
-        (start, end),
+        (house_start, house_end),
     )
-    return with_share(rows, "house_bp", "house_total", "capacity_total")
+    return with_share(house_rows, "house_bp", "house_total", "capacity_total")
 
 
 def set_piece_progress(conn: Conn) -> list[dict[str, Any]]:
@@ -134,8 +134,8 @@ def consumable_stock_health(conn: Conn) -> list[dict[str, Any]]:
 
 def incident_rate(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """House incident counts and open share per kind in a window."""
-    start, end = window(since, until)
-    incidents = query_dicts(
+    incident_start, incident_end = window(since, until)
+    incident_rows = query_dicts(
         conn,
         """
         SELECT kind, severity, COUNT(*) AS incidents,
@@ -145,12 +145,15 @@ def incident_rate(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]
         WHERE reported_on BETWEEN ? AND ?
         GROUP BY kind, severity ORDER BY incidents DESC, kind, severity
         """,
-        (start, end),
+        (incident_start, incident_end),
     )
-    total = sum(int(row["incidents"]) for row in incidents)
-    for row in incidents:
-        row["incident_share_bp"] = share_bp(int(row["incidents"]), total)
-    return incidents
+    incident_total = sum(int(incident_row["incidents"]) for incident_row in incident_rows)
+    for incident_row in incident_rows:
+        incident_row["incident_share_bp"] = share_bp(
+            int(incident_row["incidents"]),
+            incident_total,
+        )
+    return incident_rows
 
 
 def risk_assessment_exposure(conn: Conn) -> list[dict[str, Any]]:
@@ -169,9 +172,15 @@ def risk_assessment_exposure(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY scope ORDER BY exposure DESC, scope
         """,
     )
-    widest = max((int(row["exposure"]) for row in exposure), default=0)
-    for row in exposure:
-        row["exposure_bp"] = share_bp(int(row["exposure"]), widest)
+    widest_exposure = max(
+        (int(exposure_row["exposure"]) for exposure_row in exposure),
+        default=0,
+    )
+    for exposure_row in exposure:
+        exposure_row["exposure_bp"] = share_bp(
+            int(exposure_row["exposure"]),
+            widest_exposure,
+        )
     return exposure
 
 
