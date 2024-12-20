@@ -57,23 +57,17 @@ list_submissions = _SUBMISSIONS.lister(
 )
 
 
-def log_submission(
-    conn: Conn,
-    *,
-    actor: str,
-    submitted_on: str,
-    now: Stamp = None,
-    **values: Any,
-) -> ScriptSubmission:
-    """Log an arriving script as received."""
-    cleaned = clean_fields(values, _SUBMISSION_SPECS, partial=False)
-    require_present(cleaned, "script_submission", "code", "title", "writer")
-    row = {
-        **cleaned,
-        "submitted_on": parse_date("submitted_on", submitted_on).isoformat(),
-        "status": "received",
-    }
-    return _SUBMISSIONS.create(conn, row, actor, now, unique_field="code")
+log_submission = _SUBMISSIONS.creator(
+    _SUBMISSION_SPECS,
+    "code",
+    "title",
+    "writer",
+    defaults={"status": "received"},
+    active=False,
+    dates=("submitted_on",),
+    required_dates=("submitted_on",),
+    unique_field="code",
+)
 
 
 def _submission_guard(
