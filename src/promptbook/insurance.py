@@ -57,31 +57,23 @@ update_policy = _POLICIES.updater(_POLICY_SPECS, unique_field="code")
 list_policies = _POLICIES.lister("ends_on", {"status": POLICY_STATUSES}, active=False)
 
 
-def create_policy(
-    conn: Conn,
-    *,
-    actor: str,
-    starts_on: str,
-    ends_on: str,
-    now: Stamp = None,
-    **values: Any,
-) -> InsurancePolicy:
-    """Record a policy; cover must run forwards."""
-    cleaned = clean_fields(values, _POLICY_SPECS, partial=False)
-    require_present(cleaned, "insurance_policy", "code", "insurer", "kind")
-    start = parse_date("starts_on", starts_on)
-    finish = parse_date("ends_on", ends_on)
-    if finish < start:
-        raise conflict("policy_window_invalid", "policy must end on or after it starts")
-    row = {
-        **cleaned,
-        "cover_cents": cleaned.get("cover_cents") or 0,
-        "premium_cents": cleaned.get("premium_cents") or 0,
-        "starts_on": start.isoformat(),
-        "ends_on": finish.isoformat(),
-        "status": "active",
-    }
-    return _POLICIES.create(conn, row, actor, now, unique_field="code")
+create_policy = _POLICIES.creator(
+    _POLICY_SPECS,
+    "code",
+    "insurer",
+    "kind",
+    defaults={"cover_cents": 0, "premium_cents": 0, "status": "active"},
+    active=False,
+    dates=("starts_on", "ends_on"),
+    required_dates=("starts_on", "ends_on"),
+    window=(
+        "starts_on",
+        "ends_on",
+        "policy_window_invalid",
+        "policy must end on or after it starts",
+    ),
+    unique_field="code",
+)
 
 
 set_policy_status = status_setter(
