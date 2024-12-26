@@ -8,9 +8,9 @@ from typing import Any
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec
 
 STATUSES = ("open", "mitigating", "closed", "realised")
 TRANSITIONS = {
@@ -52,29 +52,14 @@ update_risk = _RISKS.updater(_SPECS)
 set_risk_status = status_setter("risks", "risk", get_risk, STATUSES, TRANSITIONS)
 
 
-def create_risk(
-    conn: Conn,
-    production_id: int,
-    *,
-    actor: str,
-    owner_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Risk:
-    get_production(conn, production_id)
-    if owner_id is not None:
-        get_person(conn, owner_id)
-    cleaned = clean_fields(values, _SPECS, partial=False)
-    require_present(cleaned, "risk", "title")
-    cleaned["likelihood"] = cleaned.get("likelihood") or 3
-    cleaned["impact"] = cleaned.get("impact") or 3
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "status": "open",
-        "owner_id": owner_id,
-    }
-    return _RISKS.create(conn, row, actor, now)
+create_risk = _RISKS.child_creator(
+    get_production,
+    "production_id",
+    _SPECS,
+    "title",
+    defaults={"likelihood": 3, "impact": 3, "status": "open"},
+    refs=(("owner_id", get_person),),
+)
 
 
 def top_risks(conn: Conn, production_id: int) -> list[dict[str, Any]]:
