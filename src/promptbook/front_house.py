@@ -131,27 +131,16 @@ set_incident_status = status_setter(
 )
 
 
-def create_incident(
-    conn: Conn,
-    *,
-    actor: str,
-    reported_on: str,
-    performance_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> HouseIncident:
-    if performance_id is not None:
-        get_performance(conn, performance_id)
-    cleaned = clean_fields(values, _INCIDENT_SPECS, partial=False)
-    require_present(cleaned, "house_incident", "kind", "description")
-    row = {
-        **cleaned,
-        "performance_id": performance_id,
-        "reported_on": parse_date("reported_on", reported_on).isoformat(),
-        "severity": cleaned.get("severity") or "minor",
-        "status": "open",
-    }
-    return _INCIDENTS.create(conn, row, actor, now)
+create_incident = _INCIDENTS.creator(
+    _INCIDENT_SPECS,
+    "kind",
+    "description",
+    defaults={"severity": "minor", "status": "open"},
+    active=False,
+    dates=("reported_on",),
+    required_dates=("reported_on",),
+    refs=(("performance_id", get_performance),),
+)
 
 
 def open_incidents(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
