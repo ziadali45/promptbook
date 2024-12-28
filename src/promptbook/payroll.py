@@ -16,9 +16,8 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 RUN_STATUSES = ("draft", "calculated", "approved", "paid", "cancelled")
 RUN_TRANSITIONS = {
