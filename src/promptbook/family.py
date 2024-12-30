@@ -178,6 +178,9 @@ class Family(Generic[T]):
         required_dates: tuple[str, ...] = (),
         refs: tuple[tuple[str, Any], ...] = (),
         required_refs: tuple[str, ...] = (),
+        window: tuple[str, str, str, str] | None = None,
+        parent_guard: Any = None,
+        unique_scope_fields: tuple[str, ...] = (),
         **options: Any,
     ) -> Any:
         """The create-child-of-a-parent function families repeat.
@@ -190,7 +193,9 @@ class Family(Generic[T]):
         def create(
             conn: Conn, parent_id: int, *, actor: str, now: Stamp = None, **values: Any
         ) -> T:
-            parent_get(conn, parent_id)
+            parent = parent_get(conn, parent_id)
+            if parent_guard is not None:
+                parent_guard(parent)
             prepared = self._prepare_row(
                 conn,
                 specs,
@@ -201,9 +206,15 @@ class Family(Generic[T]):
                 required_dates=required_dates,
                 refs=refs,
                 required_refs=required_refs,
+                window=window,
             )
             row = {**prepared, foreign_key: parent_id, **(extra or {})}
-            return self.create(conn, row, actor, now, **options)
+            create_options = dict(options)
+            if unique_scope_fields:
+                create_options["unique_scope"] = {
+                    field: row[field] for field in unique_scope_fields
+                }
+            return self.create(conn, row, actor, now, **create_options)
 
         return create
 
