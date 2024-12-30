@@ -54,30 +54,14 @@ _VEHICLE_SPECS: dict[str, FieldSpec] = {
 get_vehicle = _VEHICLES.get
 
 
-def create_vehicle(
-    conn: Conn,
-    *,
-    actor: str,
-    insured_until: str | None = None,
-    inspected_until: str | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Vehicle:
-    """Register a vehicle with its cover expiry dates."""
-    cleaned = clean_fields(values, _VEHICLE_SPECS, partial=False)
-    require_present(cleaned, "vehicle", "code", "label")
-    insured = parse_date("insured_until", insured_until) if insured_until else None
-    inspected = parse_date("inspected_until", inspected_until) if inspected_until else None
-    row = {
-        **cleaned,
-        "kind": cleaned.get("kind") or "van",
-        "seats": cleaned.get("seats") or 0,
-        "load_kg": cleaned.get("load_kg") or 0,
-        "insured_until": insured.isoformat() if insured else None,
-        "inspected_until": inspected.isoformat() if inspected else None,
-        "active": 1,
-    }
-    return _VEHICLES.create(conn, row, actor, now, unique_field="code")
+create_vehicle = _VEHICLES.creator(
+    _VEHICLE_SPECS,
+    "code",
+    "label",
+    defaults={"kind": "van", "seats": 0, "load_kg": 0},
+    dates=("insured_until", "inspected_until"),
+    unique_field="code",
+)
 
 
 list_vehicles = _VEHICLES.lister("code")
