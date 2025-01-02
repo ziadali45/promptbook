@@ -7,9 +7,9 @@ from typing import Any
 
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields
+from promptbook.validation import FieldSpec
 
 STATUSES = ("planned", "rehearsing", "staged", "cut")
 TRANSITIONS = {
@@ -50,27 +50,14 @@ update_scene = _SCENES.updater(_SPECS)
 set_scene_status = status_setter("scenes", "scene", get_scene, STATUSES, TRANSITIONS)
 
 
-def create_scene(
-    conn: Conn, production_id: int, *, actor: str, now: Stamp = None, **values: Any
-) -> Scene:
-    get_production(conn, production_id)
-    cleaned = clean_fields(values, _SPECS, partial=False)
-    if cleaned.get("act_number") is None:
-        cleaned["act_number"] = 1
-    if cleaned.get("scene_number") is None:
-        cleaned["scene_number"] = 1
-    row = {**cleaned, "production_id": production_id, "status": "planned"}
-    return _SCENES.create(
-        conn,
-        row,
-        actor,
-        now,
-        unique_field="scene_number",
-        unique_scope={
-            "production_id": production_id,
-            "act_number": cleaned["act_number"],
-        },
-    )
+create_scene = _SCENES.child_creator(
+    get_production,
+    "production_id",
+    _SPECS,
+    defaults={"act_number": 1, "scene_number": 1, "status": "planned"},
+    unique_field="scene_number",
+    unique_scope_fields=("production_id", "act_number"),
+)
 
 
 def scene_breakdown(conn: Conn, production_id: int) -> list[dict[str, Any]]:
