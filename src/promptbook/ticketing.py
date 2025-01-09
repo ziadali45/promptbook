@@ -18,7 +18,7 @@ from promptbook.performances import get_performance
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 CHANNELS = ("box_office", "online", "phone", "group", "comp")
 SALE_STATUSES = ("confirmed", "refunded", "exchanged", "cancelled")

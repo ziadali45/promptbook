@@ -9,10 +9,10 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec
 
 MILESTONE_STATUSES = ("pending", "reached", "missed", "dropped")
 MILESTONE_TRANSITIONS = {

@@ -15,7 +15,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import as_of_day, parse_date, window_days
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 VEHICLE_KINDS = ("van", "truck", "car", "minibus", "trailer")
 BOOKING_STATUSES = ("booked", "out", "returned", "cancelled")
