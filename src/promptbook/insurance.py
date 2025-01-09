@@ -17,7 +17,7 @@ from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 POLICY_KINDS = ("public_liability", "employers", "property", "cancellation", "travel", "other")
 POLICY_STATUSES = ("active", "expired", "cancelled", "renewed")
