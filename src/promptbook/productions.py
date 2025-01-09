@@ -11,13 +11,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.reporting import grouped_count
-from promptbook.store import Conn, Stamp, query_dicts
-from promptbook.timeutil import parse_date, parse_window
+from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_window
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
 _TRANSITIONS = {
@@ -58,24 +57,13 @@ update_production = _PRODUCTIONS.updater(_SPECS,
 set_production_active = _PRODUCTIONS.active
 
 
-def create_production(conn: Conn, *, actor: str,
-                      opens_on: str | None = None,
-                      closes_on: str | None = None,
-                      now: Stamp = None,
-                      **values: Any) -> Production:
-    cleaned = clean_fields(values, _SPECS, partial=False)
-    require_present(cleaned, "production", "code", "title")
-    opens = (parse_date("opens_on", opens_on).isoformat()
-             if opens_on else None)
-    closes = (parse_date("closes_on", closes_on).isoformat()
-              if closes_on else None)
-    if opens and closes and closes < opens:
-        raise conflict("production_dates_inverted",
-                       "closes_on must not precede opens_on")
-    row = {**cleaned, "status": "planned", "opens_on": opens,
-           "closes_on": closes, "active": 1}
-    return _PRODUCTIONS.create(conn, row, actor, now,
-                               unique_field="code")
+create_production = _PRODUCTIONS.creator(
+    _SPECS, "code", "title",
+    defaults={"status": "planned"},
+    dates=("opens_on", "closes_on"),
+    window=("opens_on", "closes_on", "production_dates_inverted",
+            "closes_on must not precede opens_on"),
+    unique_field="code")
 # fmt: on
 
 
