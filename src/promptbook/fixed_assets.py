@@ -35,6 +35,11 @@ ASSET_TRANSITIONS = {
     "disposed": (),
     "retired": ("in_use",),
 }
+DEPRECIATION_METHODS = ("straight_line", "reducing_balance")
+ENTRY_STATUSES = ("posted", "reversed")
+_ASSET_MONEY = ("money_cents", (0, 2_000_000_000, False))
+
+
 @dataclass(frozen=True)
 class FixedAsset(TimestampedRecord):
     code: str
@@ -50,3 +55,29 @@ class FixedAsset(TimestampedRecord):
     disposed_on: str | None
     status: str
     notes: str
+
+    @property
+    def book_value_cents(self) -> int:
+        return self.cost_cents - self.accumulated_cents
+
+    @property
+    def depreciable_cents(self) -> int:
+        return self.cost_cents - self.residual_cents - self.accumulated_cents
+
+
+_ASSETS = Family("fixed_assets", FixedAsset, "fixed_asset")
+_ASSET_SPECS: dict[str, FieldSpec] = {
+    "code": ("code", 32),
+    "name": ("text", 160),
+    "category": ("choice", ASSET_CATEGORIES),
+    "location": ("optional_text", 160),
+    "cost_cents": _ASSET_MONEY,
+    "residual_cents": _ASSET_MONEY,
+    "useful_life_months": ("int", (1, 600, False)),
+    "notes": ("optional_text", 500),
+}
+get_asset = _ASSETS.get
+list_assets = _ASSETS.lister(
+    "code", {"status": ASSET_STATUSES, "category": ASSET_CATEGORIES}, active=False
+)
+update_asset = _ASSETS.updater(_ASSET_SPECS, unique_field="code")
