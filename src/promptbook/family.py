@@ -101,6 +101,7 @@ class Family(Generic[T]):
         refs: tuple[tuple[str, Any], ...] = (),
         required_refs: tuple[str, ...] = (),
         window: tuple[str, str, str, str] | None = None,
+        row_guard: Any = None,
     ) -> dict[str, Any]:
         """Clean spec fields, parse dates, and check references.
 
@@ -130,7 +131,10 @@ class Family(Generic[T]):
         for field, value in (defaults or {}).items():
             if cleaned.get(field) is None:
                 cleaned[field] = value
-        return {**cleaned, **references, **parsed}
+        prepared_row = {**cleaned, **references, **parsed}
+        if row_guard is not None:
+            row_guard(prepared_row)
+        return prepared_row
 
     def creator(
         self,
@@ -143,6 +147,7 @@ class Family(Generic[T]):
         refs: tuple[tuple[str, Any], ...] = (),
         required_refs: tuple[str, ...] = (),
         window: tuple[str, str, str, str] | None = None,
+        row_guard: Any = None,
         **options: Any,
     ) -> Any:
         """The create-register-record function families repeat."""
@@ -159,6 +164,7 @@ class Family(Generic[T]):
                 refs=refs,
                 required_refs=required_refs,
                 window=window,
+                row_guard=row_guard,
             )
             if active:
                 row = {**row, "active": 1}
@@ -180,6 +186,7 @@ class Family(Generic[T]):
         required_refs: tuple[str, ...] = (),
         window: tuple[str, str, str, str] | None = None,
         parent_guard: Any = None,
+        row_guard: Any = None,
         unique_scope_fields: tuple[str, ...] = (),
         **options: Any,
     ) -> Any:
@@ -207,6 +214,7 @@ class Family(Generic[T]):
                 refs=refs,
                 required_refs=required_refs,
                 window=window,
+                row_guard=row_guard,
             )
             row = {**prepared, foreign_key: parent_id, **(extra or {})}
             create_options = dict(options)
