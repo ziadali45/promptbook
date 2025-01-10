@@ -81,3 +81,34 @@ list_assets = _ASSETS.lister(
     "code", {"status": ASSET_STATUSES, "category": ASSET_CATEGORIES}, active=False
 )
 update_asset = _ASSETS.updater(_ASSET_SPECS, unique_field="code")
+
+
+def _asset_values(row: dict[str, Any]) -> None:
+    if not row.get("cost_cents"):
+        raise conflict("asset_cost_required", "an asset needs a purchase cost")
+    if int(row.get("residual_cents") or 0) > int(row["cost_cents"]):
+        raise conflict(
+            "asset_residual_over_cost", "residual value cannot exceed purchase cost"
+        )
+
+
+create_asset = _ASSETS.creator(
+    _ASSET_SPECS,
+    "code",
+    "name",
+    defaults={
+        "category": "equipment",
+        "cost_cents": 0,
+        "residual_cents": 0,
+        "useful_life_months": 60,
+        "accumulated_cents": 0,
+        "status": "in_use",
+    },
+    active=False,
+    dates=("acquired_on",),
+    required_dates=("acquired_on",),
+    refs=(("production_id", get_production),),
+    row_guard=_asset_values,
+    unique_field="code",
+)
+
