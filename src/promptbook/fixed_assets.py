@@ -112,3 +112,36 @@ create_asset = _ASSETS.creator(
     unique_field="code",
 )
 
+
+
+def _asset_guard(
+    conn: Conn,
+    asset: FixedAsset,
+    target: str,
+    extra: dict[str, Any],
+) -> None:
+    if extra.get("disposed_on") is None:
+        extra.pop("disposed_on", None)
+    if target in ("disposed", "retired"):
+        disposed_raw = extra.get("disposed_on") or asset.disposed_on
+        if not disposed_raw:
+            raise conflict("asset_disposed_on_required", "record the disposal date")
+        disposed_day = parse_date("disposed_on", str(disposed_raw)).isoformat()
+        if disposed_day < asset.acquired_on:
+            raise conflict(
+                "asset_disposed_before_acquired",
+                "an asset cannot leave before it was acquired",
+            )
+        extra["disposed_on"] = disposed_day
+    if target == "in_use":
+        extra["disposed_on"] = None
+
+
+set_asset_status = status_setter(
+    "fixed_assets",
+    "fixed_asset",
+    get_asset,
+    ASSET_STATUSES,
+    ASSET_TRANSITIONS,
+    guard=_asset_guard,
+)
