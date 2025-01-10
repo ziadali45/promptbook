@@ -56,32 +56,24 @@ set_invoice_status = status_setter(
 )
 
 
-def create_invoice(
-    conn: Conn,
-    *,
-    actor: str,
-    issued_on: str,
-    due_on: str,
-    production_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Invoice:
-    if production_id is not None:
-        get_production(conn, production_id)
-    issued, due = parse_window(issued_on, due_on)
-    cleaned = clean_fields(values, _INVOICE_SPECS, partial=False)
-    require_present(cleaned, "invoice", "code", "customer")
-    if not cleaned.get("amount_cents"):
+def _invoice_amount(row: dict[str, Any]) -> None:
+    if not row.get("amount_cents"):
         raise conflict("invoice_amount_required", "an invoice needs an amount")
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "issued_on": issued.isoformat(),
-        "due_on": due.isoformat(),
-        "paid_cents": 0,
-        "status": "draft",
-    }
-    return _INVOICES.create(conn, row, actor, now, unique_field="code")
+
+
+create_invoice = _INVOICES.creator(
+    _INVOICE_SPECS,
+    "code",
+    "customer",
+    defaults={"amount_cents": 0, "paid_cents": 0, "status": "draft"},
+    active=False,
+    dates=("issued_on", "due_on"),
+    required_dates=("issued_on", "due_on"),
+    refs=(("production_id", get_production),),
+    window=("issued_on", "due_on", "window_inverted", "until must not precede since"),
+    row_guard=_invoice_amount,
+    unique_field="code",
+)
 
 
 list_invoices = _INVOICES.lister("due_on", {"status": INVOICE_STATUSES}, active=False)
