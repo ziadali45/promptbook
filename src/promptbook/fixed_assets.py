@@ -145,3 +145,26 @@ set_asset_status = status_setter(
     ASSET_TRANSITIONS,
     guard=_asset_guard,
 )
+
+
+@dataclass(frozen=True)
+class DepreciationEntry(TimestampedRecord):
+    asset_id: int
+    period_on: str
+    amount_cents: int
+    method: str
+    status: str
+    notes: str
+
+
+_ENTRIES = Family("depreciation_entries", DepreciationEntry, "depreciation_entry")
+_ENTRY_SPECS: dict[str, FieldSpec] = {
+    "amount_cents": _ASSET_MONEY,
+    "method": ("choice", DEPRECIATION_METHODS),
+    "notes": ("optional_text", 500),
+}
+get_entry = _ENTRIES.get
+update_entry = _ENTRIES.updater(_ENTRY_SPECS)
+list_entries = _ENTRIES.child_lister(
+    get_asset, "asset_id", "period_on", ENTRY_STATUSES
+)
