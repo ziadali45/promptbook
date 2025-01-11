@@ -8,10 +8,9 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
-from promptbook.timeutil import parse_date
+from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields
+from promptbook.validation import FieldSpec
 
 KINDS = ("individual", "company", "foundation", "anonymous")
 
@@ -94,33 +93,31 @@ set_donation_status = status_setter(
 )
 
 
-def create_donation(
-    conn: Conn,
-    donor_id: int,
-    *,
-    actor: str,
-    donated_on: str,
-    production_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Donation:
-    donor = get_donor(conn, donor_id)
+def _donor_active(donor: Donor) -> None:
     if not donor.active:
         raise conflict("donor_inactive", "donor is inactive")
-    if production_id is not None:
-        get_production(conn, production_id)
-    cleaned = clean_fields(values, _DONATION_SPECS, partial=False)
-    if not cleaned.get("amount_cents"):
+
+
+def _donation_amount(row: dict[str, Any]) -> None:
+    if not row.get("amount_cents"):
         raise conflict("donation_amount_required", "a donation needs an amount")
-    cleaned["method"] = cleaned.get("method") or "bank_transfer"
-    row = {
-        **cleaned,
-        "donor_id": donor_id,
-        "production_id": production_id,
-        "donated_on": parse_date("donated_on", donated_on).isoformat(),
+
+
+create_donation = _DONATIONS.child_creator(
+    get_donor,
+    "donor_id",
+    _DONATION_SPECS,
+    defaults={
+        "amount_cents": 0,
+        "method": "bank_transfer",
         "status": "received",
-    }
-    return _DONATIONS.create(conn, row, actor, now)
+    },
+    dates=("donated_on",),
+    required_dates=("donated_on",),
+    refs=(("production_id", get_production),),
+    parent_guard=_donor_active,
+    row_guard=_donation_amount,
+)
 
 
 list_donations = _DONATIONS.lister("donated_on", {"status": DONATION_STATUSES}, active=False)
