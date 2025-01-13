@@ -168,3 +168,55 @@ update_entry = _ENTRIES.updater(_ENTRY_SPECS)
 list_entries = _ENTRIES.child_lister(
     get_asset, "asset_id", "period_on", ENTRY_STATUSES
 )
+
+
+def post_entry(
+    conn: Conn,
+    asset_id: int,
+    *,
+    actor: str,
+    period_on: str,
+    now: Stamp = None,
+    **values: Any,
+) -> DepreciationEntry:
+    """Post depreciation, refusing to write below residual."""
+    cleaned = clean_fields(values, _ENTRY_SPECS, partial=False)
+    amount = int(cleaned.get("amount_cents") or 0)
+    if amount <= 0:
+        raise conflict("depreciation_amount_required", "an entry needs an amount")
+    period_day = parse_date("period_on", period_on).isoformat()
+    with mutation(conn, actor, now) as (_actor, stamp):
+        asset = get_asset(conn, asset_id)
+        if asset.status not in ("in_use", "maintenance"):
+            raise conflict(
+                "asset_not_depreciable", "only a live asset takes depreciation"
+            )
+        if period_day < asset.acquired_on:
+            raise conflict(
+                "depreciation_before_acquired",
+                "depreciation cannot precede acquisition",
+            )
+        if amount > asset.depreciable_cents:
+            raise conflict(
+                "depreciation_below_residual",
+                "entry would take book value below residual value",
+            )
+        row = {
+            **cleaned,
+            "asset_id": asset_id,
+            "period_on": period_day,
+            "amount_cents": amount,
+            "method": cleaned.get("method") or "straight_line",
+            "status": "posted",
+        }
+        entry = _ENTRIES.create(conn, row, actor, now)
+        update_row(
+            conn,
+            "fixed_assets",
+            asset_id,
+            {
+                "accumulated_cents": asset.accumulated_cents + amount,
+                "updated_at": stamp,
+            },
+        )
+        return entry
