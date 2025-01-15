@@ -201,6 +201,19 @@ def post_entry(
                 "depreciation_below_residual",
                 "entry would take book value below residual value",
             )
+        duplicate = query_dicts(
+            conn,
+            """
+            SELECT id FROM depreciation_entries
+            WHERE asset_id = ? AND period_on = ? AND status = 'posted'
+            """,
+            (asset_id, period_day),
+        )
+        if duplicate:
+            raise conflict(
+                "depreciation_period_duplicate",
+                "that period already has a posted entry",
+            )
         row = {
             **cleaned,
             "asset_id": asset_id,
