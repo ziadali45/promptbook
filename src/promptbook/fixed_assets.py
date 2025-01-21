@@ -233,3 +233,36 @@ def post_entry(
             },
         )
         return entry
+
+
+def reverse_entry(
+    conn: Conn,
+    entry_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+) -> DepreciationEntry:
+    """Reverse a posted entry and give its amount back."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        entry = get_entry(conn, entry_id)
+        if entry.status != "posted":
+            raise conflict(
+                "depreciation_not_posted", "only a posted entry can be reversed"
+            )
+        asset = get_asset(conn, entry.asset_id)
+        update_row(
+            conn,
+            "depreciation_entries",
+            entry_id,
+            {"status": "reversed", "updated_at": stamp},
+        )
+        update_row(
+            conn,
+            "fixed_assets",
+            asset.id,
+            {
+                "accumulated_cents": asset.accumulated_cents - entry.amount_cents,
+                "updated_at": stamp,
+            },
+        )
+        return get_entry(conn, entry_id)
