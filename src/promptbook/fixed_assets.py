@@ -266,3 +266,48 @@ def reverse_entry(
             },
         )
         return get_entry(conn, entry_id)
+
+
+def register_by_category(conn: Conn) -> list[dict[str, Any]]:
+    """Cost, accumulated depreciation, and book value by category."""
+    return query_dicts(
+        conn,
+        """
+        SELECT category, status, COUNT(*) AS assets,
+               SUM(cost_cents) AS cost_cents,
+               SUM(accumulated_cents) AS accumulated_cents,
+               SUM(cost_cents - accumulated_cents) AS book_value_cents,
+               SUM(residual_cents) AS residual_cents
+        FROM fixed_assets
+        GROUP BY category, status
+        ORDER BY category, status
+        """,
+    )
+
+
+def depreciation_due(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Live assets still carrying depreciable value, stalest first."""
+    asset_day = as_of_day(as_of)
+    return query_dicts(
+        conn,
+        """
+        SELECT a.id AS asset_id, a.code AS asset_code,
+               a.name AS asset_name, a.category,
+               a.cost_cents - a.residual_cents - a.accumulated_cents
+                   AS depreciable_cents,
+               MAX(e.period_on) AS last_period_on,
+               CAST(julianday(?) - julianday(
+                   COALESCE(MAX(e.period_on), a.acquired_on)
+               ) AS INTEGER) AS days_since_entry
+        FROM fixed_assets a
+        LEFT JOIN depreciation_entries e
+          ON e.asset_id = a.id AND e.status = 'posted'
+        WHERE a.status IN ('in_use', 'maintenance')
+          AND a.cost_cents - a.residual_cents - a.accumulated_cents > 0
+        GROUP BY a.id, a.code, a.name, a.category,
+                 a.cost_cents, a.residual_cents,
+                 a.accumulated_cents, a.acquired_on
+        ORDER BY days_since_entry DESC, a.code
+        """,
+        (asset_day,),
+    )
