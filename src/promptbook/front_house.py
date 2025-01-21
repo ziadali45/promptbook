@@ -194,22 +194,14 @@ update_lost_property = _LOST.updater(_LOST_SPECS)
 list_lost_property = _LOST.lister("found_on", {"status": LOST_STATUSES}, active=False)
 
 
-def create_lost_property(
-    conn: Conn,
-    *,
-    actor: str,
-    found_on: str,
-    now: Stamp = None,
-    **values: Any,
-) -> LostProperty:
-    cleaned = clean_fields(values, _LOST_SPECS, partial=False)
-    require_present(cleaned, "lost_property", "description")
-    row = {
-        **cleaned,
-        "found_on": parse_date("found_on", found_on).isoformat(),
-        "status": "held",
-    }
-    return _LOST.create(conn, row, actor, now)
+create_lost_property = _LOST.creator(
+    _LOST_SPECS,
+    "description",
+    defaults={"status": "held"},
+    active=False,
+    dates=("found_on",),
+    required_dates=("found_on",),
+)
 
 
 def _claim_guard(conn: Conn, item: LostProperty, target: str, extra: dict[str, Any]) -> None:
