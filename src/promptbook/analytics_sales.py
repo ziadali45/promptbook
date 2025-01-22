@@ -116,8 +116,8 @@ def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dic
 
 def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Seat and revenue mix per ticket type name across performances."""
-    start, end = window(since, until)
-    mix = query_dicts(
+    mix_start, mix_end = window(since, until)
+    ticket_mix = query_dicts(
         conn,
         """
         SELECT t.name AS ticket_type, COUNT(DISTINCT t.id) AS offerings,
@@ -131,18 +131,18 @@ def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any
         WHERE perf.performance_on BETWEEN ? AND ?
         GROUP BY t.name ORDER BY revenue_cents DESC, t.name
         """,
-        (start, end),
+        (mix_start, mix_end),
     )
-    gross = sum(int(entry["revenue_cents"]) for entry in mix)
-    for entry in mix:
-        entry["mix_bp"] = share_bp(int(entry["revenue_cents"]), gross)
-    return mix
+    mix_revenue = sum(int(mix_entry["revenue_cents"]) for mix_entry in ticket_mix)
+    for mix_entry in ticket_mix:
+        mix_entry["mix_bp"] = share_bp(int(mix_entry["revenue_cents"]), mix_revenue)
+    return ticket_mix
 
 
 def advance_sales_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Daily confirmed sales pace: orders, seats, and revenue by day."""
-    start, end = window(since, until)
-    pace = query_dicts(
+    pace_start, pace_end = window(since, until)
+    daily_sales = query_dicts(
         conn,
         """
         SELECT sold_on, COUNT(*) AS orders, SUM(quantity) AS seats,
@@ -152,19 +152,19 @@ def advance_sales_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, 
         WHERE status = 'confirmed' AND sold_on BETWEEN ? AND ?
         GROUP BY sold_on ORDER BY sold_on
         """,
-        (start, end),
+        (pace_start, pace_end),
     )
-    running = 0
-    for day in pace:
-        running += int(day["revenue_cents"])
-        day["cumulative_cents"] = running
-    return pace
+    cumulative_sales = 0
+    for sales_day in daily_sales:
+        cumulative_sales += int(sales_day["revenue_cents"])
+        sales_day["cumulative_cents"] = cumulative_sales
+    return daily_sales
 
 
 def venue_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Seats offered, sold, and revenue per venue in a window."""
-    start, end = window(since, until)
-    venues = query_dicts(
+    venue_start, venue_end = window(since, until)
+    venue_fills = query_dicts(
         conn,
         """
         SELECT v.id AS venue_id, v.name, v.city,
@@ -185,17 +185,20 @@ def venue_fill(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
         GROUP BY v.id, v.name, v.city
         ORDER BY revenue_cents DESC, v.name
         """,
-        (start, end),
+        (venue_start, venue_end),
     )
-    for venue in venues:
-        venue["fill_bp"] = share_bp(int(venue["seats_sold"]), int(venue["seats_offered"]))
-    return venues
+    for venue_fill_row in venue_fills:
+        venue_fill_row["fill_bp"] = share_bp(
+            int(venue_fill_row["seats_sold"]),
+            int(venue_fill_row["seats_offered"]),
+        )
+    return venue_fills
 
 
 def price_band_sales(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Confirmed sales grouped into ticket price bands."""
-    start, end = window(since, until)
-    bands = query_dicts(
+    band_start, band_end = window(since, until)
+    price_bands = query_dicts(
         conn,
         """
         SELECT CASE
@@ -210,9 +213,11 @@ def price_band_sales(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         WHERE status = 'confirmed' AND sold_on BETWEEN ? AND ?
         GROUP BY price_band ORDER BY revenue_cents DESC, price_band
         """,
-        (start, end),
+        (band_start, band_end),
     )
-    gross = sum(int(band["revenue_cents"]) for band in bands)
-    for band in bands:
-        band["revenue_share_bp"] = share_bp(int(band["revenue_cents"]), gross)
-    return bands
+    band_revenue = sum(int(price_band["revenue_cents"]) for price_band in price_bands)
+    for price_band in price_bands:
+        price_band["revenue_share_bp"] = share_bp(
+            int(price_band["revenue_cents"]), band_revenue
+        )
+    return price_bands
