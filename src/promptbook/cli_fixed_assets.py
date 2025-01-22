@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 from promptbook import fixed_assets
-from promptbook.cli_register import stateful_leaves
+from promptbook.cli_register import child_leaves, stateful_leaves
+from promptbook.cli_report_leaves import (
+    action_leaf,
+    as_of_report_leaf,
+    plain_report_leaf,
+)
 from promptbook.cli_specs import CODE, NOTES, ArgSpec, Leaf
 
 _ASSET: tuple[ArgSpec, ...] = (
@@ -42,4 +47,32 @@ ASSET_LEAVES: tuple[Leaf, ...] = stateful_leaves(
     ),
     add_required=("code", "name", "acquired_on", "cost_cents"),
     status_specs=(("disposed_on", "text", None),),
+    extra=(
+        plain_report_leaf(
+            "register",
+            "fixed asset register by category",
+            fixed_assets.register_by_category,
+            (
+                "category",
+                "status",
+                "assets",
+                "cost_cents",
+                "accumulated_cents",
+                "book_value_cents",
+            ),
+        ),
+        as_of_report_leaf(
+            "due",
+            "assets carrying depreciable value",
+            fixed_assets.depreciation_due,
+            (
+                "asset_id",
+                "asset_code",
+                "category",
+                "depreciable_cents",
+                "last_period_on",
+                "days_since_entry",
+            ),
+        ),
+    ),
 )
