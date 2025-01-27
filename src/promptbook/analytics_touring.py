@@ -10,7 +10,7 @@ from promptbook.store import Conn, query_dicts
 
 def tour_stop_economics(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
     """Guarantee versus box-office outcome per tour stop."""
-    rows = query_dicts(
+    stop_economics = query_dicts(
         conn,
         """
         SELECT t.code AS tour_code, s.id AS stop_id, s.city,
@@ -23,17 +23,24 @@ def tour_stop_economics(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
         """,
         (require_limit(limit),),
     )
-    for row in rows:
-        split = int(row["box_office_cents"]) * int(row["split_bp"]) // 10000
-        row["company_share_cents"] = max(int(row["guarantee_cents"]), split)
-        row["guarantee_bp"] = share_bp(int(row["guarantee_cents"]), int(row["box_office_cents"]))
-    return rows
+    for stop_economic in stop_economics:
+        split_share = (
+            int(stop_economic["box_office_cents"]) * int(stop_economic["split_bp"]) // 10000
+        )
+        stop_economic["company_share_cents"] = max(
+            int(stop_economic["guarantee_cents"]), split_share
+        )
+        stop_economic["guarantee_bp"] = share_bp(
+            int(stop_economic["guarantee_cents"]),
+            int(stop_economic["box_office_cents"]),
+        )
+    return stop_economics
 
 
 def travel_cost_by_mode(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Travel leg volume, passengers, and cost per transport mode."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    travel_start, travel_end = window(since, until)
+    travel_modes = query_dicts(
         conn,
         """
         SELECT mode, COUNT(*) AS legs, SUM(passengers) AS passengers,
@@ -43,12 +50,14 @@ def travel_cost_by_mode(conn: Conn, *, since: str, until: str) -> list[dict[str,
         WHERE departs_on BETWEEN ? AND ? AND status != 'cancelled'
         GROUP BY mode ORDER BY cost_cents DESC, mode
         """,
-        (start, end),
+        (travel_start, travel_end),
     )
-    for row in rows:
-        heads = int(row["passengers"]) or 1
-        row["cost_per_passenger_cents"] = int(row["cost_cents"]) // heads
-    return rows
+    for travel_mode in travel_modes:
+        passenger_heads = int(travel_mode["passengers"]) or 1
+        travel_mode["cost_per_passenger_cents"] = (
+            int(travel_mode["cost_cents"]) // passenger_heads
+        )
+    return travel_modes
 
 
 def lodging_by_stop(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
