@@ -76,3 +76,31 @@ ASSET_LEAVES: tuple[Leaf, ...] = stateful_leaves(
         ),
     ),
 )
+
+_ENTRY: tuple[ArgSpec, ...] = (
+    ("amount_cents", "text", None),
+    ("method", "choice", fixed_assets.DEPRECIATION_METHODS),
+    NOTES,
+)
+
+ENTRY_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="depreciation entry",
+    specs=_ENTRY,
+    creator=fixed_assets.post_entry,
+    lister=fixed_assets.list_entries,
+    getter=fixed_assets.get_entry,
+    updater=fixed_assets.update_entry,
+    statuses=fixed_assets.ENTRY_STATUSES,
+    list_fields=("id", "asset_id", "period_on", "amount_cents", "method", "status"),
+    add_specs=(("period_on", "text", None),),
+    add_required=("period_on", "amount_cents"),
+    extra=(
+        action_leaf(
+            "reverse",
+            "reverse a posted depreciation entry",
+            fixed_assets.reverse_entry,
+            (),
+            required=(),
+        ),
+    ),
+)

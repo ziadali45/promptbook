@@ -68,6 +68,8 @@ from promptbook.cli_funding import (
     GRANT_LEAVES,
     GRANT_REPORT_LEAVES,
 )
+from promptbook.cli_fixed_assets import ASSET_LEAVES as FIXED_ASSET_LEAVES
+from promptbook.cli_fixed_assets import ENTRY_LEAVES as DEPRECIATION_LEAVES
 from promptbook.cli_gala import EVENT_LEAVES, LOT_LEAVES
 from promptbook.cli_governance import BOARD_ACTION_LEAVES, MEETING_LEAVES
 from promptbook.cli_inventory import (
@@ -261,6 +263,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("privacy-request-steps", "privacy request steps", STEP_LEAVES),
     ("gala-events", "gala fundraising events", EVENT_LEAVES),
     ("auction-lots", "gala auction lots", LOT_LEAVES),
+    ("fixed-assets", "fixed assets", FIXED_ASSET_LEAVES),
+    ("depreciation-entries", "depreciation entries", DEPRECIATION_LEAVES),
 )
 
 
