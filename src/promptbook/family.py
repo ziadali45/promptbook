@@ -198,8 +198,20 @@ class Family(Generic[T]):
         """
 
         def create(
-            conn: Conn, parent_id: int, *, actor: str, now: Stamp = None, **values: Any
+            conn: Conn,
+            parent_id: int | None = None,
+            *,
+            actor: str,
+            now: Stamp = None,
+            **values: Any,
         ) -> T:
+            if parent_id is None:
+                parent_id = values.pop(foreign_key, None)
+            if parent_id is None:
+                raise conflict(
+                    f"{self.entity}_{foreign_key}_required",
+                    f"{foreign_key} is required",
+                )
             parent = parent_get(conn, parent_id)
             if parent_guard is not None:
                 parent_guard(parent)
