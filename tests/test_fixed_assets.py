@@ -8,8 +8,10 @@ from conftest import act, raises_code
 from promptbook.fixed_assets import (
     FixedAsset,
     create_asset,
+    depreciation_due,
     get_asset,
     post_entry,
+    register_by_category,
     reverse_entry,
     set_asset_status,
 )
@@ -95,3 +97,47 @@ def test_depreciation_posts_and_reverses(db: sqlite3.Connection) -> None:
     assert get_asset(db, lighting_desk.id).accumulated_cents == 0
     with raises_code("depreciation_not_posted"):
         act(reverse_entry, db, january_entry.id)
+
+
+def test_asset_disposal_and_reports(db: sqlite3.Connection) -> None:
+    lighting_desk = _lighting_desk(db)
+    act(
+        post_entry,
+        db,
+        lighting_desk.id,
+        period_on="2026-01-31",
+        amount_cents=10000,
+    )
+    register_rows = register_by_category(db)
+    assert register_rows[0]["category"] == "lighting"
+    assert register_rows[0]["book_value_cents"] == 110000
+    due_rows = depreciation_due(db, as_of="2026-03-01")
+    assert due_rows[0]["asset_code"] == "FA-DESK"
+    assert due_rows[0]["depreciable_cents"] == 90000
+    assert due_rows[0]["days_since_entry"] == 29
+    with raises_code("asset_disposed_on_required"):
+        act(set_asset_status, db, lighting_desk.id, status="disposed")
+    with raises_code("asset_disposed_before_acquired"):
+        act(
+            set_asset_status,
+            db,
+            lighting_desk.id,
+            status="disposed",
+            disposed_on="2025-01-01",
+        )
+    disposed_desk = act(
+        set_asset_status,
+        db,
+        lighting_desk.id,
+        status="disposed",
+        disposed_on="2026-03-01",
+    )
+    assert disposed_desk.disposed_on == "2026-03-01"
+    with raises_code("asset_not_depreciable"):
+        act(
+            post_entry,
+            db,
+            lighting_desk.id,
+            period_on="2026-03-31",
+            amount_cents=10000,
+        )
