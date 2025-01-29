@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
-from conftest import act, raises_code
+from conftest import CliRunner, act, raises_code
 from promptbook.fixed_assets import (
     FixedAsset,
     create_asset,
@@ -141,3 +142,49 @@ def test_asset_disposal_and_reports(db: sqlite3.Connection) -> None:
             period_on="2026-03-31",
             amount_cents=10000,
         )
+
+
+def _cli_asset(cli: CliRunner) -> dict[str, Any]:
+    return cli.ok(
+        "fixed-assets",
+        "add",
+        "--code",
+        "FA-CLI",
+        "--name",
+        "Cli desk",
+        "--category",
+        "lighting",
+        "--acquired-on",
+        "2026-01-15",
+        "--cost-cents",
+        "1200.00",
+        "--residual-cents",
+        "200.00",
+    )
+
+
+def test_fixed_asset_cli_depreciation(cli: CliRunner) -> None:
+    cli_asset = _cli_asset(cli)
+    assert cli_asset["cost_cents"] == 120000
+    cli_entry = cli.ok(
+        "depreciation-entries",
+        "add",
+        "--id",
+        str(cli_asset["id"]),
+        "--period-on",
+        "2026-01-31",
+        "--amount-cents",
+        "100.00",
+    )
+    assert cli_entry["amount_cents"] == 10000
+    register_rows = cli.ok("fixed-assets", "register")
+    assert register_rows["items"][0]["book_value_cents"] == 110000
+    due_rows = cli.ok("fixed-assets", "due", "--as-of", "2026-03-01")
+    assert due_rows["items"][0]["depreciable_cents"] == 90000
+    reversed_entry = cli.ok(
+        "depreciation-entries",
+        "reverse",
+        "--id",
+        str(cli_entry["id"]),
+    )
+    assert reversed_entry["status"] == "reversed"
