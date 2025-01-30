@@ -135,3 +135,19 @@ promptbook auction-lots sell --id 1 --winner "Bidder One" --winning-bid-cents 75
 promptbook gala-events progress
 promptbook auction-lots donors
 ```
+
+## Fixed assets
+
+A fixed asset carries purchase cost, residual value, and
+useful life. Depreciation entries move accumulated value
+atomically, never below residual, and one posted entry per
+period is allowed. Reversing an entry gives the amount
+back; disposal needs a date on or after acquisition.
+
+```text
+promptbook fixed-assets add --code FA-DESK --name "Lighting desk" --category lighting --acquired-on 2026-01-15 --cost-cents 1200.00 --residual-cents 200.00
+promptbook depreciation-entries add --id 1 --period-on 2026-01-31 --amount-cents 100.00
+promptbook fixed-assets register
+promptbook fixed-assets due --as-of 2026-03-01
+promptbook depreciation-entries reverse --id 1
+```
