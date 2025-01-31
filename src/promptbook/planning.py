@@ -9,10 +9,10 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec
 
 MILESTONE_STATUSES = ("pending", "reached", "missed", "dropped")
 MILESTONE_TRANSITIONS = {
@@ -66,30 +66,16 @@ list_milestones = _MILESTONES.child_lister(
 update_milestone = _MILESTONES.updater(_MILESTONE_SPECS)
 
 
-def create_milestone(
-    conn: Conn,
-    production_id: int,
-    *,
-    actor: str,
-    due_on: str,
-    owner_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Milestone:
-    get_production(conn, production_id)
-    if owner_id is not None:
-        get_person(conn, owner_id)
-    cleaned = clean_fields(values, _MILESTONE_SPECS, partial=False)
-    require_present(cleaned, "milestone", "name")
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "due_on": parse_date("due_on", due_on).isoformat(),
-        "status": "pending",
-        "completed_on": None,
-        "owner_id": owner_id,
-    }
-    return _MILESTONES.create(conn, row, actor, now)
+create_milestone = _MILESTONES.child_creator(
+    get_production,
+    "production_id",
+    _MILESTONE_SPECS,
+    "name",
+    defaults={"status": "pending", "completed_on": None},
+    dates=("due_on",),
+    required_dates=("due_on",),
+    refs=(("owner_id", get_person),),
+)
 
 
 def _reached_guard(_conn: Conn, _milestone: Milestone, status: str, extra: dict[str, Any]) -> None:

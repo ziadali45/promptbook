@@ -16,9 +16,8 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.store import Conn, Stamp, mutation, query_dicts
-from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 RUN_STATUSES = ("draft", "calculated", "approved", "paid", "cancelled")
 RUN_TRANSITIONS = {
@@ -50,29 +49,21 @@ update_run = _RUNS.updater(_RUN_SPECS, unique_field="code")
 list_runs = _RUNS.lister("period_start", {"status": RUN_STATUSES}, active=False)
 
 
-def create_run(
-    conn: Conn,
-    *,
-    actor: str,
-    period_start: str,
-    period_end: str,
-    now: Stamp = None,
-    **values: Any,
-) -> PayrollRun:
-    """Open a draft run; the pay period must run forwards."""
-    cleaned = clean_fields(values, _RUN_SPECS, partial=False)
-    require_present(cleaned, "payroll_run", "code")
-    start = parse_date("period_start", period_start)
-    finish = parse_date("period_end", period_end)
-    if finish < start:
-        raise conflict("payroll_period_invalid", "period must end on or after it starts")
-    row = {
-        **cleaned,
-        "period_start": start.isoformat(),
-        "period_end": finish.isoformat(),
-        "status": "draft",
-    }
-    return _RUNS.create(conn, row, actor, now, unique_field="code")
+create_run = _RUNS.creator(
+    _RUN_SPECS,
+    "code",
+    defaults={"status": "draft"},
+    active=False,
+    dates=("period_start", "period_end"),
+    required_dates=("period_start", "period_end"),
+    window=(
+        "period_start",
+        "period_end",
+        "payroll_period_invalid",
+        "period must end on or after it starts",
+    ),
+    unique_field="code",
+)
 
 
 def _run_guard(conn: Conn, run: PayrollRun, target: str, extra: dict[str, Any]) -> None:

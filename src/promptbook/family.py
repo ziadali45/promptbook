@@ -101,6 +101,7 @@ class Family(Generic[T]):
         refs: tuple[tuple[str, Any], ...] = (),
         required_refs: tuple[str, ...] = (),
         window: tuple[str, str, str, str] | None = None,
+        row_guard: Any = None,
     ) -> dict[str, Any]:
         """Clean spec fields, parse dates, and check references.
 
@@ -130,7 +131,10 @@ class Family(Generic[T]):
         for field, value in (defaults or {}).items():
             if cleaned.get(field) is None:
                 cleaned[field] = value
-        return {**cleaned, **references, **parsed}
+        prepared_row = {**cleaned, **references, **parsed}
+        if row_guard is not None:
+            row_guard(prepared_row)
+        return prepared_row
 
     def creator(
         self,
@@ -143,6 +147,7 @@ class Family(Generic[T]):
         refs: tuple[tuple[str, Any], ...] = (),
         required_refs: tuple[str, ...] = (),
         window: tuple[str, str, str, str] | None = None,
+        row_guard: Any = None,
         **options: Any,
     ) -> Any:
         """The create-register-record function families repeat."""
@@ -159,6 +164,7 @@ class Family(Generic[T]):
                 refs=refs,
                 required_refs=required_refs,
                 window=window,
+                row_guard=row_guard,
             )
             if active:
                 row = {**row, "active": 1}
@@ -178,6 +184,10 @@ class Family(Generic[T]):
         required_dates: tuple[str, ...] = (),
         refs: tuple[tuple[str, Any], ...] = (),
         required_refs: tuple[str, ...] = (),
+        window: tuple[str, str, str, str] | None = None,
+        parent_guard: Any = None,
+        row_guard: Any = None,
+        unique_scope_fields: tuple[str, ...] = (),
         **options: Any,
     ) -> Any:
         """The create-child-of-a-parent function families repeat.
@@ -188,9 +198,23 @@ class Family(Generic[T]):
         """
 
         def create(
-            conn: Conn, parent_id: int, *, actor: str, now: Stamp = None, **values: Any
+            conn: Conn,
+            parent_id: int | None = None,
+            *,
+            actor: str,
+            now: Stamp = None,
+            **values: Any,
         ) -> T:
-            parent_get(conn, parent_id)
+            if parent_id is None:
+                parent_id = values.pop(foreign_key, None)
+            if parent_id is None:
+                raise conflict(
+                    f"{self.entity}_{foreign_key}_required",
+                    f"{foreign_key} is required",
+                )
+            parent = parent_get(conn, parent_id)
+            if parent_guard is not None:
+                parent_guard(parent)
             prepared = self._prepare_row(
                 conn,
                 specs,
@@ -201,9 +225,16 @@ class Family(Generic[T]):
                 required_dates=required_dates,
                 refs=refs,
                 required_refs=required_refs,
+                window=window,
+                row_guard=row_guard,
             )
             row = {**prepared, foreign_key: parent_id, **(extra or {})}
-            return self.create(conn, row, actor, now, **options)
+            create_options = dict(options)
+            if unique_scope_fields:
+                create_options["unique_scope"] = {
+                    field: row[field] for field in unique_scope_fields
+                }
+            return self.create(conn, row, actor, now, **create_options)
 
         return create
 

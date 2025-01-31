@@ -62,26 +62,16 @@ set_set_piece_status = status_setter(
 )
 
 
-def create_set_piece(
-    conn: Conn,
-    production_id: int,
-    *,
-    actor: str,
-    now: Stamp = None,
-    **values: Any,
-) -> SetPiece:
-    get_production(conn, production_id)
-    cleaned = clean_fields(values, _SET_SPECS, partial=False)
-    require_present(cleaned, "set_piece", "code", "name")
-    row = {**cleaned, "production_id": production_id, "status": "planned"}
-    return _SET_PIECES.create(
-        conn,
-        row,
-        actor,
-        now,
-        unique_field="code",
-        unique_scope={"production_id": production_id},
-    )
+create_set_piece = _SET_PIECES.child_creator(
+    get_production,
+    "production_id",
+    _SET_SPECS,
+    "code",
+    "name",
+    defaults={"status": "planned"},
+    unique_field="code",
+    unique_scope_fields=("production_id",),
+)
 
 
 CUE_KINDS = ("LX", "SQ", "FLY", "PYRO", "AV", "SM")

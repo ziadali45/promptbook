@@ -30,7 +30,7 @@ def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
 
 def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Milestone outcomes per production, with overdue pending count."""
-    day = as_of_date(as_of)
+    milestone_day = as_of_date(as_of)
     health = query_dicts(
         conn,
         """
@@ -43,7 +43,7 @@ def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE p.active = 1 AND p.status != 'closed'
         GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
         """,
-        (day,),
+        (milestone_day,),
     )
     return with_share(health, "reached_bp", "reached", "milestones")
 
@@ -107,15 +107,15 @@ def scene_progress(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY p.id, p.title ORDER BY p.title
         """,
     )
-    for show in progress:
-        live = int(show["scenes"]) - int(show["cut_scenes"])
-        show["staged_bp"] = share_bp(int(show["staged"]), live)
+    for scene_show in progress:
+        live_scenes = int(scene_show["scenes"]) - int(scene_show["cut_scenes"])
+        scene_show["staged_bp"] = share_bp(int(scene_show["staged"]), live_scenes)
     return progress
 
 
 def action_item_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Open action items per production, split by overdue age band."""
-    day = as_of_date(as_of)
+    ageing_day = as_of_date(as_of)
     ageing = query_dicts(
         conn,
         """
@@ -132,10 +132,13 @@ def action_item_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE p.active = 1 AND p.status != 'closed'
         GROUP BY p.id, p.title ORDER BY stale DESC, p.title
         """,
-        (day, day),
+        (ageing_day, ageing_day),
     )
-    for show in ageing:
-        show["overdue_bp"] = share_bp(int(show["overdue"]), int(show["open_items"]))
+    for ageing_show in ageing:
+        ageing_show["overdue_bp"] = share_bp(
+            int(ageing_show["overdue"]),
+            int(ageing_show["open_items"]),
+        )
     return ageing
 
 
@@ -159,15 +162,18 @@ def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY p.id, p.title ORDER BY p.title
         """,
     )
-    for show in coverage:
-        show["cast_bp"] = share_bp(int(show["cast_roles"]), int(show["roles"]))
-        show["uncast_roles"] = int(show["roles"]) - int(show["cast_roles"])
+    for casting_show in coverage:
+        casting_show["cast_bp"] = share_bp(
+            int(casting_show["cast_roles"]),
+            int(casting_show["roles"]),
+        )
+        casting_show["uncast_roles"] = int(casting_show["roles"]) - int(casting_show["cast_roles"])
     return coverage
 
 
 def decision_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Decision-log volume per production and decision maker."""
-    start, end = window(since, until)
+    decision_start, decision_end = window(since, until)
     decisions = query_dicts(
         conn,
         """
@@ -180,17 +186,20 @@ def decision_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, A
         GROUP BY p.title, d.decided_by
         ORDER BY decisions DESC, p.title, d.decided_by
         """,
-        (start, end),
+        (decision_start, decision_end),
     )
-    for row in decisions:
-        row["rationale_bp"] = share_bp(int(row["with_rationale"]), int(row["decisions"]))
+    for decision_row in decisions:
+        decision_row["rationale_bp"] = share_bp(
+            int(decision_row["with_rationale"]),
+            int(decision_row["decisions"]),
+        )
     return decisions
 
 
 def budget_forecast(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
     """Projected final budget spend from committed plus actual burn."""
-    day = as_of_date(as_of)
-    rows = query_dicts(
+    forecast_day = as_of_date(as_of)
+    forecast_rows = query_dicts(
         conn,
         """
         SELECT p.title, p.opens_on,
@@ -203,15 +212,15 @@ def budget_forecast(conn: Conn, production_id: int, *, as_of: str) -> dict[str, 
         """,
         (production_id,),
     )
-    if not rows:
+    if not forecast_rows:
         raise not_found("production", production_id)
-    row = rows[0]
-    planned = int(row["planned_cents"])
-    forecast = max(int(row["actual_cents"]), int(row["committed_cents"]))
+    forecast_row = forecast_rows[0]
+    planned = int(forecast_row["planned_cents"])
+    forecast = max(int(forecast_row["actual_cents"]), int(forecast_row["committed_cents"]))
     return {
         "production_id": production_id,
-        "title": row["title"],
-        "as_of": day,
+        "title": forecast_row["title"],
+        "as_of": forecast_day,
         "planned_cents": planned,
         "forecast_cents": forecast,
         "variance_cents": planned - forecast,

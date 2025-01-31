@@ -15,8 +15,8 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.reporting import grouped_count
-from promptbook.store import Conn, Stamp
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.store import Conn
+from promptbook.validation import FieldSpec
 
 KINDS = ("principal", "supporting", "ensemble", "understudy_track", "crew")
 
@@ -55,32 +55,22 @@ def _scope(role: Role) -> dict[str, Any]:
 update_role = _ROLES.updater(_SPECS, unique_field="code", unique_scope=_scope)
 
 
-def create_role(
-    conn: Conn,
-    production_id: int,
-    *,
-    actor: str,
-    now: Stamp = None,
-    **values: Any,
-) -> Role:
-    production = get_production(conn, production_id)
+def _production_open(production: Any) -> None:
     if not production.active or production.status == "closed":
         raise conflict("production_closed", "a closed production takes no new roles")
-    cleaned = clean_fields(values, _SPECS, partial=False)
-    require_present(cleaned, "role", "code", "name")
-    if cleaned.get("kind") is None:
-        cleaned["kind"] = "supporting"
-    if cleaned.get("billing_order") is None:
-        cleaned["billing_order"] = 100
-    row = {**cleaned, "production_id": production_id, "active": 1}
-    return _ROLES.create(
-        conn,
-        row,
-        actor,
-        now,
-        unique_field="code",
-        unique_scope={"production_id": production_id},
-    )
+
+
+create_role = _ROLES.child_creator(
+    get_production,
+    "production_id",
+    _SPECS,
+    "code",
+    "name",
+    defaults={"kind": "supporting", "billing_order": 100, "active": 1},
+    parent_guard=_production_open,
+    unique_field="code",
+    unique_scope_fields=("production_id",),
+)
 
 
 def role_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:

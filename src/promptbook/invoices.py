@@ -9,9 +9,9 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
-from promptbook.timeutil import parse_date, parse_window
+from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 INVOICE_STATUSES = ("draft", "sent", "part_paid", "paid", "cancelled")
 INVOICE_TRANSITIONS = {
@@ -56,32 +56,24 @@ set_invoice_status = status_setter(
 )
 
 
-def create_invoice(
-    conn: Conn,
-    *,
-    actor: str,
-    issued_on: str,
-    due_on: str,
-    production_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Invoice:
-    if production_id is not None:
-        get_production(conn, production_id)
-    issued, due = parse_window(issued_on, due_on)
-    cleaned = clean_fields(values, _INVOICE_SPECS, partial=False)
-    require_present(cleaned, "invoice", "code", "customer")
-    if not cleaned.get("amount_cents"):
+def _invoice_amount(row: dict[str, Any]) -> None:
+    if not row.get("amount_cents"):
         raise conflict("invoice_amount_required", "an invoice needs an amount")
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "issued_on": issued.isoformat(),
-        "due_on": due.isoformat(),
-        "paid_cents": 0,
-        "status": "draft",
-    }
-    return _INVOICES.create(conn, row, actor, now, unique_field="code")
+
+
+create_invoice = _INVOICES.creator(
+    _INVOICE_SPECS,
+    "code",
+    "customer",
+    defaults={"amount_cents": 0, "paid_cents": 0, "status": "draft"},
+    active=False,
+    dates=("issued_on", "due_on"),
+    required_dates=("issued_on", "due_on"),
+    refs=(("production_id", get_production),),
+    window=("issued_on", "due_on", "window_inverted", "until must not precede since"),
+    row_guard=_invoice_amount,
+    unique_field="code",
+)
 
 
 list_invoices = _INVOICES.lister("due_on", {"status": INVOICE_STATUSES}, active=False)
@@ -128,33 +120,27 @@ update_bill = _BILLS.updater(_BILL_SPECS)
 set_bill_status = status_setter("bills", "bill", get_bill, BILL_STATUSES, BILL_TRANSITIONS)
 
 
-def create_bill(
-    conn: Conn,
-    *,
-    actor: str,
-    received_on: str,
-    due_on: str,
-    production_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Bill:
-    if production_id is not None:
-        get_production(conn, production_id)
-    received, due = parse_window(received_on, due_on)
-    cleaned = clean_fields(values, _BILL_SPECS, partial=False)
-    require_present(cleaned, "bill", "supplier")
-    if not cleaned.get("amount_cents"):
+def _bill_amount(row: dict[str, Any]) -> None:
+    if not row.get("amount_cents"):
         raise conflict("bill_amount_required", "a bill needs an amount")
-    cleaned["category"] = cleaned.get("category") or "other"
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "received_on": received.isoformat(),
-        "due_on": due.isoformat(),
+
+
+create_bill = _BILLS.creator(
+    _BILL_SPECS,
+    "supplier",
+    defaults={
+        "category": "other",
+        "amount_cents": 0,
         "paid_cents": 0,
         "status": "received",
-    }
-    return _BILLS.create(conn, row, actor, now)
+    },
+    active=False,
+    dates=("received_on", "due_on"),
+    required_dates=("received_on", "due_on"),
+    refs=(("production_id", get_production),),
+    window=("received_on", "due_on", "window_inverted", "until must not precede since"),
+    row_guard=_bill_amount,
+)
 
 
 list_bills = _BILLS.lister("due_on", {"status": BILL_STATUSES}, active=False)

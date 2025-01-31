@@ -12,7 +12,7 @@ from promptbook.performances import get_performance
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 USHER_ROLES = ("usher", "door", "box_office", "cloakroom", "lead")
 SHIFT_STATUSES = ("scheduled", "confirmed", "worked", "no_show", "cancelled")
@@ -131,27 +131,16 @@ set_incident_status = status_setter(
 )
 
 
-def create_incident(
-    conn: Conn,
-    *,
-    actor: str,
-    reported_on: str,
-    performance_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> HouseIncident:
-    if performance_id is not None:
-        get_performance(conn, performance_id)
-    cleaned = clean_fields(values, _INCIDENT_SPECS, partial=False)
-    require_present(cleaned, "house_incident", "kind", "description")
-    row = {
-        **cleaned,
-        "performance_id": performance_id,
-        "reported_on": parse_date("reported_on", reported_on).isoformat(),
-        "severity": cleaned.get("severity") or "minor",
-        "status": "open",
-    }
-    return _INCIDENTS.create(conn, row, actor, now)
+create_incident = _INCIDENTS.creator(
+    _INCIDENT_SPECS,
+    "kind",
+    "description",
+    defaults={"severity": "minor", "status": "open"},
+    active=False,
+    dates=("reported_on",),
+    required_dates=("reported_on",),
+    refs=(("performance_id", get_performance),),
+)
 
 
 def open_incidents(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
@@ -205,22 +194,14 @@ update_lost_property = _LOST.updater(_LOST_SPECS)
 list_lost_property = _LOST.lister("found_on", {"status": LOST_STATUSES}, active=False)
 
 
-def create_lost_property(
-    conn: Conn,
-    *,
-    actor: str,
-    found_on: str,
-    now: Stamp = None,
-    **values: Any,
-) -> LostProperty:
-    cleaned = clean_fields(values, _LOST_SPECS, partial=False)
-    require_present(cleaned, "lost_property", "description")
-    row = {
-        **cleaned,
-        "found_on": parse_date("found_on", found_on).isoformat(),
-        "status": "held",
-    }
-    return _LOST.create(conn, row, actor, now)
+create_lost_property = _LOST.creator(
+    _LOST_SPECS,
+    "description",
+    defaults={"status": "held"},
+    active=False,
+    dates=("found_on",),
+    required_dates=("found_on",),
+)
 
 
 def _claim_guard(conn: Conn, item: LostProperty, target: str, extra: dict[str, Any]) -> None:

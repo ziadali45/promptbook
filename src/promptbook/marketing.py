@@ -14,7 +14,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
-from promptbook.timeutil import parse_date, parse_window
+from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
@@ -60,30 +60,18 @@ set_campaign_status = status_setter(
 )
 
 
-def create_campaign(
-    conn: Conn,
-    *,
-    actor: str,
-    starts_on: str,
-    ends_on: str,
-    production_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Campaign:
-    if production_id is not None:
-        get_production(conn, production_id)
-    cleaned = clean_fields(values, _CAMPAIGN_SPECS, partial=False)
-    require_present(cleaned, "campaign", "code", "name")
-    start, end = parse_window(starts_on, ends_on)
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "starts_on": start.isoformat(),
-        "ends_on": end.isoformat(),
-        "budget_cents": cleaned.get("budget_cents") or 0,
-        "status": "planned",
-    }
-    return _CAMPAIGNS.create(conn, row, actor, now, unique_field="code")
+create_campaign = _CAMPAIGNS.creator(
+    _CAMPAIGN_SPECS,
+    "code",
+    "name",
+    defaults={"budget_cents": 0, "status": "planned"},
+    active=False,
+    dates=("starts_on", "ends_on"),
+    required_dates=("starts_on", "ends_on"),
+    refs=(("production_id", get_production),),
+    window=("starts_on", "ends_on", "window_inverted", "until must not precede since"),
+    unique_field="code",
+)
 
 
 @dataclass(frozen=True)

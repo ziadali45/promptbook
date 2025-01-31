@@ -138,25 +138,14 @@ set_booking_status = status_setter(
 )
 
 
-def add_blackout(
-    conn: Conn,
-    venue_id: int,
-    *,
-    actor: str,
-    starts_on: str,
-    ends_on: str,
-    reason: str | None = None,
-    now: Stamp = None,
-) -> VenueBlackout:
-    get_venue(conn, venue_id)
-    start, end = parse_window(starts_on, ends_on)
-    row = {
-        "venue_id": venue_id,
-        "starts_on": start.isoformat(),
-        "ends_on": end.isoformat(),
-        "reason": (reason or "").strip(),
-    }
-    return _BLACKOUTS.create(conn, row, actor, now)
+add_blackout = _BLACKOUTS.child_creator(
+    get_venue,
+    "venue_id",
+    {"reason": ("optional_text", 500)},
+    dates=("starts_on", "ends_on"),
+    required_dates=("starts_on", "ends_on"),
+    window=("starts_on", "ends_on", "window_inverted", "until must not precede since"),
+)
 
 
 def bookings_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
