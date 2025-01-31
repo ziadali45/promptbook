@@ -12,7 +12,7 @@ from promptbook.performances import get_performance
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 USHER_ROLES = ("usher", "door", "box_office", "cloakroom", "lead")
 SHIFT_STATUSES = ("scheduled", "confirmed", "worked", "no_show", "cancelled")

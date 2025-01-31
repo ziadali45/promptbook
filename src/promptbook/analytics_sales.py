@@ -217,7 +217,5 @@ def price_band_sales(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     )
     band_revenue = sum(int(price_band["revenue_cents"]) for price_band in price_bands)
     for price_band in price_bands:
-        price_band["revenue_share_bp"] = share_bp(
-            int(price_band["revenue_cents"]), band_revenue
-        )
+        price_band["revenue_share_bp"] = share_bp(int(price_band["revenue_cents"]), band_revenue)
     return price_bands

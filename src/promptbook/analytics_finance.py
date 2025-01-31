@@ -182,9 +182,7 @@ def payment_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
         window(since, until),
     )
     for method_row in payment_mix_rows:
-        method_row["net_cents"] = int(method_row["received_cents"]) - int(
-            method_row["paid_cents"]
-        )
+        method_row["net_cents"] = int(method_row["received_cents"]) - int(method_row["paid_cents"])
     return payment_mix_rows
 
 

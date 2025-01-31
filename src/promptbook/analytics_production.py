@@ -167,9 +167,7 @@ def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
             int(casting_show["cast_roles"]),
             int(casting_show["roles"]),
         )
-        casting_show["uncast_roles"] = int(casting_show["roles"]) - int(
-            casting_show["cast_roles"]
-        )
+        casting_show["uncast_roles"] = int(casting_show["roles"]) - int(casting_show["cast_roles"])
     return coverage
 
 
