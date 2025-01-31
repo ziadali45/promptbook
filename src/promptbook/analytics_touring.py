@@ -54,9 +54,7 @@ def travel_cost_by_mode(conn: Conn, *, since: str, until: str) -> list[dict[str,
     )
     for travel_mode in travel_modes:
         passenger_heads = int(travel_mode["passengers"]) or 1
-        travel_mode["cost_per_passenger_cents"] = (
-            int(travel_mode["cost_cents"]) // passenger_heads
-        )
+        travel_mode["cost_per_passenger_cents"] = int(travel_mode["cost_cents"]) // passenger_heads
     return travel_modes
 
 

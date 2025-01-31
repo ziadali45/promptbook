@@ -16,7 +16,7 @@ from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import as_of_day, parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 ASSET_CATEGORIES = (
     "equipment",
@@ -87,9 +87,7 @@ def _asset_values(row: dict[str, Any]) -> None:
     if not row.get("cost_cents"):
         raise conflict("asset_cost_required", "an asset needs a purchase cost")
     if int(row.get("residual_cents") or 0) > int(row["cost_cents"]):
-        raise conflict(
-            "asset_residual_over_cost", "residual value cannot exceed purchase cost"
-        )
+        raise conflict("asset_residual_over_cost", "residual value cannot exceed purchase cost")
 
 
 create_asset = _ASSETS.creator(
@@ -111,7 +109,6 @@ create_asset = _ASSETS.creator(
     row_guard=_asset_values,
     unique_field="code",
 )
-
 
 
 def _asset_guard(
@@ -165,9 +162,7 @@ _ENTRY_SPECS: dict[str, FieldSpec] = {
 }
 get_entry = _ENTRIES.get
 update_entry = _ENTRIES.updater(_ENTRY_SPECS)
-list_entries = _ENTRIES.child_lister(
-    get_asset, "asset_id", "period_on", ENTRY_STATUSES
-)
+list_entries = _ENTRIES.child_lister(get_asset, "asset_id", "period_on", ENTRY_STATUSES)
 
 
 def post_entry(
@@ -188,9 +183,7 @@ def post_entry(
     with mutation(conn, actor, now) as (_actor, stamp):
         asset = get_asset(conn, asset_id)
         if asset.status not in ("in_use", "maintenance"):
-            raise conflict(
-                "asset_not_depreciable", "only a live asset takes depreciation"
-            )
+            raise conflict("asset_not_depreciable", "only a live asset takes depreciation")
         if period_day < asset.acquired_on:
             raise conflict(
                 "depreciation_before_acquired",
@@ -246,9 +239,7 @@ def reverse_entry(
     with mutation(conn, actor, now) as (_actor, stamp):
         entry = get_entry(conn, entry_id)
         if entry.status != "posted":
-            raise conflict(
-                "depreciation_not_posted", "only a posted entry can be reversed"
-            )
+            raise conflict("depreciation_not_posted", "only a posted entry can be reversed")
         asset = get_asset(conn, entry.asset_id)
         update_row(
             conn,

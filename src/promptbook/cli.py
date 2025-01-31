@@ -54,6 +54,8 @@ from promptbook.cli_finance import (
     PAYMENT_LEAVES,
     REPORT_LEAVES,
 )
+from promptbook.cli_fixed_assets import ASSET_LEAVES as FIXED_ASSET_LEAVES
+from promptbook.cli_fixed_assets import ENTRY_LEAVES as DEPRECIATION_LEAVES
 from promptbook.cli_fleet import VEHICLE_BOOKING_LEAVES, VEHICLE_LEAVES
 from promptbook.cli_front import (
     INCIDENT_LEAVES,
@@ -68,8 +70,6 @@ from promptbook.cli_funding import (
     GRANT_LEAVES,
     GRANT_REPORT_LEAVES,
 )
-from promptbook.cli_fixed_assets import ASSET_LEAVES as FIXED_ASSET_LEAVES
-from promptbook.cli_fixed_assets import ENTRY_LEAVES as DEPRECIATION_LEAVES
 from promptbook.cli_gala import EVENT_LEAVES, LOT_LEAVES
 from promptbook.cli_governance import BOARD_ACTION_LEAVES, MEETING_LEAVES
 from promptbook.cli_inventory import (
