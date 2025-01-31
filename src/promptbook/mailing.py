@@ -17,7 +17,7 @@ from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 
 @dataclass(frozen=True)
@@ -40,29 +40,16 @@ get_survey = _SURVEYS.get
 update_survey = _SURVEYS.updater(_SURVEY_SPECS)
 
 
-def create_survey(
-    conn: Conn,
-    production_id: int,
-    *,
-    actor: str,
-    submitted_on: str,
-    patron_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Survey:
-    get_production(conn, production_id)
-    if patron_id is not None:
-        get_patron(conn, patron_id)
-    cleaned = clean_fields(values, _SURVEY_SPECS, partial=False)
-    require_present(cleaned, "survey", "rating")
-    row = {
-        **cleaned,
-        "production_id": production_id,
-        "patron_id": patron_id,
-        "submitted_on": parse_date("submitted_on", submitted_on).isoformat(),
-        "recommend": cleaned.get("recommend") or 0,
-    }
-    return _SURVEYS.create(conn, row, actor, now)
+create_survey = _SURVEYS.child_creator(
+    get_production,
+    "production_id",
+    _SURVEY_SPECS,
+    "rating",
+    defaults={"recommend": 0},
+    dates=("submitted_on",),
+    required_dates=("submitted_on",),
+    refs=(("patron_id", get_patron),),
+)
 
 
 list_surveys = _SURVEYS.child_lister(get_production, "production_id", "submitted_on")

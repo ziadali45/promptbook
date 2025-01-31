@@ -60,34 +60,22 @@ set_asset_status = status_setter(
 )
 
 
-def create_asset(
-    conn: Conn,
-    *,
-    actor: str,
-    production_id: int | None = None,
-    captured_on: str | None = None,
-    rights_until: str | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> MediaAsset:
-    """Register an archive asset with its rights window."""
-    cleaned = clean_fields(values, _ASSET_SPECS, partial=False)
-    require_present(cleaned, "media_asset", "code", "title")
-    captured = parse_date("captured_on", captured_on) if captured_on else None
-    rights = parse_date("rights_until", rights_until) if rights_until else None
-    if captured is not None and rights is not None and rights < captured:
-        raise conflict("media_rights_window", "rights cannot end before the asset was captured")
-    if production_id is not None:
-        get_production(conn, production_id)
-    row = {
-        **cleaned,
-        "kind": cleaned.get("kind") or "photo",
-        "production_id": production_id,
-        "captured_on": captured.isoformat() if captured else None,
-        "rights_until": rights.isoformat() if rights else None,
-        "status": "held",
-    }
-    return _ASSETS.create(conn, row, actor, now, unique_field="code")
+create_asset = _ASSETS.creator(
+    _ASSET_SPECS,
+    "code",
+    "title",
+    defaults={"kind": "photo", "status": "held"},
+    active=False,
+    dates=("captured_on", "rights_until"),
+    refs=(("production_id", get_production),),
+    window=(
+        "captured_on",
+        "rights_until",
+        "media_rights_window",
+        "rights cannot end before the asset was captured",
+    ),
+    unique_field="code",
+)
 
 
 @dataclass(frozen=True)

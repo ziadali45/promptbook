@@ -430,5 +430,14 @@ TABLES: dict[str, tuple[str, ...]] = {
                      "reserve_cents", "winning_bid_cents",
                      "winner", "status", "notes",
                      "created_at", "updated_at"),
+    "fixed_assets": ("id", "code", "name", "category",
+                     "location", "production_id", "acquired_on",
+                     "cost_cents", "residual_cents",
+                     "useful_life_months", "accumulated_cents",
+                     "disposed_on", "status", "notes",
+                     "created_at", "updated_at"),
+    "depreciation_entries": ("id", "asset_id", "period_on",
+                             "amount_cents", "method", "status",
+                             "notes", "created_at", "updated_at"),
 }
 # fmt: on

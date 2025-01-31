@@ -62,32 +62,26 @@ update_sponsor = _SPONSORS.updater(_SPONSOR_SPECS, unique_field="code")
 list_sponsors = _SPONSORS.lister("code", {"status": SPONSOR_STATUSES}, active=False)
 
 
-def create_sponsor(
-    conn: Conn,
-    *,
-    actor: str,
-    starts_on: str | None = None,
-    ends_on: str | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> Sponsor:
-    """Record a sponsor prospect with its pledge."""
-    cleaned = clean_fields(values, _SPONSOR_SPECS, partial=False)
-    require_present(cleaned, "sponsor", "code", "name")
-    start = parse_date("starts_on", starts_on) if starts_on else None
-    finish = parse_date("ends_on", ends_on) if ends_on else None
-    if start is not None and finish is not None and finish < start:
-        raise conflict("sponsor_window_invalid", "sponsorship must end after it starts")
-    row = {
-        **cleaned,
-        "tier": cleaned.get("tier") or "supporter",
-        "pledged_cents": cleaned.get("pledged_cents") or 0,
+create_sponsor = _SPONSORS.creator(
+    _SPONSOR_SPECS,
+    "code",
+    "name",
+    defaults={
+        "tier": "supporter",
+        "pledged_cents": 0,
         "received_cents": 0,
-        "starts_on": start.isoformat() if start else None,
-        "ends_on": finish.isoformat() if finish else None,
         "status": "prospect",
-    }
-    return _SPONSORS.create(conn, row, actor, now, unique_field="code")
+    },
+    active=False,
+    dates=("starts_on", "ends_on"),
+    window=(
+        "starts_on",
+        "ends_on",
+        "sponsor_window_invalid",
+        "sponsorship must end after it starts",
+    ),
+    unique_field="code",
+)
 
 
 set_sponsor_status = status_setter(

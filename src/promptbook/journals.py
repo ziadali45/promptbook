@@ -42,26 +42,14 @@ get_entry = _ENTRIES.get
 update_entry = _ENTRIES.updater(_SPECS)
 
 
-def create_entry(
-    conn: Conn,
-    *,
-    actor: str,
-    entry_on: str,
-    production_id: int | None = None,
-    now: Stamp = None,
-    **values: Any,
-) -> JournalEntry:
-    if production_id is not None:
-        get_production(conn, production_id)
-    cleaned = clean_fields(values, _SPECS, partial=False)
-    row = {
-        **cleaned,
-        "entry_on": parse_date("entry_on", entry_on).isoformat(),
-        "production_id": production_id,
-        "status": "draft",
-        "reversal_of": None,
-    }
-    return _ENTRIES.create(conn, row, actor, now)
+create_entry = _ENTRIES.creator(
+    _SPECS,
+    defaults={"status": "draft", "reversal_of": None},
+    active=False,
+    dates=("entry_on",),
+    required_dates=("entry_on",),
+    refs=(("production_id", get_production),),
+)
 
 
 list_entries = _ENTRIES.lister(

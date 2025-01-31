@@ -6,6 +6,23 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-28
+
+### Added
+
+- Fixed assets and depreciation entries: entries move
+  accumulated value atomically, never below residual,
+  one posted entry per period, reversal gives the amount
+  back, with register and depreciation-due reports.
+
+### Changed
+
+- Creator seam now carries row guards, parent guards,
+  unique scopes, and parent-field creation; production,
+  grant, invoice, bill, donation, media, press, lost
+  property, sponsor, vehicle, role, scene, ticket-type,
+  set-piece, and blackout creators share it.
+
 ## [0.14.0] - 2026-12-28
 
 ### Added

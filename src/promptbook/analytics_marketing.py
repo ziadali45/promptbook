@@ -16,7 +16,7 @@ from promptbook.store import Conn, query_dicts
 
 def campaign_return(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
     """Spend versus attributed revenue per campaign."""
-    rows = query_dicts(
+    campaign_returns = query_dicts(
         conn,
         """
         SELECT c.id AS campaign_id, c.code, c.name, c.status,
@@ -31,16 +31,22 @@ def campaign_return(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
         """,
         (require_limit(limit),),
     )
-    for row in rows:
-        row["budget_used_bp"] = share_bp(int(row["spent_cents"]), int(row["budget_cents"]))
-        row["return_bp"] = share_bp(int(row["attributed_cents"]), int(row["spent_cents"]))
-    return rows
+    for campaign_return_row in campaign_returns:
+        campaign_return_row["budget_used_bp"] = share_bp(
+            int(campaign_return_row["spent_cents"]),
+            int(campaign_return_row["budget_cents"]),
+        )
+        campaign_return_row["return_bp"] = share_bp(
+            int(campaign_return_row["attributed_cents"]),
+            int(campaign_return_row["spent_cents"]),
+        )
+    return campaign_returns
 
 
 def press_conversion(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Press invitations, attendance, and quote yield per outlet."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    press_start, press_end = window(since, until)
+    press_outlets = query_dicts(
         conn,
         """
         SELECT i.outlet, COUNT(*) AS invitations,
@@ -52,9 +58,9 @@ def press_conversion(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         WHERE perf.performance_on BETWEEN ? AND ?
         GROUP BY i.outlet ORDER BY invitations DESC, i.outlet
         """,
-        (start, end),
+        (press_start, press_end),
     )
-    return with_share(rows, "attendance_bp", "attended", "invitations")
+    return with_share(press_outlets, "attendance_bp", "attended", "invitations")
 
 
 def asset_approval(conn: Conn) -> list[dict[str, Any]]:
@@ -76,8 +82,8 @@ def asset_approval(conn: Conn) -> list[dict[str, Any]]:
 
 def channel_efficiency(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Marketing spend efficiency per channel across all campaigns."""
-    start, end = window(since, until)
-    channels = query_dicts(
+    channel_start, channel_end = window(since, until)
+    marketing_channels = query_dicts(
         conn,
         """
         SELECT channel, COUNT(*) AS spend_lines,
@@ -88,19 +94,20 @@ def channel_efficiency(conn: Conn, *, since: str, until: str) -> list[dict[str, 
         WHERE spent_on BETWEEN ? AND ?
         GROUP BY channel ORDER BY spent_cents DESC, channel
         """,
-        (start, end),
+        (channel_start, channel_end),
     )
-    for channel in channels:
-        channel["return_bp"] = share_bp(
-            int(channel["attributed_cents"]), int(channel["spent_cents"])
+    for marketing_channel in marketing_channels:
+        marketing_channel["return_bp"] = share_bp(
+            int(marketing_channel["attributed_cents"]),
+            int(marketing_channel["spent_cents"]),
         )
-    return channels
+    return marketing_channels
 
 
 def campaign_spend_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Weekly marketing spend and attributed revenue pace."""
-    start, end = window(since, until)
-    pace = query_dicts(
+    pace_start, pace_end = window(since, until)
+    weekly_spend = query_dicts(
         conn,
         """
         SELECT strftime('%Y-W%W', spent_on) AS week,
@@ -111,13 +118,13 @@ def campaign_spend_pace(conn: Conn, *, since: str, until: str) -> list[dict[str,
         WHERE spent_on BETWEEN ? AND ?
         GROUP BY week ORDER BY week
         """,
-        (start, end),
+        (pace_start, pace_end),
     )
-    running = 0
-    for week in pace:
-        running += int(week["spent_cents"])
-        week["cumulative_spent_cents"] = running
-    return pace
+    cumulative_spend = 0
+    for spend_week in weekly_spend:
+        cumulative_spend += int(spend_week["spent_cents"])
+        spend_week["cumulative_spent_cents"] = cumulative_spend
+    return weekly_spend
 
 
 def asset_pipeline_by_kind(conn: Conn) -> list[dict[str, Any]]:

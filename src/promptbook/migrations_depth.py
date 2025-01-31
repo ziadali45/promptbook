@@ -249,3 +249,38 @@ MIGRATION_51: tuple[str, ...] = (
     )""",
     "CREATE INDEX auction_lot_idx ON auction_lots (event_id, status)",
 )
+
+
+MIGRATION_52: tuple[str, ...] = (
+    """
+    CREATE TABLE fixed_assets (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'equipment',
+        location TEXT NOT NULL DEFAULT '',
+        production_id INTEGER REFERENCES productions (id),
+        acquired_on TEXT NOT NULL,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        residual_cents INTEGER NOT NULL DEFAULT 0,
+        useful_life_months INTEGER NOT NULL DEFAULT 60,
+        accumulated_cents INTEGER NOT NULL DEFAULT 0,
+        disposed_on TEXT,
+        status TEXT NOT NULL DEFAULT 'in_use',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE depreciation_entries (
+        id INTEGER PRIMARY KEY,
+        asset_id INTEGER NOT NULL
+            REFERENCES fixed_assets (id),
+        period_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        method TEXT NOT NULL DEFAULT 'straight_line',
+        status TEXT NOT NULL DEFAULT 'posted',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX depreciation_asset_idx ON depreciation_entries (asset_id, period_on, status)",
+)

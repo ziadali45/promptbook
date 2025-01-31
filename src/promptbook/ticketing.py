@@ -18,7 +18,7 @@ from promptbook.performances import get_performance
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec, clean_fields, require_present
+from promptbook.validation import FieldSpec, clean_fields
 
 CHANNELS = ("box_office", "online", "phone", "group", "comp")
 SALE_STATUSES = ("confirmed", "refunded", "exchanged", "cancelled")
@@ -58,31 +58,16 @@ update_ticket_type = _TYPES.updater(
 )
 
 
-def create_ticket_type(
-    conn: Conn,
-    performance_id: int,
-    *,
-    actor: str,
-    now: Stamp = None,
-    **values: Any,
-) -> TicketType:
-    get_performance(conn, performance_id)
-    cleaned = clean_fields(values, _TYPE_SPECS, partial=False)
-    require_present(cleaned, "ticket_type", "code", "name")
-    row = {
-        **cleaned,
-        "performance_id": performance_id,
-        "price_cents": cleaned.get("price_cents") or 0,
-        "active": 1,
-    }
-    return _TYPES.create(
-        conn,
-        row,
-        actor,
-        now,
-        unique_field="code",
-        unique_scope={"performance_id": performance_id},
-    )
+create_ticket_type = _TYPES.child_creator(
+    get_performance,
+    "performance_id",
+    _TYPE_SPECS,
+    "code",
+    "name",
+    defaults={"price_cents": 0, "active": 1},
+    unique_field="code",
+    unique_scope_fields=("performance_id",),
+)
 
 
 @dataclass(frozen=True)
