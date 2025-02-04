@@ -93,3 +93,51 @@ def gala_donor_concentration(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_total_share(gala_donors, "winning_share_bp", "winning_cents")
+
+
+def commission_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Open commission fees and delivery risk by writer."""
+    commission_day = as_of_date(as_of)
+    writer_commissions = query_dicts(
+        conn,
+        """
+        SELECT writer, COUNT(*) AS commissions,
+               SUM(status IN ('briefed', 'drafting')) AS undelivered,
+               SUM(delivery_due_on < ?
+                   AND status IN ('briefed', 'drafting')) AS overdue,
+               SUM(fee_cents) AS fee_cents,
+               SUM(paid_cents) AS paid_cents,
+               SUM(fee_cents - paid_cents) AS outstanding_cents,
+               MIN(delivery_due_on) AS earliest_delivery
+        FROM commissions
+        WHERE status != 'abandoned'
+        GROUP BY writer
+        ORDER BY overdue DESC, outstanding_cents DESC, writer
+        """,
+        (commission_day,),
+    )
+    return with_share(writer_commissions, "paid_bp", "paid_cents", "fee_cents")
+
+
+def seat_hold_conversion(conn: Conn) -> list[dict[str, Any]]:
+    """Seat holds by section, confirmed against released or expired."""
+    section_holds = query_dicts(
+        conn,
+        """
+        SELECT s.code AS section_code, s.name AS section_name,
+               s.capacity, COUNT(h.id) AS holds,
+               COALESCE(SUM(h.seats), 0) AS held_seats,
+               COALESCE(SUM(CASE WHEN h.status = 'confirmed'
+                                 THEN h.seats ELSE 0 END), 0)
+                   AS confirmed_seats,
+               COALESCE(SUM(CASE WHEN h.status IN ('released', 'expired')
+                                 THEN h.seats ELSE 0 END), 0)
+                   AS lapsed_seats
+        FROM seat_sections s
+        LEFT JOIN seat_holds h ON h.section_id = s.id
+        WHERE s.active = 1
+        GROUP BY s.id, s.code, s.name, s.capacity
+        ORDER BY confirmed_seats DESC, s.code
+        """,
+    )
+    return with_share(section_holds, "conversion_bp", "confirmed_seats", "held_seats")
