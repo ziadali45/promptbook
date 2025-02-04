@@ -310,4 +310,22 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         analytics_depth.privacy_ageing,
         ("kind", "requests", "unverified", "overdue", "earliest_due", "overdue_bp"),
     ),
+    plain_report_leaf(
+        "gala-donors",
+        "auction value concentration by donor",
+        analytics_depth.gala_donor_concentration,
+        ("donor", "lots", "sold_lots", "reserve_cents", "winning_cents", "winning_share_bp"),
+    ),
+    as_of_report_leaf(
+        "commission-exposure",
+        "open commission fees by writer",
+        analytics_depth.commission_exposure,
+        ("writer", "commissions", "overdue", "fee_cents", "paid_cents", "outstanding_cents"),
+    ),
+    plain_report_leaf(
+        "seat-hold-conversion",
+        "seat hold conversion by section",
+        analytics_depth.seat_hold_conversion,
+        ("section_code", "capacity", "holds", "held_seats", "confirmed_seats", "conversion_bp"),
+    ),
 )
