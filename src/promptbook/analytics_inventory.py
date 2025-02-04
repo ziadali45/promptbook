@@ -16,7 +16,7 @@ from promptbook.store import Conn, query_dicts
 
 def prop_utilisation(conn: Conn) -> list[dict[str, Any]]:
     """Owned versus committed prop quantity per category."""
-    rows = query_dicts(
+    prop_categories = query_dicts(
         conn,
         """
         SELECT p.category, COUNT(DISTINCT p.id) AS prop_kinds,
@@ -34,15 +34,19 @@ def prop_utilisation(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY p.category ORDER BY committed DESC, p.category
         """,
     )
-    for row in rows:
-        row["utilisation_bp"] = share_bp(int(row["committed"]), int(row["owned"]))
-        row["free"] = int(row["owned"]) - int(row["committed"])
-    return rows
+    for prop_category in prop_categories:
+        prop_category["utilisation_bp"] = share_bp(
+            int(prop_category["committed"]), int(prop_category["owned"])
+        )
+        prop_category["free"] = int(prop_category["owned"]) - int(
+            prop_category["committed"]
+        )
+    return prop_categories
 
 
 def costume_cleaning_pipeline(conn: Conn) -> list[dict[str, Any]]:
     """Costume counts per cleaning state, with value tied up in laundry."""
-    rows = query_dicts(
+    cleaning_states = query_dicts(
         conn,
         """
         SELECT cleaning_state, COUNT(*) AS costumes,
@@ -52,13 +56,13 @@ def costume_cleaning_pipeline(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY cleaning_state ORDER BY costumes DESC, cleaning_state
         """,
     )
-    return with_total_share(rows, "costume_share_bp", "costumes")
+    return with_total_share(cleaning_states, "costume_share_bp", "costumes")
 
 
 def fitting_pipeline(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Costume fitting status counts per production, overdue exposed."""
-    day = as_of_date(as_of)
-    pipeline = query_dicts(
+    fitting_day = as_of_date(as_of)
+    fitting_productions = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.title, COUNT(f.id) AS fittings,
@@ -71,16 +75,18 @@ def fitting_pipeline(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE p.active = 1 AND p.status != 'closed'
         GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
         """,
-        (day,),
+        (fitting_day,),
     )
-    for show in pipeline:
-        show["ready_bp"] = share_bp(int(show["ready"]), int(show["fittings"]))
-    return pipeline
+    for fitting_production in fitting_productions:
+        fitting_production["ready_bp"] = share_bp(
+            int(fitting_production["ready"]), int(fitting_production["fittings"])
+        )
+    return fitting_productions
 
 
 def costume_value_by_period(conn: Conn) -> list[dict[str, Any]]:
     """Costume stock value and condition mix per period label."""
-    values = query_dicts(
+    period_values = query_dicts(
         conn,
         """
         SELECT period, COUNT(*) AS costumes,
@@ -91,15 +97,17 @@ def costume_value_by_period(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY period ORDER BY value_cents DESC, period
         """,
     )
-    total = sum(int(row["value_cents"]) for row in values)
-    for row in values:
-        row["value_share_bp"] = share_bp(int(row["value_cents"]), total)
-    return values
+    period_total = sum(int(period_value["value_cents"]) for period_value in period_values)
+    for period_value in period_values:
+        period_value["value_share_bp"] = share_bp(
+            int(period_value["value_cents"]), period_total
+        )
+    return period_values
 
 
 def prop_shortage_by_production(conn: Conn) -> list[dict[str, Any]]:
     """Reserved prop quantity against owned stock, per production."""
-    shortage = query_dicts(
+    production_shortages = query_dicts(
         conn,
         """
         SELECT p.title, COUNT(a.id) AS assignments,
@@ -115,14 +123,17 @@ def prop_shortage_by_production(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY p.title ORDER BY over_reserved DESC, p.title
         """,
     )
-    for show in shortage:
-        show["shortage_bp"] = share_bp(int(show["over_reserved"]), int(show["reserved"]))
-    return shortage
+    for production_shortage in production_shortages:
+        production_shortage["shortage_bp"] = share_bp(
+            int(production_shortage["over_reserved"]),
+            int(production_shortage["reserved"]),
+        )
+    return production_shortages
 
 
 def prop_condition_value(conn: Conn) -> list[dict[str, Any]]:
     """Replacement value at risk per prop condition."""
-    values = query_dicts(
+    condition_values = query_dicts(
         conn,
         """
         SELECT condition, COUNT(*) AS prop_kinds, SUM(quantity) AS items,
@@ -132,10 +143,14 @@ def prop_condition_value(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY condition ORDER BY replacement_cents DESC, condition
         """,
     )
-    total = sum(int(row["replacement_cents"]) for row in values)
-    for row in values:
-        row["value_share_bp"] = share_bp(int(row["replacement_cents"]), total)
-    return values
+    condition_total = sum(
+        int(condition_value["replacement_cents"]) for condition_value in condition_values
+    )
+    for condition_value in condition_values:
+        condition_value["value_share_bp"] = share_bp(
+            int(condition_value["replacement_cents"]), condition_total
+        )
+    return condition_values
 
 
 def prop_location_value(conn: Conn, *, limit: int = 50) -> list[dict[str, Any]]:
@@ -179,8 +194,8 @@ def costume_condition_value(conn: Conn) -> list[dict[str, Any]]:
 
 def fitting_due_pressure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Open fittings by production, overdue alterations flagged."""
-    day = as_of_date(as_of)
-    pressure = query_dicts(
+    pressure_day = as_of_date(as_of)
+    fitting_pressures = query_dicts(
         conn,
         """
         SELECT p.title, COUNT(*) AS open_fittings,
@@ -192,6 +207,6 @@ def fitting_due_pressure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE f.status IN ('scheduled', 'fitted', 'alterations')
         GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
         """,
-        (day,),
+        (pressure_day,),
     )
-    return with_share(pressure, "overdue_bp", "overdue", "open_fittings")
+    return with_share(fitting_pressures, "overdue_bp", "overdue", "open_fittings")
