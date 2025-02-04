@@ -18,8 +18,8 @@ from promptbook.store import Conn, query_dicts
 
 def membership_by_tier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Active memberships and fee income per tier on a date."""
-    day = as_of_date(as_of)
-    tiers = query_dicts(
+    membership_day = as_of_date(as_of)
+    membership_tiers = query_dicts(
         conn,
         """
         SELECT tier, COUNT(*) AS members,
@@ -30,9 +30,9 @@ def membership_by_tier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE status = 'active' AND starts_on <= ? AND ends_on >= ?
         GROUP BY tier ORDER BY members DESC, tier
         """,
-        (day, day, day),
+        (membership_day, membership_day, membership_day),
     )
-    return with_total_share(tiers, "member_share_bp", "members")
+    return with_total_share(membership_tiers, "member_share_bp", "members")
 
 
 def survey_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -102,7 +102,7 @@ def group_booking_pressure(
 
 def patron_consent_mix(conn: Conn) -> list[dict[str, Any]]:
     """Consent reach per patron kind: email, post, both, neither."""
-    mix = query_dicts(
+    consent_segments = query_dicts(
         conn,
         """
         SELECT kind, COUNT(*) AS patrons,
@@ -114,14 +114,16 @@ def patron_consent_mix(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY kind ORDER BY patrons DESC, kind
         """,
     )
-    for segment in mix:
-        segment["email_bp"] = share_bp(int(segment["email_consents"]), int(segment["patrons"]))
-    return mix
+    for consent_segment in consent_segments:
+        consent_segment["email_bp"] = share_bp(
+            int(consent_segment["email_consents"]), int(consent_segment["patrons"])
+        )
+    return consent_segments
 
 
 def mailing_list_health(conn: Conn) -> list[dict[str, Any]]:
     """Subscriber counts and churn share per mailing list."""
-    health = query_dicts(
+    mailing_health = query_dicts(
         conn,
         """
         SELECT m.code, m.name, m.active,
@@ -134,15 +136,17 @@ def mailing_list_health(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY subscribed DESC, m.code
         """,
     )
-    for mailing in health:
-        mailing["churn_bp"] = share_bp(int(mailing["unsubscribed"]), int(mailing["subscriptions"]))
-    return health
+    for mailing_list in mailing_health:
+        mailing_list["churn_bp"] = share_bp(
+            int(mailing_list["unsubscribed"]), int(mailing_list["subscriptions"])
+        )
+    return mailing_health
 
 
 def usher_coverage(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
     """Front-of-house shift coverage per performance in a window."""
-    start, end = window(since, until)
-    coverage = query_dicts(
+    usher_start, usher_end = window(since, until)
+    usher_coverages = query_dicts(
         conn,
         """
         SELECT perf.id AS performance_id, perf.performance_on, p.title,
@@ -157,18 +161,20 @@ def usher_coverage(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]
         GROUP BY perf.id, perf.performance_on, p.title, perf.capacity
         ORDER BY perf.performance_on, p.title
         """,
-        (start, end),
+        (usher_start, usher_end),
     )
-    for show in coverage:
-        seats = int(show["capacity"]) or 1
-        show["seats_per_usher"] = seats // max(int(show["ushers"]), 1)
-    return coverage
+    for usher_coverage_row in usher_coverages:
+        performance_capacity = int(usher_coverage_row["capacity"]) or 1
+        usher_coverage_row["seats_per_usher"] = performance_capacity // max(
+            int(usher_coverage_row["ushers"]), 1
+        )
+    return usher_coverages
 
 
 def lost_property_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Held lost property by age band and storage location."""
-    day = as_of_date(as_of)
-    ageing = query_dicts(
+    lost_day = as_of_date(as_of)
+    lost_locations = query_dicts(
         conn,
         """
         SELECT location, COUNT(*) AS held,
@@ -180,21 +186,23 @@ def lost_property_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         FROM lost_property WHERE status = 'held'
         GROUP BY location ORDER BY held DESC, location
         """,
-        (day, day),
+        (lost_day, lost_day),
     )
-    for place in ageing:
-        place["stale_bp"] = share_bp(int(place["over_90_days"] or 0), int(place["held"]))
-    return ageing
+    for lost_location in lost_locations:
+        lost_location["stale_bp"] = share_bp(
+            int(lost_location["over_90_days"] or 0), int(lost_location["held"])
+        )
+    return lost_locations
 
 
 def membership_renewal_forecast(
     conn: Conn, *, as_of: str, horizon_days: int = 90
 ) -> list[dict[str, Any]]:
     """Memberships expiring inside a horizon, fees at risk per tier."""
-    day = as_of_date(as_of)
+    renewal_day = as_of_date(as_of)
     if isinstance(horizon_days, bool) or not 1 <= horizon_days <= 730:
         raise validation("horizon_invalid", "horizon_days must be 1..730")
-    forecast = query_dicts(
+    renewal_tiers = query_dicts(
         conn,
         """
         SELECT tier, COUNT(*) AS expiring, SUM(fee_cents) AS fees_at_risk_cents,
@@ -203,9 +211,13 @@ def membership_renewal_forecast(
         WHERE status = 'active' AND ends_on BETWEEN ? AND date(?, '+' || ? || ' days')
         GROUP BY tier ORDER BY fees_at_risk_cents DESC, tier
         """,
-        (day, day, horizon_days),
+        (renewal_day, renewal_day, horizon_days),
     )
-    total = sum(int(row["fees_at_risk_cents"]) for row in forecast)
-    for row in forecast:
-        row["risk_share_bp"] = share_bp(int(row["fees_at_risk_cents"]), total)
-    return forecast
+    renewal_total = sum(
+        int(renewal_tier["fees_at_risk_cents"]) for renewal_tier in renewal_tiers
+    )
+    for renewal_tier in renewal_tiers:
+        renewal_tier["risk_share_bp"] = share_bp(
+            int(renewal_tier["fees_at_risk_cents"]), renewal_total
+        )
+    return renewal_tiers
