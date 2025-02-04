@@ -6,6 +6,7 @@ from promptbook import (
     analytics_audience,
     analytics_boxoffice,
     analytics_company,
+    analytics_depth,
     analytics_finance,
     analytics_funding,
     analytics_inventory,
@@ -283,5 +284,30 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         "media assets by rights state",
         lambda conn, as_of: [analytics_company.media_rights_risk(conn, as_of=as_of)],
         ("assets", "cleared", "retired", "lapsed", "expiring_soon", "lapsed_bp"),
+    ),
+    plain_report_leaf(
+        "asset-book",
+        "fixed asset book value by production",
+        analytics_depth.asset_book_by_production,
+        (
+            "production_code",
+            "assets",
+            "cost_cents",
+            "accumulated_cents",
+            "book_value_cents",
+            "written_down_bp",
+        ),
+    ),
+    window_report_leaf(
+        "depreciation-methods",
+        "depreciation by method in a window",
+        analytics_depth.depreciation_by_method,
+        ("method", "entries", "posted_cents", "reversed_cents", "posted_share_bp"),
+    ),
+    as_of_report_leaf(
+        "privacy-ageing",
+        "open privacy requests by kind",
+        analytics_depth.privacy_ageing,
+        ("kind", "requests", "unverified", "overdue", "earliest_due", "overdue_bp"),
     ),
 )
