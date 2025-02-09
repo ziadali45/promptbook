@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
-from promptbook.analytics_depth import asset_book_by_production, depreciation_by_method
+from conftest import CliRunner, make_production, seed_row
+from promptbook.analytics_depth import (
+    asset_book_by_production,
+    commission_exposure,
+    depreciation_by_method,
+    gala_donor_concentration,
+    privacy_ageing,
+    seat_hold_conversion,
+)
 
 
 def test_asset_book_and_depreciation(db: sqlite3.Connection) -> None:
@@ -49,3 +56,47 @@ def test_asset_book_and_depreciation(db: sqlite3.Connection) -> None:
     assert method_rows[0]["posted_cents"] == 10000
     assert method_rows[0]["reversed_cents"] == 5000
     assert method_rows[0]["posted_share_bp"] == 10000
+
+
+def test_privacy_ageing_and_gala_donors(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "privacy_requests",
+        code="PRIV-1",
+        subject_name="Pat",
+        kind="access",
+        owner="Sam",
+        identity_verified=0,
+        received_on="2027-03-01",
+        due_on="2027-03-31",
+        status="received",
+    )
+    privacy_rows = privacy_ageing(db, as_of="2027-04-05")
+    assert privacy_rows[0]["unverified"] == 1
+    assert privacy_rows[0]["overdue"] == 1
+    assert privacy_rows[0]["overdue_bp"] == 10000
+    gala = seed_row(
+        db,
+        "gala_events",
+        code="GALA-1",
+        title="Spring Gala",
+        event_on="2027-04-15",
+        target_cents=100000,
+        raised_cents=75000,
+        status="open",
+    )
+    seed_row(
+        db,
+        "auction_lots",
+        event_id=gala,
+        donor="Poster Donor",
+        title="Poster",
+        reserve_cents=50000,
+        winning_bid_cents=75000,
+        winner="Bidder",
+        status="sold",
+    )
+    donor_rows = gala_donor_concentration(db)
+    assert donor_rows[0]["sold_lots"] == 1
+    assert donor_rows[0]["winning_cents"] == 75000
+    assert donor_rows[0]["winning_share_bp"] == 10000
