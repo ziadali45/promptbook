@@ -100,3 +100,22 @@ def test_privacy_ageing_and_gala_donors(db: sqlite3.Connection) -> None:
     assert donor_rows[0]["sold_lots"] == 1
     assert donor_rows[0]["winning_cents"] == 75000
     assert donor_rows[0]["winning_share_bp"] == 10000
+
+
+def test_commission_exposure(db: sqlite3.Connection) -> None:
+    seed_row(
+        db,
+        "commissions",
+        code="COM-1",
+        title="New Play",
+        writer="Writer One",
+        fee_cents=100000,
+        paid_cents=25000,
+        commissioned_on="2027-01-01",
+        delivery_due_on="2027-03-01",
+        status="drafting",
+    )
+    commission_rows = commission_exposure(db, as_of="2027-03-10")
+    assert commission_rows[0]["overdue"] == 1
+    assert commission_rows[0]["outstanding_cents"] == 75000
+    assert commission_rows[0]["paid_bp"] == 2500
