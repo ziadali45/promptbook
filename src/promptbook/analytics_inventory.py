@@ -38,9 +38,7 @@ def prop_utilisation(conn: Conn) -> list[dict[str, Any]]:
         prop_category["utilisation_bp"] = share_bp(
             int(prop_category["committed"]), int(prop_category["owned"])
         )
-        prop_category["free"] = int(prop_category["owned"]) - int(
-            prop_category["committed"]
-        )
+        prop_category["free"] = int(prop_category["owned"]) - int(prop_category["committed"])
     return prop_categories
 
 
@@ -99,9 +97,7 @@ def costume_value_by_period(conn: Conn) -> list[dict[str, Any]]:
     )
     period_total = sum(int(period_value["value_cents"]) for period_value in period_values)
     for period_value in period_values:
-        period_value["value_share_bp"] = share_bp(
-            int(period_value["value_cents"]), period_total
-        )
+        period_value["value_share_bp"] = share_bp(int(period_value["value_cents"]), period_total)
     return period_values
 
 

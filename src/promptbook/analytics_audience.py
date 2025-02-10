@@ -213,9 +213,7 @@ def membership_renewal_forecast(
         """,
         (renewal_day, renewal_day, horizon_days),
     )
-    renewal_total = sum(
-        int(renewal_tier["fees_at_risk_cents"]) for renewal_tier in renewal_tiers
-    )
+    renewal_total = sum(int(renewal_tier["fees_at_risk_cents"]) for renewal_tier in renewal_tiers)
     for renewal_tier in renewal_tiers:
         renewal_tier["risk_share_bp"] = share_bp(
             int(renewal_tier["fees_at_risk_cents"]), renewal_total

@@ -82,16 +82,10 @@ def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         (ageing_day, ageing_day, ageing_day, ageing_day),
     )
     bucket_order = {"current": 0, "1-30": 1, "31-60": 2, "61-90": 3, "over-90": 4}
-    ageing_buckets.sort(
-        key=lambda ageing_bucket: bucket_order[str(ageing_bucket["bucket"])]
-    )
-    ageing_total = sum(
-        int(ageing_bucket["outstanding_cents"]) for ageing_bucket in ageing_buckets
-    )
+    ageing_buckets.sort(key=lambda ageing_bucket: bucket_order[str(ageing_bucket["bucket"])])
+    ageing_total = sum(int(ageing_bucket["outstanding_cents"]) for ageing_bucket in ageing_buckets)
     for ageing_bucket in ageing_buckets:
-        ageing_bucket["share_bp"] = share_bp(
-            int(ageing_bucket["outstanding_cents"]), ageing_total
-        )
+        ageing_bucket["share_bp"] = share_bp(int(ageing_bucket["outstanding_cents"]), ageing_total)
     return ageing_buckets
 
 
