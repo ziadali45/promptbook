@@ -55,9 +55,7 @@ def sellout_forecast(conn: Conn, performance_id: int, *, as_of: str) -> dict[str
         )
         daily_pace = sold_seats / sales_span
         sellout_days = int((house_capacity - sold_seats) / daily_pace) + 1
-        forecast["projected_sellout_on"] = (
-            forecast_day + timedelta(days=sellout_days)
-        ).isoformat()
+        forecast["projected_sellout_on"] = (forecast_day + timedelta(days=sellout_days)).isoformat()
         forecast["seats_per_day_x10"] = int(daily_pace * 10)
     return forecast
 
