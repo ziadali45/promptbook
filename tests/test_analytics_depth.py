@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import CliRunner, make_production, seed_row
+from conftest import make_production, seed_row
 from promptbook.analytics_depth import (
     asset_book_by_production,
     commission_exposure,
     depreciation_by_method,
     gala_donor_concentration,
     privacy_ageing,
-    seat_hold_conversion,
 )
 
 
