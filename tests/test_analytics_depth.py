@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production, seed_row
+from conftest import CliRunner, make_production, seed_row
 from promptbook.analytics_depth import (
     asset_book_by_production,
     commission_exposure,
     depreciation_by_method,
     gala_donor_concentration,
     privacy_ageing,
+    seat_hold_conversion,
 )
 
 
@@ -118,3 +119,54 @@ def test_commission_exposure(db: sqlite3.Connection) -> None:
     assert commission_rows[0]["overdue"] == 1
     assert commission_rows[0]["outstanding_cents"] == 75000
     assert commission_rows[0]["paid_bp"] == 2500
+
+
+def test_seat_hold_conversion(db: sqlite3.Connection) -> None:
+    venue = seed_row(db, "venues", code="VEN-1", name="Grand", capacity=100)
+    section = seed_row(
+        db,
+        "seat_sections",
+        code="STALLS",
+        venue_id=venue,
+        name="Stalls",
+        capacity=50,
+        price_cents=2500,
+        active=1,
+    )
+    production = make_production(db, code="PROD-SEATS", title="Seat Show")
+    performance = seed_row(
+        db,
+        "performances",
+        production_id=production.id,
+        venue_id=venue,
+        performance_on="2027-03-20",
+        starts_at="19:30",
+        capacity=100,
+        status="scheduled",
+    )
+    seed_row(
+        db,
+        "seat_holds",
+        section_id=section,
+        performance_id=performance,
+        holder="Group",
+        seats=10,
+        held_on="2027-03-01",
+        expires_on="2027-03-10",
+        status="confirmed",
+    )
+    seed_row(
+        db,
+        "seat_holds",
+        section_id=section,
+        performance_id=performance,
+        holder="School",
+        seats=10,
+        held_on="2027-03-01",
+        expires_on="2027-03-10",
+        status="expired",
+    )
+    hold_rows = seat_hold_conversion(db)
+    assert hold_rows[0]["confirmed_seats"] == 10
+    assert hold_rows[0]["lapsed_seats"] == 10
+    assert hold_rows[0]["conversion_bp"] == 5000
