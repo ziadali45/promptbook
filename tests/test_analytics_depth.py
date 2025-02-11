@@ -170,3 +170,42 @@ def test_seat_hold_conversion(db: sqlite3.Connection) -> None:
     assert hold_rows[0]["confirmed_seats"] == 10
     assert hold_rows[0]["lapsed_seats"] == 10
     assert hold_rows[0]["conversion_bp"] == 5000
+
+
+def test_depth_analytics_cli(cli: CliRunner) -> None:
+    cli.ok(
+        "fixed-assets",
+        "add",
+        "--code",
+        "FA-CLI",
+        "--name",
+        "Cli desk",
+        "--category",
+        "lighting",
+        "--acquired-on",
+        "2026-01-15",
+        "--cost-cents",
+        "1200.00",
+        "--residual-cents",
+        "200.00",
+    )
+    asset_rows = cli.ok("analytics", "asset-book")
+    assert asset_rows["items"][0]["production_code"] == "unassigned"
+    assert asset_rows["items"][0]["book_value_cents"] == 120000
+    cli.ok(
+        "privacy-requests",
+        "add",
+        "--code",
+        "PRIV-CLI",
+        "--subject-name",
+        "Pat Patron",
+        "--kind",
+        "access",
+        "--received-on",
+        "2027-03-01",
+        "--due-on",
+        "2027-03-31",
+    )
+    privacy_rows = cli.ok("analytics", "privacy-ageing", "--as-of", "2027-04-05")
+    assert privacy_rows["items"][0]["kind"] == "access"
+    assert privacy_rows["items"][0]["overdue"] == 1
