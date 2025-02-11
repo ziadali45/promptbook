@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.16.0] - 2024-12-28
+
+### Added
+
+- Depth analytics for fixed-asset book value, depreciation
+  methods, privacy ageing, gala donor concentration,
+  commission exposure, and seat-hold conversion.
+
+### Changed
+
+- Analytics reports name windows and rows per report across
+  inventory, funding, audience, box-office, and workforce.
+
 ## [0.15.0] - 2024-12-28
 
 ### Added

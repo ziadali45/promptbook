@@ -151,3 +151,19 @@ promptbook fixed-assets register
 promptbook fixed-assets due --as-of 2026-03-01
 promptbook depreciation-entries reverse --id 1
 ```
+
+## Depth analytics
+
+Cross-register analytics expose fixed-asset book value by
+production, depreciation by method, privacy ageing by kind,
+gala donor concentration, commission exposure by writer,
+and seat-hold conversion by section.
+
+```text
+promptbook analytics asset-book
+promptbook analytics depreciation-methods --since 2026-01-01 --until 2026-02-28
+promptbook analytics privacy-ageing --as-of 2027-04-05
+promptbook analytics gala-donors
+promptbook analytics commission-exposure --as-of 2027-03-10
+promptbook analytics seat-hold-conversion
+```
