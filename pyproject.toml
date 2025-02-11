@@ -50,11 +50,19 @@ line-length = 100
 src = ["src", "tests"]
 
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S"]
-# S608: SQL identifiers come only from the closed TABLES allowlist
-# (store._check_columns); every value is a bound parameter.
-ignore = ["S608"]
 
 [tool.ruff.per-file-ignores]
+# S608: these modules interpolate only closed-allowlist SQL
+# identifiers; every value is a bound parameter.
+"src/promptbook/analytics_operations.py" = ["S608"]
+"src/promptbook/audience.py" = ["S608"]
+"src/promptbook/health.py" = ["S608"]
+"src/promptbook/inventory.py" = ["S608"]
+"src/promptbook/record.py" = ["S608"]
+"src/promptbook/reporting.py" = ["S608"]
+"src/promptbook/search.py" = ["S608"]
+"src/promptbook/store.py" = ["S608"]
+"src/promptbook/transfer.py" = ["S608"]
 "tests/**" = ["S101"]
 
 [tool.mypy]
