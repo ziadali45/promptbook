@@ -16,8 +16,8 @@ from promptbook.store import Conn, query_dicts
 
 def donor_retention(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
     """Donors active in a window who had also given before it."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    retention_start, retention_end = window(since, until)
+    retention_rows = query_dicts(
         conn,
         """
         SELECT COUNT(DISTINCT donor_id) AS donors,
@@ -29,12 +29,16 @@ def donor_retention(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
         FROM donations
         WHERE status = 'received' AND donated_on BETWEEN ? AND ?
         """,
-        (start, start, end),
+        (retention_start, retention_start, retention_end),
     )
-    result = dict(rows[0])
-    result["retention_bp"] = share_bp(int(result["returning_donors"]), int(result["donors"]))
-    result["new_donors"] = int(result["donors"]) - int(result["returning_donors"])
-    return result
+    retention_result = dict(retention_rows[0])
+    retention_result["retention_bp"] = share_bp(
+        int(retention_result["returning_donors"]), int(retention_result["donors"])
+    )
+    retention_result["new_donors"] = int(retention_result["donors"]) - int(
+        retention_result["returning_donors"]
+    )
+    return retention_result
 
 
 def grant_restriction_mix(conn: Conn) -> list[dict[str, Any]]:
@@ -57,8 +61,8 @@ def grant_restriction_mix(conn: Conn) -> list[dict[str, Any]]:
 
 def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
     """Open receivables bucketed by days past due."""
-    day = as_of_date(as_of)
-    buckets = query_dicts(
+    ageing_day = as_of_date(as_of)
+    ageing_buckets = query_dicts(
         conn,
         """
         SELECT CASE
@@ -75,14 +79,14 @@ def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         WHERE status IN ('sent', 'part_paid')
         GROUP BY bucket
         """,
-        (day, day, day, day),
+        (ageing_day, ageing_day, ageing_day, ageing_day),
     )
-    order = {"current": 0, "1-30": 1, "31-60": 2, "61-90": 3, "over-90": 4}
-    buckets.sort(key=lambda bucket: order[str(bucket["bucket"])])
-    total = sum(int(bucket["outstanding_cents"]) for bucket in buckets)
-    for bucket in buckets:
-        bucket["share_bp"] = share_bp(int(bucket["outstanding_cents"]), total)
-    return buckets
+    bucket_order = {"current": 0, "1-30": 1, "31-60": 2, "61-90": 3, "over-90": 4}
+    ageing_buckets.sort(key=lambda ageing_bucket: bucket_order[str(ageing_bucket["bucket"])])
+    ageing_total = sum(int(ageing_bucket["outstanding_cents"]) for ageing_bucket in ageing_buckets)
+    for ageing_bucket in ageing_buckets:
+        ageing_bucket["share_bp"] = share_bp(int(ageing_bucket["outstanding_cents"]), ageing_total)
+    return ageing_buckets
 
 
 def disputed_bill_exposure(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:

@@ -20,10 +20,10 @@ def contract_expiry_horizon(
     conn: Conn, *, as_of: str, horizon_days: int = 60
 ) -> list[dict[str, Any]]:
     """Contracts ending inside a horizon, fees exposed per kind."""
-    day = as_of_date(as_of)
+    contract_day = as_of_date(as_of)
     if isinstance(horizon_days, bool) or not 1 <= horizon_days <= 730:
         raise validation("horizon_invalid", "horizon_days must be 1..730")
-    horizon = query_dicts(
+    contract_horizons = query_dicts(
         conn,
         """
         SELECT kind, COUNT(*) AS contracts,
@@ -35,12 +35,16 @@ def contract_expiry_horizon(
           AND ends_on BETWEEN ? AND date(?, '+' || ? || ' days')
         GROUP BY kind ORDER BY fees_cents DESC, kind
         """,
-        (day, day, horizon_days),
+        (contract_day, contract_day, horizon_days),
     )
-    total = sum(int(row["fees_cents"]) for row in horizon)
-    for row in horizon:
-        row["fee_share_bp"] = share_bp(int(row["fees_cents"]), total)
-    return horizon
+    contract_total = sum(
+        int(contract_horizon["fees_cents"]) for contract_horizon in contract_horizons
+    )
+    for contract_horizon in contract_horizons:
+        contract_horizon["fee_share_bp"] = share_bp(
+            int(contract_horizon["fees_cents"]), contract_total
+        )
+    return contract_horizons
 
 
 def cover_depth_by_production(conn: Conn) -> list[dict[str, Any]]:
