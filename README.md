@@ -72,7 +72,7 @@ are refused.
 - [Technical and stage management](docs/technical.md)
 - [Marketing](docs/marketing.md)
 - [Company operations](docs/company.md)
-- [Commissions, seating, music, procurement, privacy, gala, fixed assets](docs/depth.md)
+- [Commissions, seating, music, procurement, privacy, gala, fixed assets, analytics](docs/depth.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)

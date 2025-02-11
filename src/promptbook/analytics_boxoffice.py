@@ -19,8 +19,8 @@ from promptbook.timeutil import parse_date
 
 def sellout_forecast(conn: Conn, performance_id: int, *, as_of: str) -> dict[str, Any]:
     """Projected sellout date from the recent confirmed sales pace."""
-    day = parse_date("as_of", as_of_date(as_of))
-    rows = query_dicts(
+    forecast_day = parse_date("as_of", as_of_date(as_of))
+    forecast_rows = query_dicts(
         conn,
         """
         SELECT perf.capacity, perf.performance_on,
@@ -33,33 +33,37 @@ def sellout_forecast(conn: Conn, performance_id: int, *, as_of: str) -> dict[str
         """,
         (performance_id,),
     )
-    if not rows:
+    if not forecast_rows:
         raise not_found("performance", performance_id)
-    row = rows[0]
-    sold, capacity = int(row["sold"]), int(row["capacity"])
-    result: dict[str, Any] = {
+    forecast_row = forecast_rows[0]
+    sold_seats = int(forecast_row["sold"])
+    house_capacity = int(forecast_row["capacity"])
+    forecast: dict[str, Any] = {
         "performance_id": performance_id,
-        "capacity": capacity,
-        "sold": sold,
-        "seats_left": max(capacity - sold, 0),
-        "performance_on": row["performance_on"],
+        "capacity": house_capacity,
+        "sold": sold_seats,
+        "seats_left": max(house_capacity - sold_seats, 0),
+        "performance_on": forecast_row["performance_on"],
         "projected_sellout_on": None,
     }
-    if sold >= capacity and capacity > 0:
-        result["projected_sellout_on"] = day.isoformat()
-    elif sold > 0 and row["first_sale"]:
-        span = max((day - parse_date("first_sale", str(row["first_sale"]))).days, 1)
-        pace = sold / span
-        days_left = int((capacity - sold) / pace) + 1
-        result["projected_sellout_on"] = (day + timedelta(days=days_left)).isoformat()
-        result["seats_per_day_x10"] = int(pace * 10)
-    return result
+    if sold_seats >= house_capacity and house_capacity > 0:
+        forecast["projected_sellout_on"] = forecast_day.isoformat()
+    elif sold_seats > 0 and forecast_row["first_sale"]:
+        sales_span = max(
+            (forecast_day - parse_date("first_sale", str(forecast_row["first_sale"]))).days,
+            1,
+        )
+        daily_pace = sold_seats / sales_span
+        sellout_days = int((house_capacity - sold_seats) / daily_pace) + 1
+        forecast["projected_sellout_on"] = (forecast_day + timedelta(days=sellout_days)).isoformat()
+        forecast["seats_per_day_x10"] = int(daily_pace * 10)
+    return forecast
 
 
 def repeat_buyer_rate(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
     """Share of identified buyers who bought more than once."""
-    start, end = window(since, until)
-    rows = query_dicts(
+    buyer_start, buyer_end = window(since, until)
+    buyer_rows = query_dicts(
         conn,
         """
         SELECT COUNT(*) AS buyers,
@@ -75,11 +79,13 @@ def repeat_buyer_rate(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
             GROUP BY buyer_email
         )
         """,
-        (start, end),
+        (buyer_start, buyer_end),
     )
-    result = dict(rows[0])
-    result["repeat_bp"] = share_bp(int(result["repeat_buyers"]), int(result["buyers"]))
-    return result
+    buyer_result = dict(buyer_rows[0])
+    buyer_result["repeat_bp"] = share_bp(
+        int(buyer_result["repeat_buyers"]), int(buyer_result["buyers"])
+    )
+    return buyer_result
 
 
 _WEEKDAYS = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
