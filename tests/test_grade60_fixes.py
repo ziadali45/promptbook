@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_production
+from conftest import make_production, raises_code
 from promptbook.cli import _GROUPS, build_parser
 from promptbook.search import search_registers
+from promptbook.store import apply_migrations
 from promptbook.tables import TABLES
 
 
@@ -51,3 +52,18 @@ def test_search_wildcards_are_literal(db: sqlite3.Connection) -> None:
     assert [hit["code"] for hit in percent_hits] == ["PROD-PCT"]
     underscore_hits = search_registers(db, "A_B")
     assert [hit["code"] for hit in underscore_hits] == ["PROD-UNDER"]
+
+
+def test_migration_checksum_tamper_refused(db: sqlite3.Connection) -> None:
+    recorded = db.execute(
+        "SELECT checksum FROM schema_migrations WHERE version = 52"
+    ).fetchone()
+    assert recorded is not None
+    assert len(str(recorded[0])) == 64
+    db.execute(
+        "UPDATE schema_migrations SET checksum = ? WHERE version = 52",
+        ("0" * 64,),
+    )
+    db.commit()
+    with raises_code("migration_checksum_mismatch"):
+        apply_migrations(db)
