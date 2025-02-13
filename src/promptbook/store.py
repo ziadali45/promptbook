@@ -69,9 +69,7 @@ def _verify_migration_checksums(conn: Conn) -> None:
         conn.execute("ALTER TABLE schema_migrations ADD COLUMN checksum TEXT")
     recorded = {
         int(row[0]): (str(row[1]), row[2])
-        for row in conn.execute(
-            "SELECT version, name, checksum FROM schema_migrations"
-        ).fetchall()
+        for row in conn.execute("SELECT version, name, checksum FROM schema_migrations").fetchall()
     }
     for version, name, statements in MIGRATIONS:
         if version not in recorded:
