@@ -36,3 +36,38 @@ MIGRATION_53: tuple[str, ...] = (
     )""",
     "CREATE INDEX wig_fitting_idx ON wig_fittings (wig_id, status, fitting_on)",
 )
+
+
+MIGRATION_54: tuple[str, ...] = (
+    """
+    CREATE TABLE musician_engagements (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        instrument TEXT NOT NULL,
+        chair_number INTEGER NOT NULL DEFAULT 1,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        starts_on TEXT NOT NULL,
+        ends_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'offered',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE musician_calls (
+        id INTEGER PRIMARY KEY,
+        engagement_id INTEGER NOT NULL
+            REFERENCES musician_engagements (id),
+        performance_id INTEGER REFERENCES performances (id),
+        call_on TEXT NOT NULL,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        doubling_instrument TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX musician_call_idx ON musician_calls (engagement_id, status, call_on)",
+)
