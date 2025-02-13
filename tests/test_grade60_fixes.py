@@ -31,9 +31,7 @@ def test_cli_groups_and_leaves_resolve() -> None:
 def test_tables_allowlist_covers_schema(db: sqlite3.Connection) -> None:
     schema_tables = {
         str(row[0])
-        for row in db.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table'"
-        ).fetchall()
+        for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     }
     assert schema_tables - {"schema_migrations", "sqlite_sequence"} == set(TABLES)
     for table, columns in TABLES.items():
@@ -55,9 +53,7 @@ def test_search_wildcards_are_literal(db: sqlite3.Connection) -> None:
 
 
 def test_migration_checksum_tamper_refused(db: sqlite3.Connection) -> None:
-    recorded = db.execute(
-        "SELECT checksum FROM schema_migrations WHERE version = 52"
-    ).fetchone()
+    recorded = db.execute("SELECT checksum FROM schema_migrations WHERE version = 52").fetchone()
     assert recorded is not None
     assert len(str(recorded[0])) == 64
     db.execute(
