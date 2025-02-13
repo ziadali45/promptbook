@@ -44,6 +44,15 @@ jobs:
       - name: Secret scan
         run: |
           ! git grep -nE '(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{32,})' -- . ':!uv.lock'
+      - name: README quick-start smoke
+        run: |
+          promptbook --database /tmp/promptbook-smoke.db init
+          promptbook --database /tmp/promptbook-smoke.db healthcheck
+          promptbook --database /tmp/promptbook-smoke.db analytics dashboard --as-of 2027-03-01
+      - name: Container smoke
+        run: |
+          docker build -t promptbook-smoke .
+          docker run --rm promptbook-smoke healthcheck
 
   test:
     name: tests (${{ matrix.os }}, py${{ matrix.python }})

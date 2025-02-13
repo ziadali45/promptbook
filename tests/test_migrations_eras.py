@@ -8,6 +8,7 @@ from promptbook import (
     migrations_assets,
     migrations_audience,
     migrations_company,
+    migrations_depth,
     migrations_finance,
     migrations_foundation,
     migrations_people_touring,
@@ -25,12 +26,13 @@ ERA_MODULES = (
     migrations_technical,
     migrations_company,
     migrations_assets,
+    migrations_depth,
 )
 
 
 def test_migration_versions_are_contiguous_from_one() -> None:
     versions = [version for version, _name, _stmts in MIGRATIONS]
-    assert versions == list(range(1, 44))
+    assert versions == list(range(1, len(MIGRATIONS) + 1))
     assert all(statements for _v, _n, statements in MIGRATIONS)
     assert all(name.strip() for _v, name, _s in MIGRATIONS)
 

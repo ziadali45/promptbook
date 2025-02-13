@@ -7,6 +7,7 @@ multi-row write runs in one transaction via ``mutation``.
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -50,6 +51,46 @@ def schema_version(conn: Conn) -> int:
     return int(version)
 
 
+def migration_checksum(name: str, statements: tuple[str, ...]) -> str:
+    """Stable checksum for one shipped migration."""
+    digest = hashlib.sha256()
+    digest.update(name.encode("utf-8"))
+    for statement in statements:
+        digest.update(b"\0")
+        digest.update(statement.encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _verify_migration_checksums(conn: Conn) -> None:
+    columns = {
+        str(row[1]) for row in conn.execute("PRAGMA table_info(schema_migrations)").fetchall()
+    }
+    if "checksum" not in columns:
+        conn.execute("ALTER TABLE schema_migrations ADD COLUMN checksum TEXT")
+    recorded = {
+        int(row[0]): (str(row[1]), row[2])
+        for row in conn.execute("SELECT version, name, checksum FROM schema_migrations").fetchall()
+    }
+    for version, name, statements in MIGRATIONS:
+        if version not in recorded:
+            continue
+        recorded_name, recorded_checksum = recorded[version]
+        expected_checksum = migration_checksum(name, statements)
+        if recorded_name != name or (
+            recorded_checksum is not None and recorded_checksum != expected_checksum
+        ):
+            raise conflict(
+                "migration_checksum_mismatch",
+                f"recorded migration {version} does not match the shipped migration",
+            )
+        if recorded_checksum is None:
+            conn.execute(
+                "UPDATE schema_migrations SET checksum = ? WHERE version = ?",
+                (expected_checksum, version),
+            )
+    conn.commit()
+
+
 def apply_migrations(conn: Conn) -> int:
     current = schema_version(conn)
     latest = MIGRATIONS[-1][0]
@@ -58,8 +99,9 @@ def apply_migrations(conn: Conn) -> int:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations ("
         "version INTEGER PRIMARY KEY, name TEXT NOT NULL,"
-        " applied_at TEXT NOT NULL)"
+        " applied_at TEXT NOT NULL, checksum TEXT)"
     )
+    _verify_migration_checksums(conn)
     for version, name, statements in MIGRATIONS:
         if version <= current:
             continue
@@ -67,8 +109,9 @@ def apply_migrations(conn: Conn) -> int:
             for statement in statements:
                 conn.execute(statement)
             conn.execute(
-                "INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)",
-                (version, name, now_stamp()),
+                "INSERT INTO schema_migrations"
+                " (version, name, applied_at, checksum) VALUES (?, ?, ?, ?)",
+                (version, name, now_stamp(), migration_checksum(name, statements)),
             )
     return schema_version(conn)
 
