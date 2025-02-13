@@ -58,6 +58,7 @@ are refused.
 
 ## Guides
 
+- [Documentation index](docs/index.md)
 - [Getting started](docs/getting-started.md)
 - [Casting](docs/casting.md)
 - [Venues](docs/venues.md)

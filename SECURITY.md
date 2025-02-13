@@ -76,13 +76,19 @@ reproduce against a throwaway database.
 | Search terms | SQL injection via wildcards | Bound LIKE parameters with escaped `%`/`_`, register allowlist |
 | Media rights | Use after rights lapse | Usage refused past `rights_until` or for retired assets |
 | Vehicle bookings | Use past insurance/inspection | Booking refused beyond cover expiry; overlaps refused |
+| Metrics and logs | Record detail reaching stderr, Sentry, or a log aggregator | Metrics expose counts only; Sentry is disabled without `SENTRY_DSN`; treat logs as personal data |
+| Database path | Symlink or world-readable copied backup | `0600` is enforced on the opened path at creation/init; verify ownership and permissions after copying or restoring |
 
 These controls are exercised by tests:
 `tests/test_grade40_fixes.py` pins the owner-only database
-mode and transaction rollback/savepoint behaviour, and the
-transfer tests pin SHA-256 bundle verification before
-restore. CI also runs a tracked-file secret scan and
-`pip-audit` on every change.
+mode and transaction rollback/savepoint behaviour;
+`tests/test_grade60_fixes.py` pins CLI registry coverage,
+the schema allowlist, literal search wildcards, and
+migration checksum tamper refusal; media, vehicle, seating,
+and permission tests pin rights lapse, cover expiry,
+capacity, and self-grant refusal; transfer tests pin
+SHA-256 bundle verification before restore. CI also runs a
+tracked-file secret scan and `pip-audit` on every change.
 
 Rotate `SENTRY_DSN` by issuing a new DSN in the provider
 and updating the environment; no other secret exists to
