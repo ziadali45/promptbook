@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.16.1] - 2024-12-28
+
+### Fixed
+
+- Migration checksums are recorded and verified on open;
+  a tampered recorded migration is refused.
+- SQL lint exemption is narrowed to the allowlisted
+  identifier modules instead of the whole repository.
+- CLI registry, schema allowlist, literal search
+  wildcards, and migration era coverage are pinned by
+  tests; security evidence and onboarding smoke checks
+  are documented and run in CI.
+
 ## [0.16.0] - 2024-12-28
 
 ### Added
