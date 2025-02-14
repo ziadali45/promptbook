@@ -8,7 +8,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing import Any
+
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 WIG_STATUSES = ("in_stock", "in_use", "cleaning", "repair", "retired")
@@ -53,3 +59,43 @@ _WIG_SPECS: dict[str, FieldSpec] = {
     "cost_cents": ("money_cents", (0, 10_000_000_000, False)),
     "notes": ("optional_text", 500),
 }
+get_wig = _WIGS.get
+update_wig = _WIGS.updater(_WIG_SPECS, unique_field="code")
+list_wigs = _WIGS.lister("code", {"status": WIG_STATUSES}, active=False)
+
+add_wig = _WIGS.creator(
+    _WIG_SPECS,
+    "code",
+    "name",
+    defaults={"length_cm": 0, "cost_cents": 0, "status": "in_stock"},
+    active=False,
+    dates=("acquired_on",),
+    refs=(("production_id", get_production),),
+    unique_field="code",
+)
+
+
+def _wig_guard(conn: Conn, wig: Wig, target: str, extra: dict[str, Any]) -> None:
+    if target == "retired":
+        open_fittings = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS open_fittings FROM wig_fittings
+            WHERE wig_id = ? AND status = 'scheduled'
+            """,
+            (wig.id,),
+        )
+        if int(open_fittings[0]["open_fittings"]):
+            raise conflict("wig_has_open_fittings", "settle scheduled fittings first")
+    if target == "in_use" and wig.production_id is None:
+        raise conflict("wig_unassigned", "assign the wig to a production before use")
+
+
+set_wig_status = status_setter(
+    "wig_stock",
+    "wig",
+    get_wig,
+    WIG_STATUSES,
+    WIG_TRANSITIONS,
+    guard=_wig_guard,
+)
