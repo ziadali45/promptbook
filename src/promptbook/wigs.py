@@ -11,6 +11,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
@@ -136,3 +137,38 @@ _FITTING_SPECS: dict[str, FieldSpec] = {
 get_fitting = _FITTINGS.get
 update_fitting = _FITTINGS.updater(_FITTING_SPECS)
 list_fittings = _FITTINGS.child_lister(get_wig, "wig_id", "fitting_on", FITTING_STATUSES)
+
+
+def _fitting_parent_guard(wig: Wig) -> None:
+    if wig.status == "retired":
+        raise conflict("wig_retired", "a retired wig takes no fittings")
+
+
+schedule_fitting = _FITTINGS.child_creator(
+    get_wig,
+    "wig_id",
+    _FITTING_SPECS,
+    defaults={"head_circumference_mm": 0, "fee_cents": 0, "status": "scheduled"},
+    dates=("fitting_on",),
+    required_dates=("fitting_on",),
+    refs=(("person_id", get_person), ("production_id", get_production)),
+    required_refs=("person_id",),
+    parent_guard=_fitting_parent_guard,
+)
+
+
+def _fitting_guard(conn: Conn, fitting: WigFitting, target: str, extra: dict[str, Any]) -> None:
+    if target in ("fitted", "adjusted"):
+        booked_wig = get_wig(conn, fitting.wig_id)
+        if not booked_wig.wearable:
+            raise conflict("wig_not_wearable", "wig must be in stock or in use")
+
+
+set_fitting_status = status_setter(
+    "wig_fittings",
+    "wig_fitting",
+    get_fitting,
+    FITTING_STATUSES,
+    FITTING_TRANSITIONS,
+    guard=_fitting_guard,
+)
