@@ -9,8 +9,14 @@ same transaction, so the two never drift apart.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 ENGAGEMENT_STATUSES = ("offered", "confirmed", "declined", "completed", "cancelled")
@@ -50,3 +56,49 @@ _ENGAGEMENT_SPECS: dict[str, FieldSpec] = {
     "fee_cents": ("money_cents", (0, 10_000_000_000, False)),
     "notes": ("optional_text", 500),
 }
+get_engagement = _ENGAGEMENTS.get
+update_engagement = _ENGAGEMENTS.updater(_ENGAGEMENT_SPECS, unique_field="code")
+list_engagements = _ENGAGEMENTS.lister("starts_on", {"status": ENGAGEMENT_STATUSES}, active=False)
+
+engage_musician = _ENGAGEMENTS.creator(
+    _ENGAGEMENT_SPECS,
+    "code",
+    "instrument",
+    defaults={"chair_number": 1, "fee_cents": 0, "paid_cents": 0, "status": "offered"},
+    active=False,
+    dates=("starts_on", "ends_on"),
+    required_dates=("starts_on", "ends_on"),
+    refs=(("person_id", get_person), ("production_id", get_production)),
+    required_refs=("person_id", "production_id"),
+    window=("starts_on", "ends_on", "engagement_window_invalid", "ends before it starts"),
+    unique_field="code",
+)
+
+
+def _engagement_guard(
+    conn: Conn, engagement: MusicianEngagement, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "confirmed":
+        clashes = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS clashes FROM musician_engagements
+            WHERE person_id = ? AND id != ? AND status = 'confirmed'
+              AND starts_on <= ? AND ends_on >= ?
+            """,
+            (engagement.person_id, engagement.id, engagement.ends_on, engagement.starts_on),
+        )
+        if int(clashes[0]["clashes"]):
+            raise conflict("musician_double_booked", "player already confirmed then")
+    if target == "cancelled" and engagement.paid_cents:
+        raise conflict("engagement_has_payments", "paid engagement cannot cancel")
+
+
+set_engagement_status = status_setter(
+    "musician_engagements",
+    "musician_engagement",
+    get_engagement,
+    ENGAGEMENT_STATUSES,
+    ENGAGEMENT_TRANSITIONS,
+    guard=_engagement_guard,
+)
