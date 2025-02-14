@@ -7,7 +7,6 @@ wear, and retiring a wig with open fittings is refused.
 from __future__ import annotations
 
 from dataclasses import dataclass
-
 from typing import Any
 
 from promptbook.errors import conflict
@@ -99,3 +98,41 @@ set_wig_status = status_setter(
     WIG_TRANSITIONS,
     guard=_wig_guard,
 )
+
+
+FITTING_STATUSES = ("scheduled", "fitted", "adjusted", "cancelled")
+FITTING_TRANSITIONS = {
+    "scheduled": ("fitted", "cancelled"),
+    "fitted": ("adjusted", "scheduled"),
+    "adjusted": ("fitted",),
+    "cancelled": ("scheduled",),
+}
+
+
+@dataclass(frozen=True)
+class WigFitting(TimestampedRecord):
+    wig_id: int
+    person_id: int
+    production_id: int | None
+    fitting_on: str
+    head_circumference_mm: int
+    fee_cents: int
+    status: str
+    alteration_notes: str
+    notes: str
+
+    @property
+    def open_fitting(self) -> bool:
+        return self.status == "scheduled"
+
+
+_FITTINGS = Family("wig_fittings", WigFitting, "wig_fitting")
+_FITTING_SPECS: dict[str, FieldSpec] = {
+    "head_circumference_mm": ("int", (0, 900, False)),
+    "fee_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "alteration_notes": ("optional_text", 500),
+    "notes": ("optional_text", 500),
+}
+get_fitting = _FITTINGS.get
+update_fitting = _FITTINGS.updater(_FITTING_SPECS)
+list_fittings = _FITTINGS.child_lister(get_wig, "wig_id", "fitting_on", FITTING_STATUSES)
