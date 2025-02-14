@@ -102,3 +102,39 @@ set_engagement_status = status_setter(
     ENGAGEMENT_TRANSITIONS,
     guard=_engagement_guard,
 )
+
+
+CALL_STATUSES = ("scheduled", "played", "paid", "absent", "cancelled")
+CALL_TRANSITIONS = {
+    "scheduled": ("played", "absent", "cancelled"),
+    "played": ("scheduled",),
+    "paid": (),
+    "absent": ("scheduled",),
+    "cancelled": ("scheduled",),
+}
+
+
+@dataclass(frozen=True)
+class MusicianCall(TimestampedRecord):
+    engagement_id: int
+    performance_id: int | None
+    call_on: str
+    fee_cents: int
+    doubling_instrument: str
+    status: str
+    notes: str
+
+    @property
+    def settled(self) -> bool:
+        return self.status == "paid"
+
+
+_CALLS = Family("musician_calls", MusicianCall, "musician_call")
+_CALL_SPECS: dict[str, FieldSpec] = {
+    "fee_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "doubling_instrument": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+get_call = _CALLS.get
+update_call = _CALLS.updater(_CALL_SPECS)
+list_calls = _CALLS.child_lister(get_engagement, "engagement_id", "call_on", CALL_STATUSES)
