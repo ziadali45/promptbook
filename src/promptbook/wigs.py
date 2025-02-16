@@ -172,3 +172,43 @@ set_fitting_status = status_setter(
     FITTING_TRANSITIONS,
     guard=_fitting_guard,
 )
+
+
+def wig_stock_by_style(conn: Conn) -> list[dict[str, Any]]:
+    """Wig counts and replacement value grouped by style."""
+    return query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(style, ''), 'unstyled') AS style,
+               COUNT(*) AS wigs,
+               SUM(status = 'in_stock') AS in_stock,
+               SUM(status = 'in_use') AS in_use,
+               SUM(status IN ('cleaning', 'repair')) AS unavailable,
+               SUM(cost_cents) AS cost_cents
+        FROM wig_stock
+        WHERE status != 'retired'
+        GROUP BY style
+        ORDER BY wigs DESC, style
+        """,
+    )
+
+
+def fittings_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Scheduled and completed wig fittings per production."""
+    return query_dicts(
+        conn,
+        """
+        SELECT COALESCE(p.code, 'unassigned') AS production_code,
+               COUNT(f.id) AS fittings,
+               SUM(f.status = 'scheduled') AS scheduled,
+               SUM(f.status IN ('fitted', 'adjusted')) AS completed,
+               SUM(f.fee_cents) AS fee_cents,
+               MIN(CASE WHEN f.status = 'scheduled'
+                        THEN f.fitting_on END) AS next_fitting_on
+        FROM wig_fittings f
+        LEFT JOIN productions p ON p.id = f.production_id
+        WHERE f.status != 'cancelled'
+        GROUP BY p.code
+        ORDER BY scheduled DESC, production_code
+        """,
+    )
