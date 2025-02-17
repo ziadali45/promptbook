@@ -14,6 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
+from promptbook.performances import get_performance
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
@@ -107,7 +108,7 @@ set_engagement_status = status_setter(
 CALL_STATUSES = ("scheduled", "played", "paid", "absent", "cancelled")
 CALL_TRANSITIONS = {
     "scheduled": ("played", "absent", "cancelled"),
-    "played": ("scheduled",),
+    "played": ("paid", "scheduled"),
     "paid": (),
     "absent": ("scheduled",),
     "cancelled": ("scheduled",),
@@ -138,3 +139,35 @@ _CALL_SPECS: dict[str, FieldSpec] = {
 get_call = _CALLS.get
 update_call = _CALLS.updater(_CALL_SPECS)
 list_calls = _CALLS.child_lister(get_engagement, "engagement_id", "call_on", CALL_STATUSES)
+
+
+def _call_parent_guard(engagement: MusicianEngagement) -> None:
+    if engagement.status not in ("offered", "confirmed"):
+        raise conflict("engagement_not_open", "calls need an open engagement")
+
+
+book_call = _CALLS.child_creator(
+    get_engagement,
+    "engagement_id",
+    _CALL_SPECS,
+    defaults={"fee_cents": 0, "status": "scheduled"},
+    dates=("call_on",),
+    required_dates=("call_on",),
+    refs=(("performance_id", get_performance),),
+    parent_guard=_call_parent_guard,
+)
+
+
+def _call_guard(conn: Conn, call: MusicianCall, target: str, extra: dict[str, Any]) -> None:
+    if target == "paid":
+        raise conflict("call_settle_via_settle", "settle through settle so totals move")
+
+
+set_call_status = status_setter(
+    "musician_calls",
+    "musician_call",
+    get_call,
+    CALL_STATUSES,
+    CALL_TRANSITIONS,
+    guard=_call_guard,
+)
