@@ -16,7 +16,7 @@ from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.performances import get_performance
 from promptbook.productions import get_production
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
@@ -171,3 +171,29 @@ set_call_status = status_setter(
     CALL_TRANSITIONS,
     guard=_call_guard,
 )
+
+
+def settle_call(conn: Conn, call_id: int, *, actor: str, now: Stamp = None) -> MusicianCall:
+    """Settle a played call into the engagement paid total."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        played_call = get_call(conn, call_id)
+        if played_call.status != "played":
+            raise conflict("call_not_played", "only a played call can settle")
+        engagement = get_engagement(conn, played_call.engagement_id)
+        update_row(
+            conn,
+            "musician_calls",
+            call_id,
+            {"status": "paid", "updated_at": stamp},
+        )
+        update_row(
+            conn,
+            "musician_engagements",
+            engagement.id,
+            {
+                "paid_cents": engagement.paid_cents + played_call.fee_cents,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(conn, _actor, stamp, "musician_call.settled", "musician_call", call_id, "")
+    return get_call(conn, call_id)
