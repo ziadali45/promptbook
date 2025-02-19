@@ -197,3 +197,41 @@ def settle_call(conn: Conn, call_id: int, *, actor: str, now: Stamp = None) -> M
         )
         audit_event(conn, _actor, stamp, "musician_call.settled", "musician_call", call_id, "")
     return get_call(conn, call_id)
+
+
+def engagement_fees(conn: Conn) -> list[dict[str, Any]]:
+    """Engagement fee and paid totals grouped by instrument."""
+    return query_dicts(
+        conn,
+        """
+        SELECT instrument, COUNT(*) AS engagements,
+               SUM(status = 'confirmed') AS confirmed,
+               SUM(fee_cents) AS fee_cents,
+               SUM(paid_cents) AS paid_cents,
+               SUM(fee_cents - paid_cents) AS outstanding_cents
+        FROM musician_engagements
+        WHERE status IN ('offered', 'confirmed', 'completed')
+        GROUP BY instrument
+        ORDER BY outstanding_cents DESC, instrument
+        """,
+    )
+
+
+def calls_by_instrument(conn: Conn) -> list[dict[str, Any]]:
+    """Played, paid, and absent calls grouped by instrument."""
+    return query_dicts(
+        conn,
+        """
+        SELECT e.instrument, COUNT(c.id) AS calls,
+               SUM(c.status = 'played') AS played_unpaid,
+               SUM(c.status = 'paid') AS paid_calls,
+               SUM(c.status = 'absent') AS absent_calls,
+               SUM(CASE WHEN c.status = 'paid'
+                        THEN c.fee_cents ELSE 0 END) AS paid_cents
+        FROM musician_calls c
+        JOIN musician_engagements e ON e.id = c.engagement_id
+        WHERE c.status != 'cancelled'
+        GROUP BY e.instrument
+        ORDER BY calls DESC, e.instrument
+        """,
+    )
