@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import analytics_depth
+from promptbook import analytics_depth, analytics_season
 from promptbook.cli_report_leaves import (
     as_of_report_leaf,
     plain_report_leaf,
@@ -53,5 +53,17 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
         "seat hold conversion by section",
         analytics_depth.seat_hold_conversion,
         ("section_code", "capacity", "holds", "held_seats", "confirmed_seats", "conversion_bp"),
+    ),
+    plain_report_leaf(
+        "wig-readiness",
+        "wearable wig share by production",
+        analytics_season.wig_readiness_by_production,
+        ("production_code", "wigs", "wearable", "unavailable", "wearable_bp"),
+    ),
+    plain_report_leaf(
+        "musician-exposure",
+        "musician fee exposure by production",
+        analytics_season.musician_exposure_by_production,
+        ("production_code", "engagements", "players", "fee_cents", "outstanding_cents"),
     ),
 )
