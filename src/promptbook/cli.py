@@ -85,6 +85,7 @@ from promptbook.cli_marketing import (
     SPEND_LEAVES,
 )
 from promptbook.cli_music import USAGE_LEAVES, WORK_LEAVES
+from promptbook.cli_musicians import CALL_LEAVES, ENGAGEMENT_LEAVES
 from promptbook.cli_operations import (
     ENROLMENT_LEAVES,
     MEDIA_ASSET_LEAVES,
@@ -142,6 +143,7 @@ from promptbook.cli_tours import (
 )
 from promptbook.cli_transfer import TRANSFER_LEAVES
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
+from promptbook.cli_wigs import FITTING_LEAVES, WIG_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
@@ -265,6 +267,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("auction-lots", "gala auction lots", LOT_LEAVES),
     ("fixed-assets", "fixed assets", FIXED_ASSET_LEAVES),
     ("depreciation-entries", "depreciation entries", DEPRECIATION_LEAVES),
+    ("wigs", "wig stock", WIG_LEAVES),
+    ("wig-fittings", "wig fittings", FITTING_LEAVES),
+    ("musician-engagements", "pit musician engagements", ENGAGEMENT_LEAVES),
+    ("musician-calls", "musician calls", CALL_LEAVES),
 )
 
 
