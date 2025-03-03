@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production
+from conftest import act, make_person, make_production, raises_code
 from promptbook.musicians import (
     MusicianEngagement,
+    book_call,
     engage_musician,
     get_engagement,
+    list_calls,
     list_engagements,
+    set_call_status,
     set_engagement_status,
+    settle_call,
     update_engagement,
 )
 
@@ -42,3 +46,27 @@ def test_engagement_confirmation(db: sqlite3.Connection) -> None:
     assert list_engagements(db, status="confirmed").total == 1
     renamed = act(update_engagement, db, violin_chair.id, instrument="violin")
     assert renamed.chair_number == 1
+
+
+def test_call_settlement_moves_paid_total(db: sqlite3.Connection) -> None:
+    violin_chair = _violinist(db)
+    act(set_engagement_status, db, violin_chair.id, status="confirmed")
+    opening_call = act(
+        book_call,
+        db,
+        violin_chair.id,
+        call_on="2027-03-01",
+        fee_cents=30000,
+        doubling_instrument="viola",
+    )
+    with raises_code("call_not_played"):
+        act(settle_call, db, opening_call.id)
+    act(set_call_status, db, opening_call.id, status="played")
+    with raises_code("call_settle_via_settle"):
+        act(set_call_status, db, opening_call.id, status="paid")
+    settled = act(settle_call, db, opening_call.id)
+    assert settled.settled
+    assert get_engagement(db, violin_chair.id).paid_cents == 30000
+    assert list_calls(db, violin_chair.id, status="paid").total == 1
+    with raises_code("engagement_has_payments"):
+        act(set_engagement_status, db, violin_chair.id, status="cancelled")
