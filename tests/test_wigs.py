@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import CliRunner, act, make_person, make_production, raises_code
+from promptbook.analytics_season import wig_readiness_by_production
 from promptbook.wigs import (
     Wig,
     add_wig,
+    fittings_by_production,
     get_wig,
     list_fittings,
     list_wigs,
@@ -15,6 +17,7 @@ from promptbook.wigs import (
     set_fitting_status,
     set_wig_status,
     update_wig,
+    wig_stock_by_style,
 )
 
 
@@ -70,3 +73,36 @@ def test_fitting_flow_and_retire_guard(db: sqlite3.Connection) -> None:
     act(set_wig_status, db, court_wig.id, status="cleaning")
     with raises_code("wig_not_wearable"):
         act(set_fitting_status, db, first_fitting.id, status="fitted")
+
+
+def test_wig_reports_and_readiness(db: sqlite3.Connection) -> None:
+    hamlet = make_production(db)
+    court_wig = act(
+        add_wig,
+        db,
+        code="WIG-COURT",
+        name="Court wig",
+        style="court",
+        production_id=hamlet.id,
+        cost_cents=60000,
+    )
+    act(add_wig, db, code="WIG-PLAIN", name="Plain wig", style="court", cost_cents=20000)
+    performer = make_person(db)
+    act(
+        schedule_fitting,
+        db,
+        court_wig.id,
+        person_id=performer.id,
+        production_id=hamlet.id,
+        fitting_on="2027-02-21",
+        fee_cents=9000,
+    )
+    style_rows = wig_stock_by_style(db)
+    assert style_rows[0]["style"] == "court"
+    assert style_rows[0]["wigs"] == 2
+    assert style_rows[0]["cost_cents"] == 80000
+    fitting_rows = fittings_by_production(db)
+    assert fitting_rows[0]["production_code"] == "PROD-HAMLET"
+    assert fitting_rows[0]["scheduled"] == 1
+    readiness = wig_readiness_by_production(db)
+    assert readiness[0]["wearable_bp"] == 10000
