@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import CliRunner, act, make_person, make_production, raises_code
+from promptbook.analytics_season import musician_exposure_by_production
 from promptbook.musicians import (
     MusicianEngagement,
     book_call,
+    calls_by_instrument,
     engage_musician,
+    engagement_fees,
     get_engagement,
     list_calls,
     list_engagements,
@@ -70,3 +73,21 @@ def test_call_settlement_moves_paid_total(db: sqlite3.Connection) -> None:
     assert list_calls(db, violin_chair.id, status="paid").total == 1
     with raises_code("engagement_has_payments"):
         act(set_engagement_status, db, violin_chair.id, status="cancelled")
+
+
+def test_musician_reports_and_exposure(db: sqlite3.Connection) -> None:
+    violin_chair = _violinist(db)
+    act(set_engagement_status, db, violin_chair.id, status="confirmed")
+    opening_call = act(book_call, db, violin_chair.id, call_on="2027-03-01", fee_cents=30000)
+    act(set_call_status, db, opening_call.id, status="played")
+    act(settle_call, db, opening_call.id)
+    fee_rows = engagement_fees(db)
+    assert fee_rows[0]["instrument"] == "violin"
+    assert fee_rows[0]["outstanding_cents"] == 210000
+    call_rows = calls_by_instrument(db)
+    assert call_rows[0]["paid_calls"] == 1
+    assert call_rows[0]["paid_cents"] == 30000
+    exposure = musician_exposure_by_production(db)
+    assert exposure[0]["production_code"] == "PROD-HAMLET"
+    assert exposure[0]["players"] == 1
+    assert exposure[0]["paid_bp"] == 1250
