@@ -138,3 +138,58 @@ def test_musician_cli_round_trip(cli: CliRunner) -> None:
         "--status",
         "confirmed",
     )
+
+
+def test_musician_call_cli_settlement(cli: CliRunner) -> None:
+    person = cli.ok(
+        "people", "add", "--code", "PER-OBOE", "--name", "Olive Oboe", "--kind", "musician"
+    )
+    production = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-OBOE",
+        "--title",
+        "Oboe Production",
+        "--playwright",
+        "Cli Writer",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    engagement = cli.ok(
+        "musician-engagements",
+        "add",
+        "--code",
+        "ENG-OBOE",
+        "--instrument",
+        "oboe",
+        "--person-id",
+        str(person["id"]),
+        "--production-id",
+        str(production["id"]),
+        "--starts-on",
+        "2027-03-01",
+        "--ends-on",
+        "2027-03-20",
+        "--fee-cents",
+        "900.00",
+    )
+    call = cli.ok(
+        "musician-calls",
+        "add",
+        "--id",
+        str(engagement["id"]),
+        "--call-on",
+        "2027-03-01",
+        "--fee-cents",
+        "150.00",
+    )
+    cli.ok("musician-calls", "status", "--id", str(call["id"]), "--status", "played")
+    settled = cli.ok("musician-calls", "settle", "--id", str(call["id"]))
+    assert settled["status"] == "paid"
+    fees = cli.ok("musician-engagements", "fees")
+    assert fees["items"][0]["paid_cents"] == 15000
+    exposure = cli.ok("analytics", "musician-exposure")
+    assert exposure["items"] == []
