@@ -106,3 +106,39 @@ def test_wig_reports_and_readiness(db: sqlite3.Connection) -> None:
     assert fitting_rows[0]["scheduled"] == 1
     readiness = wig_readiness_by_production(db)
     assert readiness[0]["wearable_bp"] == 10000
+
+
+def test_wig_cli_round_trip(cli: CliRunner) -> None:
+    cli_wig = cli.ok(
+        "wigs",
+        "add",
+        "--code",
+        "WIG-CLI",
+        "--name",
+        "Cli wig",
+        "--style",
+        "bob",
+        "--cost-cents",
+        "250.00",
+    )
+    assert cli_wig["cost_cents"] == 25000
+    person = cli.ok("people", "add", "--code", "PER-CLI", "--name", "Cli Person", "--kind", "actor")
+    fitting = cli.ok(
+        "wig-fittings",
+        "add",
+        "--id",
+        str(cli_wig["id"]),
+        "--person-id",
+        str(person["id"]),
+        "--fitting-on",
+        "2027-02-22",
+        "--fee-cents",
+        "40.00",
+    )
+    assert fitting["status"] == "scheduled"
+    fitted = cli.ok("wig-fittings", "status", "--id", str(fitting["id"]), "--status", "fitted")
+    assert fitted["status"] == "fitted"
+    by_style = cli.ok("wigs", "by-style")
+    assert by_style["items"][0]["style"] == "bob"
+    readiness = cli.ok("analytics", "wig-readiness")
+    assert readiness["items"] == []
