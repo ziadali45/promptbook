@@ -91,3 +91,50 @@ def test_musician_reports_and_exposure(db: sqlite3.Connection) -> None:
     assert exposure[0]["production_code"] == "PROD-HAMLET"
     assert exposure[0]["players"] == 1
     assert exposure[0]["paid_bp"] == 1250
+
+
+def test_musician_cli_round_trip(cli: CliRunner) -> None:
+    person = cli.ok(
+        "people", "add", "--code", "PER-CELLO", "--name", "Celia Cello", "--kind", "musician"
+    )
+    production = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-CLI",
+        "--title",
+        "Cli Production",
+        "--playwright",
+        "Cli Writer",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    engagement = cli.ok(
+        "musician-engagements",
+        "add",
+        "--code",
+        "ENG-CELLO",
+        "--instrument",
+        "cello",
+        "--person-id",
+        str(person["id"]),
+        "--production-id",
+        str(production["id"]),
+        "--starts-on",
+        "2027-03-01",
+        "--ends-on",
+        "2027-03-20",
+        "--fee-cents",
+        "900.00",
+    )
+    assert engagement["fee_cents"] == 90000
+    cli.ok(
+        "musician-engagements",
+        "status",
+        "--id",
+        str(engagement["id"]),
+        "--status",
+        "confirmed",
+    )
