@@ -74,6 +74,8 @@ are refused.
 - [Marketing](docs/marketing.md)
 - [Company operations](docs/company.md)
 - [Commissions, seating, music, procurement, privacy, gala, fixed assets, analytics](docs/depth.md)
+- [Wigs and fittings](docs/wigs.md)
+- [Pit musicians](docs/musicians.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)
