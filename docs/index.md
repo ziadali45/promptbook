@@ -15,6 +15,8 @@
 - [Marketing](marketing.md)
 - [Company operations](company.md)
 - [Depth families and analytics](depth.md)
+- [Wigs and fittings](wigs.md)
+- [Pit musicians](musicians.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
 - [Error codes](errors.md)
