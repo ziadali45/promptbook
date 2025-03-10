@@ -80,6 +80,8 @@ promptbook analytics invoice-ageing --as-of 2027-03-15
 promptbook analytics guarantees
 promptbook analytics reorder
 promptbook analytics cover-depth
+promptbook analytics wig-readiness
+promptbook analytics musician-exposure
 ```
 
 Attendance refuses a zero or negative limit rather than
