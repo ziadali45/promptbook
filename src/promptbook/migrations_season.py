@@ -1,0 +1,73 @@
+"""Season-depth migrations: wigs, musicians, and later families."""
+
+from __future__ import annotations
+
+MIGRATION_53: tuple[str, ...] = (
+    """
+    CREATE TABLE wig_stock (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        style TEXT NOT NULL DEFAULT '',
+        colour TEXT NOT NULL DEFAULT '',
+        length_cm INTEGER NOT NULL DEFAULT 0,
+        maker TEXT NOT NULL DEFAULT '',
+        location TEXT NOT NULL DEFAULT '',
+        production_id INTEGER REFERENCES productions (id),
+        acquired_on TEXT,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'in_stock',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE wig_fittings (
+        id INTEGER PRIMARY KEY,
+        wig_id INTEGER NOT NULL REFERENCES wig_stock (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER REFERENCES productions (id),
+        fitting_on TEXT NOT NULL,
+        head_circumference_mm INTEGER NOT NULL DEFAULT 0,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        alteration_notes TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX wig_fitting_idx ON wig_fittings (wig_id, status, fitting_on)",
+)
+
+
+MIGRATION_54: tuple[str, ...] = (
+    """
+    CREATE TABLE musician_engagements (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        instrument TEXT NOT NULL,
+        chair_number INTEGER NOT NULL DEFAULT 1,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        paid_cents INTEGER NOT NULL DEFAULT 0,
+        starts_on TEXT NOT NULL,
+        ends_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'offered',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE musician_calls (
+        id INTEGER PRIMARY KEY,
+        engagement_id INTEGER NOT NULL
+            REFERENCES musician_engagements (id),
+        performance_id INTEGER REFERENCES performances (id),
+        call_on TEXT NOT NULL,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        doubling_instrument TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX musician_call_idx ON musician_calls (engagement_id, status, call_on)",
+)

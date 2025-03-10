@@ -6,6 +6,24 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.17.0] - 2024-12-28
+
+### Added
+
+- Wig stock and fittings: fittings complete only while
+  the wig is wearable, and retiring a wig with scheduled
+  fittings is refused.
+- Pit musician engagements and calls: confirmation
+  refuses double-booking, and settling a played call
+  moves its fee into the engagement paid total.
+- Season analytics for wig readiness and musician fee
+  exposure by production.
+
+### Changed
+
+- Depth table allowlists and company/depth analytics
+  leaves split into their own modules.
+
 ## [0.16.1] - 2024-12-28
 
 ### Fixed
