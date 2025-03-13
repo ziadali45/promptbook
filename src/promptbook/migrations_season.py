@@ -105,3 +105,37 @@ MIGRATION_55: tuple[str, ...] = (
     )""",
     "CREATE INDEX effect_check_idx ON effect_checks (effect_id, status, checked_on)",
 )
+
+
+MIGRATION_56: tuple[str, ...] = (
+    """
+    CREATE TABLE rigging_systems (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        venue_id INTEGER REFERENCES venues (id),
+        production_id INTEGER REFERENCES productions (id),
+        load_capacity_kg INTEGER NOT NULL DEFAULT 0,
+        installed_on TEXT,
+        last_inspection_on TEXT,
+        next_inspection_on TEXT,
+        status TEXT NOT NULL DEFAULT 'in_service',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE rigging_inspections (
+        id INTEGER PRIMARY KEY,
+        system_id INTEGER NOT NULL
+            REFERENCES rigging_systems (id),
+        inspected_on TEXT NOT NULL,
+        inspector TEXT NOT NULL,
+        load_tested_kg INTEGER NOT NULL DEFAULT 0,
+        result TEXT NOT NULL DEFAULT 'pending',
+        next_due_on TEXT,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX rigging_inspection_idx ON rigging_inspections (system_id, status)",
+)
