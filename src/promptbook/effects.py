@@ -9,8 +9,13 @@ the count and the spent total together.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 EFFECT_KINDS = ("pyro", "smoke", "flame", "confetti", "water", "strobe")
@@ -53,3 +58,49 @@ _EFFECT_SPECS: dict[str, FieldSpec] = {
     "unit_cost_cents": ("money_cents", (0, 10_000_000_000, False)),
     "notes": ("optional_text", 500),
 }
+get_effect = _EFFECTS.get
+update_effect = _EFFECTS.updater(_EFFECT_SPECS, unique_field="code")
+list_effects = _EFFECTS.lister("code", {"status": EFFECT_STATUSES}, active=False)
+
+plan_effect = _EFFECTS.creator(
+    _EFFECT_SPECS,
+    "code",
+    "name",
+    defaults={
+        "kind": "pyro",
+        "unit_cost_cents": 0,
+        "fired_count": 0,
+        "spent_cents": 0,
+        "status": "planned",
+    },
+    active=False,
+    dates=("licence_expires_on",),
+    refs=(("production_id", get_production),),
+    unique_field="code",
+)
+
+
+def _effect_guard(conn: Conn, effect: SpecialEffect, target: str, extra: dict[str, Any]) -> None:
+    if target == "approved" and not effect.operator_name:
+        raise conflict("effect_operator_required", "name the licensed operator first")
+    if target == "retired":
+        pending = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS pending_checks FROM effect_checks
+            WHERE effect_id = ? AND status = 'scheduled'
+            """,
+            (effect.id,),
+        )
+        if int(pending[0]["pending_checks"]):
+            raise conflict("effect_checks_pending", "settle scheduled checks first")
+
+
+set_effect_status = status_setter(
+    "special_effects",
+    "special_effect",
+    get_effect,
+    EFFECT_STATUSES,
+    EFFECT_TRANSITIONS,
+    guard=_effect_guard,
+)
