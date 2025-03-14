@@ -9,9 +9,15 @@ failed result takes the system out of service at once.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
+from promptbook.venues import get_venue
 
 SYSTEM_STATUSES = ("in_service", "out_of_service", "decommissioned")
 SYSTEM_TRANSITIONS = {
@@ -46,3 +52,44 @@ _SYSTEM_SPECS: dict[str, FieldSpec] = {
     "load_capacity_kg": ("int", (0, 100000, False)),
     "notes": ("optional_text", 500),
 }
+get_system = _SYSTEMS.get
+update_system = _SYSTEMS.updater(_SYSTEM_SPECS, unique_field="code")
+list_systems = _SYSTEMS.lister("code", {"status": SYSTEM_STATUSES}, active=False)
+
+install_system = _SYSTEMS.creator(
+    _SYSTEM_SPECS,
+    "code",
+    "name",
+    defaults={"load_capacity_kg": 0, "status": "in_service"},
+    active=False,
+    dates=("installed_on", "last_inspection_on", "next_inspection_on"),
+    refs=(("venue_id", get_venue), ("production_id", get_production)),
+    unique_field="code",
+)
+
+
+def _system_guard(conn: Conn, system: RiggingSystem, target: str, extra: dict[str, Any]) -> None:
+    if target == "in_service" and system.next_inspection_on is None:
+        raise conflict("rigging_inspection_missing", "inspect before returning to service")
+    if target == "decommissioned":
+        scheduled = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS scheduled_inspections
+            FROM rigging_inspections
+            WHERE system_id = ? AND status = 'scheduled'
+            """,
+            (system.id,),
+        )
+        if int(scheduled[0]["scheduled_inspections"]):
+            raise conflict("rigging_inspections_scheduled", "settle inspections first")
+
+
+set_system_status = status_setter(
+    "rigging_systems",
+    "rigging_system",
+    get_system,
+    SYSTEM_STATUSES,
+    SYSTEM_TRANSITIONS,
+    guard=_system_guard,
+)
