@@ -104,3 +104,39 @@ set_effect_status = status_setter(
     EFFECT_TRANSITIONS,
     guard=_effect_guard,
 )
+
+
+CHECK_RESULTS = ("pending", "passed", "failed")
+CHECK_STATUSES = ("scheduled", "completed", "cancelled")
+CHECK_TRANSITIONS = {
+    "scheduled": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": ("scheduled",),
+}
+
+
+@dataclass(frozen=True)
+class EffectCheck(TimestampedRecord):
+    effect_id: int
+    checked_on: str
+    checker: str
+    result: str
+    exclusion_metres: int
+    status: str
+    notes: str
+
+    @property
+    def passed(self) -> bool:
+        return self.status == "completed" and self.result == "passed"
+
+
+_CHECKS = Family("effect_checks", EffectCheck, "effect_check")
+_CHECK_SPECS: dict[str, FieldSpec] = {
+    "checker": ("text", 160),
+    "result": ("choice", CHECK_RESULTS),
+    "exclusion_metres": ("int", (0, 500, False)),
+    "notes": ("optional_text", 500),
+}
+get_check = _CHECKS.get
+update_check = _CHECKS.updater(_CHECK_SPECS)
+list_checks = _CHECKS.child_lister(get_effect, "effect_id", "checked_on", CHECK_STATUSES)
