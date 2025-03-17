@@ -140,3 +140,35 @@ _CHECK_SPECS: dict[str, FieldSpec] = {
 get_check = _CHECKS.get
 update_check = _CHECKS.updater(_CHECK_SPECS)
 list_checks = _CHECKS.child_lister(get_effect, "effect_id", "checked_on", CHECK_STATUSES)
+
+
+def _check_parent_guard(effect: SpecialEffect) -> None:
+    if effect.status == "retired":
+        raise conflict("effect_retired", "a retired effect takes no checks")
+
+
+schedule_check = _CHECKS.child_creator(
+    get_effect,
+    "effect_id",
+    _CHECK_SPECS,
+    "checker",
+    defaults={"result": "pending", "exclusion_metres": 0, "status": "scheduled"},
+    dates=("checked_on",),
+    required_dates=("checked_on",),
+    parent_guard=_check_parent_guard,
+)
+
+
+def _check_guard(conn: Conn, check: EffectCheck, target: str, extra: dict[str, Any]) -> None:
+    if target == "completed" and check.result == "pending":
+        raise conflict("effect_check_result_required", "record pass or fail first")
+
+
+set_check_status = status_setter(
+    "effect_checks",
+    "effect_check",
+    get_check,
+    CHECK_STATUSES,
+    CHECK_TRANSITIONS,
+    guard=_check_guard,
+)
