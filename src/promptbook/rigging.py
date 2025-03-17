@@ -93,3 +93,42 @@ set_system_status = status_setter(
     SYSTEM_TRANSITIONS,
     guard=_system_guard,
 )
+
+
+INSPECTION_RESULTS = ("pending", "passed", "failed")
+INSPECTION_STATUSES = ("scheduled", "completed", "cancelled")
+INSPECTION_TRANSITIONS = {
+    "scheduled": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": ("scheduled",),
+}
+
+
+@dataclass(frozen=True)
+class RiggingInspection(TimestampedRecord):
+    system_id: int
+    inspected_on: str
+    inspector: str
+    load_tested_kg: int
+    result: str
+    next_due_on: str | None
+    status: str
+    notes: str
+
+    @property
+    def passed(self) -> bool:
+        return self.status == "completed" and self.result == "passed"
+
+
+_INSPECTIONS = Family("rigging_inspections", RiggingInspection, "rigging_inspection")
+_INSPECTION_SPECS: dict[str, FieldSpec] = {
+    "inspector": ("text", 160),
+    "load_tested_kg": ("int", (0, 100000, False)),
+    "result": ("choice", INSPECTION_RESULTS),
+    "notes": ("optional_text", 500),
+}
+get_inspection = _INSPECTIONS.get
+update_inspection = _INSPECTIONS.updater(_INSPECTION_SPECS)
+list_inspections = _INSPECTIONS.child_lister(
+    get_system, "system_id", "inspected_on", INSPECTION_STATUSES
+)
