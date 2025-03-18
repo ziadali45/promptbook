@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
-from promptbook import analytics_company, analytics_depth, analytics_season
+from promptbook import (
+    analytics_company,
+    analytics_depth,
+    analytics_funding,
+    analytics_inventory,
+    analytics_marketing,
+    analytics_operations,
+    analytics_patrons,
+    analytics_planning,
+    analytics_season,
+)
 from promptbook.cli_report_leaves import (
     as_of_report_leaf,
     plain_report_leaf,
@@ -123,5 +133,45 @@ COMPANY_LEAVES: tuple[Leaf, ...] = (
         "sponsor pledges by status",
         analytics_company.sponsor_pipeline,
         ("status", "sponsors", "pledged_cents", "received_cents", "promised_benefits"),
+    ),
+)
+
+
+OPERATIONS_LEAVES: tuple[Leaf, ...] = (
+    as_of_report_leaf(
+        "disputed-bills",
+        "disputed supplier bills by supplier",
+        analytics_funding.disputed_bill_exposure,
+        ("supplier", "bills", "disputed_cents", "earliest_due", "dispute_share_bp"),
+    ),
+    plain_report_leaf(
+        "campaign-status",
+        "campaign budgets by lifecycle status",
+        analytics_marketing.campaign_status_mix,
+        ("status", "campaigns", "budget_cents", "productions", "budget_share_bp"),
+    ),
+    as_of_report_leaf(
+        "fitting-pressure",
+        "open costume fittings by production",
+        analytics_inventory.fitting_due_pressure,
+        ("title", "open_fittings", "in_alterations", "overdue", "overdue_bp"),
+    ),
+    window_report_leaf(
+        "audit-volume",
+        "audit events per day",
+        analytics_operations.audit_daily_volume,
+        ("day", "events", "actors", "entities", "event_share_bp"),
+    ),
+    plain_report_leaf(
+        "scene-time",
+        "estimated running time by production",
+        analytics_planning.scene_running_time,
+        ("title", "scenes", "estimated_minutes", "cut_scenes", "staged_bp"),
+    ),
+    window_report_leaf(
+        "usher-reliability",
+        "usher no-shows against worked shifts",
+        analytics_patrons.usher_no_show_rate,
+        ("name", "worked", "no_shows", "shifts", "no_show_bp"),
     ),
 )
