@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
@@ -172,3 +172,48 @@ set_check_status = status_setter(
     CHECK_TRANSITIONS,
     guard=_check_guard,
 )
+
+
+def fire_effect(
+    conn: Conn,
+    effect_id: int,
+    *,
+    actor: str,
+    fired_on: str,
+    now: Stamp = None,
+) -> SpecialEffect:
+    """Fire an approved effect after a passed safety check."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        approved_effect = get_effect(conn, effect_id)
+        if approved_effect.status != "approved":
+            raise conflict("effect_not_approved", "only an approved effect can fire")
+        if (
+            approved_effect.licence_expires_on is not None
+            and approved_effect.licence_expires_on < fired_on
+        ):
+            raise conflict("effect_licence_expired", "operator licence has expired")
+        passed_checks = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS passed_checks FROM effect_checks
+            WHERE effect_id = ? AND status = 'completed'
+              AND result = 'passed' AND checked_on <= ?
+            """,
+            (effect_id, fired_on),
+        )
+        if not int(passed_checks[0]["passed_checks"]):
+            raise conflict("effect_check_required", "a passed check must come first")
+        update_row(
+            conn,
+            "special_effects",
+            effect_id,
+            {
+                "fired_count": approved_effect.fired_count + 1,
+                "spent_cents": approved_effect.spent_cents + approved_effect.unit_cost_cents,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn, _actor, stamp, "special_effect.fired", "special_effect", effect_id, fired_on
+        )
+    return get_effect(conn, effect_id)
