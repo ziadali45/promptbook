@@ -217,3 +217,37 @@ def fire_effect(
             conn, _actor, stamp, "special_effect.fired", "special_effect", effect_id, fired_on
         )
     return get_effect(conn, effect_id)
+
+
+def effects_by_kind(conn: Conn) -> list[dict[str, Any]]:
+    """Effect counts, firings, and spend grouped by kind."""
+    return query_dicts(
+        conn,
+        """
+        SELECT kind, COUNT(*) AS effects,
+               SUM(status = 'approved') AS approved,
+               SUM(fired_count) AS firings,
+               SUM(spent_cents) AS spent_cents
+        FROM special_effects
+        WHERE status != 'retired'
+        GROUP BY kind
+        ORDER BY spent_cents DESC, kind
+        """,
+    )
+
+
+def checks_by_result(conn: Conn) -> list[dict[str, Any]]:
+    """Completed safety checks grouped by result."""
+    return query_dicts(
+        conn,
+        """
+        SELECT result, COUNT(*) AS checks,
+               COUNT(DISTINCT effect_id) AS effects,
+               MAX(exclusion_metres) AS widest_exclusion_metres,
+               MAX(checked_on) AS latest_check_on
+        FROM effect_checks
+        WHERE status = 'completed'
+        GROUP BY result
+        ORDER BY checks DESC, result
+        """,
+    )
