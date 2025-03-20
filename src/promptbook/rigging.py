@@ -132,3 +132,39 @@ update_inspection = _INSPECTIONS.updater(_INSPECTION_SPECS)
 list_inspections = _INSPECTIONS.child_lister(
     get_system, "system_id", "inspected_on", INSPECTION_STATUSES
 )
+
+
+def _inspection_parent_guard(system: RiggingSystem) -> None:
+    if system.status == "decommissioned":
+        raise conflict("rigging_decommissioned", "decommissioned systems take no inspections")
+
+
+schedule_inspection = _INSPECTIONS.child_creator(
+    get_system,
+    "system_id",
+    _INSPECTION_SPECS,
+    "inspector",
+    defaults={"load_tested_kg": 0, "result": "pending", "status": "scheduled"},
+    dates=("inspected_on", "next_due_on"),
+    required_dates=("inspected_on",),
+    parent_guard=_inspection_parent_guard,
+)
+
+
+def _inspection_guard(
+    conn: Conn, inspection: RiggingInspection, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "completed":
+        raise conflict(
+            "inspection_complete_via_complete", "complete through complete so dates move"
+        )
+
+
+set_inspection_status = status_setter(
+    "rigging_inspections",
+    "rigging_inspection",
+    get_inspection,
+    INSPECTION_STATUSES,
+    INSPECTION_TRANSITIONS,
+    guard=_inspection_guard,
+)
