@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 from promptbook.venues import get_venue
@@ -168,3 +168,45 @@ set_inspection_status = status_setter(
     INSPECTION_TRANSITIONS,
     guard=_inspection_guard,
 )
+
+
+def complete_inspection(
+    conn: Conn, inspection_id: int, *, actor: str, now: Stamp = None
+) -> RiggingInspection:
+    """Complete an inspection, moving the system dates with it."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        inspection = get_inspection(conn, inspection_id)
+        if inspection.status != "scheduled":
+            raise conflict("inspection_not_scheduled", "only a scheduled inspection completes")
+        if inspection.result == "pending":
+            raise conflict("inspection_result_required", "record pass or fail first")
+        system = get_system(conn, inspection.system_id)
+        if inspection.load_tested_kg > system.load_capacity_kg:
+            raise conflict("rigging_overload_test", "load test exceeds rated capacity")
+        update_row(
+            conn,
+            "rigging_inspections",
+            inspection_id,
+            {"status": "completed", "updated_at": stamp},
+        )
+        update_row(
+            conn,
+            "rigging_systems",
+            system.id,
+            {
+                "last_inspection_on": inspection.inspected_on,
+                "next_inspection_on": inspection.next_due_on,
+                "status": "in_service" if inspection.result == "passed" else "out_of_service",
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn,
+            _actor,
+            stamp,
+            "rigging_inspection.completed",
+            "rigging_inspection",
+            inspection_id,
+            inspection.result,
+        )
+    return get_inspection(conn, inspection_id)
