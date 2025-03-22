@@ -210,3 +210,36 @@ def complete_inspection(
             inspection.result,
         )
     return get_inspection(conn, inspection_id)
+
+
+def systems_by_status(conn: Conn) -> list[dict[str, Any]]:
+    """Rigging systems and rated capacity grouped by status."""
+    return query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS systems,
+               SUM(load_capacity_kg) AS capacity_kg,
+               SUM(next_inspection_on IS NULL) AS unscheduled,
+               MIN(next_inspection_on) AS earliest_due_on
+        FROM rigging_systems
+        GROUP BY status
+        ORDER BY systems DESC, status
+        """,
+    )
+
+
+def inspections_by_result(conn: Conn) -> list[dict[str, Any]]:
+    """Completed rigging inspections grouped by result."""
+    return query_dicts(
+        conn,
+        """
+        SELECT result, COUNT(*) AS inspections,
+               COUNT(DISTINCT system_id) AS systems,
+               MAX(load_tested_kg) AS heaviest_test_kg,
+               MAX(inspected_on) AS latest_inspection_on
+        FROM rigging_inspections
+        WHERE status = 'completed'
+        GROUP BY result
+        ORDER BY inspections DESC, result
+        """,
+    )
