@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from promptbook import effects
-from promptbook.cli_register import stateful_leaves
+from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import action_leaf, plain_report_leaf
 from promptbook.cli_specs import CODE, NOTES, ArgSpec, Leaf
 
@@ -40,6 +40,36 @@ EFFECT_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             "special effects grouped by kind",
             effects.effects_by_kind,
             ("kind", "effects", "approved", "firings", "spent_cents"),
+        ),
+    ),
+)
+
+
+_CHECK: tuple[ArgSpec, ...] = (
+    ("checker", "text", None),
+    ("result", "choice", effects.CHECK_RESULTS),
+    ("exclusion_metres", "int", None),
+    NOTES,
+)
+
+CHECK_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="effect check",
+    specs=_CHECK,
+    creator=effects.schedule_check,
+    lister=effects.list_checks,
+    getter=effects.get_check,
+    updater=effects.update_check,
+    statuses=effects.CHECK_STATUSES,
+    setter=effects.set_check_status,
+    list_fields=("id", "checked_on", "checker", "result", "status"),
+    add_specs=(("checked_on", "text", None),),
+    add_required=("checker", "checked_on"),
+    extra=(
+        plain_report_leaf(
+            "by-result",
+            "effect checks grouped by result",
+            effects.checks_by_result,
+            ("result", "checks", "effects", "widest_exclusion_metres"),
         ),
     ),
 )
