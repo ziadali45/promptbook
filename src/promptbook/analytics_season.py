@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import with_share
+from promptbook.analytics_common import as_of_date, with_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -47,3 +47,51 @@ def musician_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(production_players, "paid_bp", "paid_cents", "fee_cents")
+
+
+def effect_risk_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Approved effects without a passed check, per production."""
+    production_effects = query_dicts(
+        conn,
+        """
+        SELECT p.code AS production_code, p.title AS production_title,
+               COUNT(e.id) AS effects,
+               SUM(e.status = 'approved') AS approved,
+               SUM(e.status = 'approved' AND NOT EXISTS (
+                   SELECT 1 FROM effect_checks c
+                   WHERE c.effect_id = e.id
+                     AND c.status = 'completed'
+                     AND c.result = 'passed'
+               )) AS unchecked_approved,
+               SUM(e.spent_cents) AS spent_cents
+        FROM productions p
+        JOIN special_effects e ON e.production_id = p.id
+        WHERE e.status != 'retired'
+        GROUP BY p.code, p.title
+        ORDER BY unchecked_approved DESC, production_code
+        """,
+    )
+    return with_share(production_effects, "unchecked_bp", "unchecked_approved", "approved")
+
+
+def rigging_due_by_venue(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Rigging inspections due or overdue at each venue."""
+    rigging_day = as_of_date(as_of)
+    venue_systems = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(v.code, 'unassigned') AS venue_code,
+               COUNT(s.id) AS systems,
+               SUM(s.status = 'in_service') AS in_service,
+               SUM(s.next_inspection_on IS NOT NULL
+                   AND s.next_inspection_on < ?) AS overdue,
+               MIN(s.next_inspection_on) AS earliest_due_on
+        FROM rigging_systems s
+        LEFT JOIN venues v ON v.id = s.venue_id
+        WHERE s.status != 'decommissioned'
+        GROUP BY v.code
+        ORDER BY overdue DESC, venue_code
+        """,
+        (rigging_day,),
+    )
+    return with_share(venue_systems, "overdue_bp", "overdue", "systems")
