@@ -76,6 +76,18 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
         analytics_season.musician_exposure_by_production,
         ("production_code", "engagements", "players", "fee_cents", "outstanding_cents"),
     ),
+    plain_report_leaf(
+        "effect-risk",
+        "approved effects without a passed check",
+        analytics_season.effect_risk_by_production,
+        ("production_code", "effects", "approved", "unchecked_approved", "unchecked_bp"),
+    ),
+    as_of_report_leaf(
+        "rigging-due",
+        "rigging inspections due by venue",
+        analytics_season.rigging_due_by_venue,
+        ("venue_code", "systems", "in_service", "overdue", "earliest_due_on", "overdue_bp"),
+    ),
 )
 
 
