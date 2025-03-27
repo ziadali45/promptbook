@@ -42,6 +42,8 @@ from promptbook.cli_depth import (
     INSTALMENT_LEAVES,
     LICENCE_LEAVES,
 )
+from promptbook.cli_effects import CHECK_LEAVES as EFFECT_CHECK_LEAVES
+from promptbook.cli_effects import EFFECT_LEAVES
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
@@ -116,6 +118,7 @@ from promptbook.cli_planning import (
 from promptbook.cli_privacy import REQUEST_LEAVES, STEP_LEAVES
 from promptbook.cli_procurement import ORDER_LEAVES, ORDER_LINE_LEAVES
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
+from promptbook.cli_rigging import INSPECTION_LEAVES, SYSTEM_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_seating import HOLD_LEAVES, SECTION_LEAVES
 from promptbook.cli_specs import Leaf
@@ -273,6 +276,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("wig-fittings", "wig fittings", WIG_FITTING_LEAVES),
     ("musician-engagements", "pit musician engagements", ENGAGEMENT_LEAVES),
     ("musician-calls", "musician calls", MUSICIAN_CALL_LEAVES),
+    ("special-effects", "special effects", EFFECT_LEAVES),
+    ("effect-checks", "effect safety checks", EFFECT_CHECK_LEAVES),
+    ("rigging-systems", "rigging systems", SYSTEM_LEAVES),
+    ("rigging-inspections", "rigging inspections", INSPECTION_LEAVES),
 )
 
 
