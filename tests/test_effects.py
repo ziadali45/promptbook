@@ -4,14 +4,22 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production, raises_code
+from conftest import CliRunner, act, make_production, raises_code
+from promptbook.analytics_season import effect_risk_by_production
 from promptbook.effects import (
     SpecialEffect,
+    checks_by_result,
+    effects_by_kind,
     fire_effect,
+    get_effect,
+    list_checks,
+    list_effects,
     plan_effect,
     schedule_check,
     set_check_status,
     set_effect_status,
+    update_check,
+    update_effect,
 )
 
 
@@ -52,3 +60,32 @@ def test_effect_approval_and_firing(db: sqlite3.Connection) -> None:
     assert fired.fired_count == 1
     assert fired.spent_cents == 4500
     assert fired.average_cost_cents == 4500
+
+
+def test_effect_guards_and_reports(db: sqlite3.Connection) -> None:
+    unnamed = act(plan_effect, db, code="FX-SMOKE", name="Smoke", kind="smoke")
+    with raises_code("effect_operator_required"):
+        act(set_effect_status, db, unnamed.id, status="approved")
+    flash_pot = _flash_pot(db)
+    pending_check = act(
+        schedule_check, db, flash_pot.id, checker="Sam Safety", checked_on="2027-02-28"
+    )
+    with raises_code("effect_check_result_required"):
+        act(set_check_status, db, pending_check.id, status="completed")
+    with raises_code("effect_checks_pending"):
+        act(set_effect_status, db, flash_pot.id, status="retired")
+    act(update_check, db, pending_check.id, result="failed")
+    act(set_check_status, db, pending_check.id, status="completed")
+    act(set_effect_status, db, flash_pot.id, status="approved")
+    with raises_code("effect_licence_expired"):
+        act(fire_effect, db, flash_pot.id, fired_on="2028-01-02")
+    assert get_effect(db, flash_pot.id).fired_count == 0
+    assert list_effects(db, status="approved").total == 1
+    assert list_checks(db, flash_pot.id, status="completed").total == 1
+    kind_rows = effects_by_kind(db)
+    assert {row["kind"] for row in kind_rows} == {"pyro", "smoke"}
+    assert checks_by_result(db)[0]["result"] == "failed"
+    risk_rows = effect_risk_by_production(db)
+    assert risk_rows[0]["unchecked_approved"] == 1
+    renamed = act(update_effect, db, flash_pot.id, name="Flash pot")
+    assert renamed.code == "FX-FLASH"
