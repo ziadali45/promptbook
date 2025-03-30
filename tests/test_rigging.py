@@ -87,3 +87,46 @@ def test_rigging_guards_and_reports(db: sqlite3.Connection) -> None:
     assert renamed.code == "RIG-FLY-1"
     act(set_system_status, db, fly_bar.id, status="in_service")
     assert get_system(db, fly_bar.id).status == "in_service"
+
+
+def test_rigging_cli_round_trip(cli: CliRunner) -> None:
+    system = cli.ok(
+        "rigging-systems",
+        "add",
+        "--code",
+        "RIG-CLI",
+        "--name",
+        "Cli fly bar",
+        "--load-capacity-kg",
+        "500",
+        "--installed-on",
+        "2026-06-01",
+        "--next-inspection-on",
+        "2027-06-01",
+    )
+    inspection = cli.ok(
+        "rigging-inspections",
+        "add",
+        "--id",
+        str(system["id"]),
+        "--inspector",
+        "Rita Rigger",
+        "--inspected-on",
+        "2027-05-20",
+        "--load-tested-kg",
+        "450",
+        "--result",
+        "passed",
+        "--next-due-on",
+        "2027-11-20",
+    )
+    completed = cli.ok("rigging-inspections", "complete", "--id", str(inspection["id"]))
+    assert completed["status"] == "completed"
+    shown = cli.ok("rigging-systems", "show", "--id", str(system["id"]))
+    assert shown["next_inspection_on"] == "2027-11-20"
+    by_status = cli.ok("rigging-systems", "by-status")
+    assert by_status["items"][0]["status"] == "in_service"
+    by_result = cli.ok("rigging-inspections", "by-result")
+    assert by_result["items"][0]["result"] == "passed"
+    due = cli.ok("analytics", "rigging-due", "--as-of", "2027-12-01")
+    assert due["items"][0]["overdue"] == 1
