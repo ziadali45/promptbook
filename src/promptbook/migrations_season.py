@@ -139,3 +139,35 @@ MIGRATION_56: tuple[str, ...] = (
     )""",
     "CREATE INDEX rigging_inspection_idx ON rigging_inspections (system_id, status)",
 )
+
+
+MIGRATION_57: tuple[str, ...] = (
+    """
+    CREATE TABLE surtitle_scripts (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        language TEXT NOT NULL,
+        title TEXT NOT NULL,
+        translator TEXT NOT NULL DEFAULT '',
+        cue_count INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE surtitle_cues (
+        id INTEGER PRIMARY KEY,
+        script_id INTEGER NOT NULL
+            REFERENCES surtitle_scripts (id),
+        cue_number INTEGER NOT NULL,
+        starts_at TEXT NOT NULL DEFAULT '',
+        speaker TEXT NOT NULL DEFAULT '',
+        line_text TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX surtitle_cue_idx ON surtitle_cues (script_id, cue_number)",
+)
