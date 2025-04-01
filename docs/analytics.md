@@ -82,6 +82,8 @@ promptbook analytics reorder
 promptbook analytics cover-depth
 promptbook analytics wig-readiness
 promptbook analytics musician-exposure
+promptbook analytics effect-risk
+promptbook analytics rigging-due --as-of 2027-12-01
 ```
 
 Attendance refuses a zero or negative limit rather than

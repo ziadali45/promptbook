@@ -11,16 +11,14 @@ from promptbook import (
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
-    analytics_patrons,
     analytics_people,
-    analytics_planning,
     analytics_production,
     analytics_sales,
     analytics_technical,
     analytics_touring,
     analytics_workforce,
 )
-from promptbook.cli_analytics_depth import COMPANY_LEAVES, DEPTH_LEAVES
+from promptbook.cli_analytics_depth import COMPANY_LEAVES, DEPTH_LEAVES, OPERATIONS_LEAVES
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_report_leaves import (
@@ -184,42 +182,6 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         ("title", "roles", "covered_roles", "covers", "cover_bp"),
     ),
     as_of_report_leaf(
-        "disputed-bills",
-        "disputed supplier bills by supplier",
-        analytics_funding.disputed_bill_exposure,
-        ("supplier", "bills", "disputed_cents", "earliest_due", "dispute_share_bp"),
-    ),
-    plain_report_leaf(
-        "campaign-status",
-        "campaign budgets by lifecycle status",
-        analytics_marketing.campaign_status_mix,
-        ("status", "campaigns", "budget_cents", "productions", "budget_share_bp"),
-    ),
-    as_of_report_leaf(
-        "fitting-pressure",
-        "open costume fittings by production",
-        analytics_inventory.fitting_due_pressure,
-        ("title", "open_fittings", "in_alterations", "overdue", "overdue_bp"),
-    ),
-    window_report_leaf(
-        "audit-volume",
-        "audit events per day",
-        analytics_operations.audit_daily_volume,
-        ("day", "events", "actors", "entities", "event_share_bp"),
-    ),
-    plain_report_leaf(
-        "scene-time",
-        "estimated running time by production",
-        analytics_planning.scene_running_time,
-        ("title", "scenes", "estimated_minutes", "cut_scenes", "staged_bp"),
-    ),
-    window_report_leaf(
-        "usher-reliability",
-        "usher no-shows against worked shifts",
-        analytics_patrons.usher_no_show_rate,
-        ("name", "worked", "no_shows", "shifts", "no_show_bp"),
-    ),
-    as_of_report_leaf(
         "vehicle-fleet",
         "fleet bookings and distance by kind",
         analytics_company.vehicle_fleet,
@@ -231,6 +193,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         lambda conn, as_of: [analytics_company.media_rights_risk(conn, as_of=as_of)],
         ("assets", "cleared", "retired", "lapsed", "expiring_soon", "lapsed_bp"),
     ),
+    *OPERATIONS_LEAVES,
     *COMPANY_LEAVES,
     *DEPTH_LEAVES,
 )
