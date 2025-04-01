@@ -6,6 +6,21 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-28
+
+### Added
+
+- Special effects and safety checks: firing requires
+  approval, an unexpired licence, and a passed check.
+- Rigging systems and inspections: completing an
+  inspection moves system dates and service status.
+- Season analytics for effect risk and rigging due.
+
+### Changed
+
+- Audience and technical table allowlists and
+  operations analytics leaves split into depth modules.
+
 ## [0.17.0] - 2026-12-28
 
 ### Added
