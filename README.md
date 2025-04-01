@@ -76,6 +76,8 @@ are refused.
 - [Commissions, seating, music, procurement, privacy, gala, fixed assets, analytics](docs/depth.md)
 - [Wigs and fittings](docs/wigs.md)
 - [Pit musicians](docs/musicians.md)
+- [Special effects](docs/effects.md)
+- [Rigging systems](docs/rigging.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)
