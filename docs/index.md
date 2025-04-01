@@ -17,6 +17,8 @@
 - [Depth families and analytics](depth.md)
 - [Wigs and fittings](wigs.md)
 - [Pit musicians](musicians.md)
+- [Special effects](effects.md)
+- [Rigging systems](rigging.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
 - [Error codes](errors.md)
