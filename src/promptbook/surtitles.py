@@ -9,8 +9,13 @@ empty script, so the count operators trust is measured.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 SCRIPT_STATUSES = ("draft", "ready", "in_use", "archived")
@@ -46,3 +51,43 @@ _SCRIPT_SPECS: dict[str, FieldSpec] = {
     "translator": ("optional_text", 160),
     "notes": ("optional_text", 500),
 }
+get_script = _SCRIPTS.get
+update_script = _SCRIPTS.updater(_SCRIPT_SPECS, unique_field="code")
+list_scripts = _SCRIPTS.lister("code", {"status": SCRIPT_STATUSES}, active=False)
+
+draft_script = _SCRIPTS.creator(
+    _SCRIPT_SPECS,
+    "code",
+    "language",
+    "title",
+    defaults={"cue_count": 0, "status": "draft"},
+    active=False,
+    refs=(("production_id", get_production),),
+    required_refs=("production_id",),
+    unique_field="code",
+)
+
+
+def _script_guard(conn: Conn, script: SurtitleScript, target: str, extra: dict[str, Any]) -> None:
+    if target == "ready":
+        counted = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS cue_rows FROM surtitle_cues
+            WHERE script_id = ? AND status != 'cut'
+            """,
+            (script.id,),
+        )
+        if not int(counted[0]["cue_rows"]):
+            raise conflict("surtitle_script_empty", "add cues before marking ready")
+        extra["cue_count"] = int(counted[0]["cue_rows"])
+
+
+set_script_status = status_setter(
+    "surtitle_scripts",
+    "surtitle_script",
+    get_script,
+    SCRIPT_STATUSES,
+    SCRIPT_TRANSITIONS,
+    guard=_script_guard,
+)
