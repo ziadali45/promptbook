@@ -91,3 +91,39 @@ set_script_status = status_setter(
     SCRIPT_TRANSITIONS,
     guard=_script_guard,
 )
+
+
+CUE_STATUSES = ("draft", "checked", "cut")
+CUE_TRANSITIONS = {
+    "draft": ("checked", "cut"),
+    "checked": ("draft", "cut"),
+    "cut": ("draft",),
+}
+
+
+@dataclass(frozen=True)
+class SurtitleCue(TimestampedRecord):
+    script_id: int
+    cue_number: int
+    starts_at: str
+    speaker: str
+    line_text: str
+    status: str
+    notes: str
+
+    @property
+    def live(self) -> bool:
+        return self.status != "cut"
+
+
+_CUES = Family("surtitle_cues", SurtitleCue, "surtitle_cue")
+_CUE_SPECS: dict[str, FieldSpec] = {
+    "cue_number": ("int", (1, 100000, True)),
+    "starts_at": ("optional_text", 20),
+    "speaker": ("optional_text", 120),
+    "line_text": ("text", 500),
+    "notes": ("optional_text", 500),
+}
+get_cue = _CUES.get
+update_cue = _CUES.updater(_CUE_SPECS)
+list_cues = _CUES.child_lister(get_script, "script_id", "cue_number", CUE_STATUSES)
