@@ -127,3 +127,36 @@ _CUE_SPECS: dict[str, FieldSpec] = {
 get_cue = _CUES.get
 update_cue = _CUES.updater(_CUE_SPECS)
 list_cues = _CUES.child_lister(get_script, "script_id", "cue_number", CUE_STATUSES)
+
+
+def _cue_parent_guard(script: SurtitleScript) -> None:
+    if script.status == "archived":
+        raise conflict("surtitle_script_archived", "archived scripts take no cues")
+
+
+add_cue = _CUES.child_creator(
+    get_script,
+    "script_id",
+    _CUE_SPECS,
+    "cue_number",
+    "line_text",
+    defaults={"status": "draft"},
+    parent_guard=_cue_parent_guard,
+    unique_field="cue_number",
+    unique_scope_fields=("script_id",),
+)
+
+
+def _cue_guard(conn: Conn, cue: SurtitleCue, target: str, extra: dict[str, Any]) -> None:
+    if target == "checked" and not cue.line_text.strip():
+        raise conflict("surtitle_cue_blank", "a checked cue needs text")
+
+
+set_cue_status = status_setter(
+    "surtitle_cues",
+    "surtitle_cue",
+    get_cue,
+    CUE_STATUSES,
+    CUE_TRANSITIONS,
+    guard=_cue_guard,
+)
