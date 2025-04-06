@@ -91,3 +91,35 @@ set_pledge_status = status_setter(
     PLEDGE_TRANSITIONS,
     guard=_pledge_guard,
 )
+
+
+RECEIPT_STATUSES = ("received", "reversed")
+RECEIPT_TRANSITIONS = {
+    "received": ("reversed",),
+    "reversed": (),
+}
+
+
+@dataclass(frozen=True)
+class LegacyReceipt(TimestampedRecord):
+    pledge_id: int
+    received_on: str
+    amount_cents: int
+    estate_reference: str
+    status: str
+    notes: str
+
+    @property
+    def counted(self) -> bool:
+        return self.status == "received"
+
+
+_RECEIPTS = Family("legacy_receipts", LegacyReceipt, "legacy_receipt")
+_RECEIPT_SPECS: dict[str, FieldSpec] = {
+    "amount_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "estate_reference": ("optional_text", 120),
+    "notes": ("optional_text", 500),
+}
+get_receipt = _RECEIPTS.get
+update_receipt = _RECEIPTS.updater(_RECEIPT_SPECS)
+list_receipts = _RECEIPTS.child_lister(get_pledge, "pledge_id", "received_on", RECEIPT_STATUSES)
