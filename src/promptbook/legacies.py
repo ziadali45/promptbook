@@ -14,9 +14,9 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 PLEDGE_STATUSES = ("pledged", "notified", "probate", "received", "closed")
 PLEDGE_TRANSITIONS = {
@@ -123,3 +123,48 @@ _RECEIPT_SPECS: dict[str, FieldSpec] = {
 get_receipt = _RECEIPTS.get
 update_receipt = _RECEIPTS.updater(_RECEIPT_SPECS)
 list_receipts = _RECEIPTS.child_lister(get_pledge, "pledge_id", "received_on", RECEIPT_STATUSES)
+
+
+def record_receipt(
+    conn: Conn,
+    pledge_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> LegacyReceipt:
+    """Record an estate receipt, moving the pledge total with it."""
+    received_on = values.pop("received_on", None)
+    receipt_values = clean_fields(values, _RECEIPT_SPECS, partial=False)
+    require_present(receipt_values, "legacy_receipt", "amount_cents")
+    if not isinstance(received_on, str) or not received_on:
+        raise conflict("legacy_receipt_date_required", "a receipt needs its date")
+    amount = int(receipt_values["amount_cents"] or 0)
+    if amount <= 0:
+        raise conflict("legacy_receipt_amount_required", "a receipt needs an amount")
+    with mutation(conn, actor, now) as (_actor, stamp):
+        pledge = get_pledge(conn, pledge_id)
+        if pledge.status not in ("notified", "probate", "received"):
+            raise conflict("legacy_not_in_probate", "receipts follow notification")
+        if pledge.received_cents + amount > pledge.estimated_cents:
+            raise conflict("legacy_receipt_over_estimate", "revise the estimate before recording")
+        receipt_row = {
+            **receipt_values,
+            "pledge_id": pledge_id,
+            "received_on": received_on,
+            "status": "received",
+        }
+        receipt = _RECEIPTS.create(conn, receipt_row, actor, now)
+        update_row(
+            conn,
+            "legacy_pledges",
+            pledge_id,
+            {
+                "received_cents": pledge.received_cents + amount,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn, _actor, stamp, "legacy_receipt.recorded", "legacy_receipt", receipt.id, ""
+        )
+    return get_receipt(conn, receipt.id)
