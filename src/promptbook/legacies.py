@@ -168,3 +168,46 @@ def record_receipt(
             conn, _actor, stamp, "legacy_receipt.recorded", "legacy_receipt", receipt.id, ""
         )
     return get_receipt(conn, receipt.id)
+
+
+def reverse_receipt(conn: Conn, receipt_id: int, *, actor: str, now: Stamp = None) -> LegacyReceipt:
+    """Reverse a receipt, unwinding the pledge total with it."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        receipt = get_receipt(conn, receipt_id)
+        if receipt.status != "received":
+            raise conflict("legacy_receipt_not_counted", "only a counted receipt reverses")
+        pledge = get_pledge(conn, receipt.pledge_id)
+        update_row(
+            conn,
+            "legacy_receipts",
+            receipt_id,
+            {"status": "reversed", "updated_at": stamp},
+        )
+        update_row(
+            conn,
+            "legacy_pledges",
+            pledge.id,
+            {
+                "received_cents": pledge.received_cents - receipt.amount_cents,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn, _actor, stamp, "legacy_receipt.reversed", "legacy_receipt", receipt_id, ""
+        )
+    return get_receipt(conn, receipt_id)
+
+
+def _receipt_guard(conn: Conn, receipt: LegacyReceipt, target: str, extra: dict[str, Any]) -> None:
+    if target == "reversed":
+        raise conflict("legacy_reverse_via_reverse", "reverse through reverse so totals move")
+
+
+set_receipt_status = status_setter(
+    "legacy_receipts",
+    "legacy_receipt",
+    get_receipt,
+    RECEIPT_STATUSES,
+    RECEIPT_TRANSITIONS,
+    guard=_receipt_guard,
+)
