@@ -160,3 +160,36 @@ set_cue_status = status_setter(
     CUE_TRANSITIONS,
     guard=_cue_guard,
 )
+
+
+def scripts_by_language(conn: Conn) -> list[dict[str, Any]]:
+    """Surtitle scripts and cue totals grouped by language."""
+    return query_dicts(
+        conn,
+        """
+        SELECT language, COUNT(*) AS scripts,
+               SUM(status IN ('ready', 'in_use')) AS ready_scripts,
+               SUM(cue_count) AS cues
+        FROM surtitle_scripts
+        WHERE status != 'archived'
+        GROUP BY language
+        ORDER BY scripts DESC, language
+        """,
+    )
+
+
+def cues_by_speaker(conn: Conn) -> list[dict[str, Any]]:
+    """Live surtitle cues grouped by speaker."""
+    return query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(speaker, ''), 'unattributed') AS speaker,
+               COUNT(*) AS cues,
+               SUM(status = 'checked') AS checked_cues,
+               COUNT(DISTINCT script_id) AS scripts
+        FROM surtitle_cues
+        WHERE status != 'cut'
+        GROUP BY speaker
+        ORDER BY cues DESC, speaker
+        """,
+    )
