@@ -211,3 +211,36 @@ set_receipt_status = status_setter(
     RECEIPT_TRANSITIONS,
     guard=_receipt_guard,
 )
+
+
+def pledges_by_status(conn: Conn) -> list[dict[str, Any]]:
+    """Legacy pledges and values grouped by pipeline status."""
+    return query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS pledges,
+               SUM(estimated_cents) AS estimated_cents,
+               SUM(received_cents) AS received_cents,
+               SUM(estimated_cents - received_cents) AS outstanding_cents
+        FROM legacy_pledges
+        GROUP BY status
+        ORDER BY pledges DESC, status
+        """,
+    )
+
+
+def receipts_by_year(conn: Conn) -> list[dict[str, Any]]:
+    """Counted legacy receipts grouped by receipt year."""
+    return query_dicts(
+        conn,
+        """
+        SELECT substr(received_on, 1, 4) AS receipt_year,
+               COUNT(*) AS receipts,
+               COUNT(DISTINCT pledge_id) AS pledges,
+               SUM(amount_cents) AS amount_cents
+        FROM legacy_receipts
+        WHERE status = 'received'
+        GROUP BY receipt_year
+        ORDER BY receipt_year
+        """,
+    )
