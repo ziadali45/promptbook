@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production, raises_code
+from conftest import CliRunner, act, make_production, raises_code
+from promptbook.analytics_season import surtitle_coverage_by_production
 from promptbook.surtitles import (
     SurtitleScript,
     add_cue,
+    cues_by_speaker,
     draft_script,
+    get_script,
     list_cues,
     list_scripts,
+    scripts_by_language,
     set_cue_status,
     set_script_status,
+    update_cue,
+    update_script,
 )
 
 
@@ -51,3 +57,24 @@ def test_script_readiness_counts_cues(db: sqlite3.Connection) -> None:
     assert ready.cue_count == 2
     assert list_cues(db, french.id).total == 2
     assert list_scripts(db, status="ready").total == 1
+
+
+def test_surtitle_reports_and_archive_guard(db: sqlite3.Connection) -> None:
+    french = _french_script(db)
+    cue = act(add_cue, db, french.id, cue_number=1, speaker="Hamlet", line_text="To be")
+    act(set_script_status, db, french.id, status="ready")
+    language_rows = scripts_by_language(db)
+    assert language_rows[0]["language"] == "French"
+    assert language_rows[0]["cues"] == 1
+    speaker_rows = cues_by_speaker(db)
+    assert speaker_rows[0]["speaker"] == "Hamlet"
+    coverage = surtitle_coverage_by_production(db)
+    assert coverage[0]["ready_bp"] == 10000
+    renamed = act(update_script, db, french.id, title="Hamlet surtitles")
+    assert renamed.code == "SUR-FR"
+    edited = act(update_cue, db, cue.id, line_text="To be, or not to be")
+    assert edited.live
+    assert get_script(db, french.id).cue_count == 1
+    act(set_script_status, db, french.id, status="archived")
+    with raises_code("surtitle_script_archived"):
+        act(add_cue, db, french.id, cue_number=2, line_text="Too late")
