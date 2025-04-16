@@ -95,3 +95,41 @@ def test_legacy_guards_reports_and_reversal(db: sqlite3.Connection) -> None:
     assert list_pledges(db, status="probate").total == 1
     renamed = act(update_pledge, db, pledge.id, donor_name="Estate of Edith Example")
     assert renamed.code == "LEG-ESTATE"
+
+
+def test_legacy_cli_round_trip(cli: CliRunner) -> None:
+    pledge = cli.ok(
+        "legacy-pledges",
+        "add",
+        "--code",
+        "LEG-CLI",
+        "--donor-name",
+        "Estate of Cli Example",
+        "--estimated-cents",
+        "50000.00",
+        "--pledged-on",
+        "2026-11-01",
+    )
+    cli.ok("legacy-pledges", "status", "--id", str(pledge["id"]), "--status", "notified")
+    cli.ok("legacy-pledges", "status", "--id", str(pledge["id"]), "--status", "probate")
+    receipt = cli.ok(
+        "legacy-receipts",
+        "add",
+        "--id",
+        str(pledge["id"]),
+        "--received-on",
+        "2027-02-01",
+        "--amount-cents",
+        "10000.00",
+        "--estate-reference",
+        "EST-CLI",
+    )
+    assert receipt["amount_cents"] == 1000000
+    shown = cli.ok("legacy-pledges", "show", "--id", str(pledge["id"]))
+    assert shown["received_cents"] == 1000000
+    by_status = cli.ok("legacy-pledges", "by-status")
+    assert by_status["items"][0]["status"] == "probate"
+    by_year = cli.ok("legacy-receipts", "by-year")
+    assert by_year["items"][0]["receipt_year"] == "2027"
+    pipeline = cli.ok("analytics", "legacy-pipeline")
+    assert pipeline["items"][0]["outstanding_cents"] == 4000000
