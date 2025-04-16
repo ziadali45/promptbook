@@ -78,3 +78,53 @@ def test_surtitle_reports_and_archive_guard(db: sqlite3.Connection) -> None:
     act(set_script_status, db, french.id, status="archived")
     with raises_code("surtitle_script_archived"):
         act(add_cue, db, french.id, cue_number=2, line_text="Too late")
+
+
+def test_surtitle_cli_round_trip(cli: CliRunner) -> None:
+    production = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-SUR",
+        "--title",
+        "Surtitle Production",
+        "--playwright",
+        "Cli Writer",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    script = cli.ok(
+        "surtitle-scripts",
+        "add",
+        "--code",
+        "SUR-CLI",
+        "--production-id",
+        str(production["id"]),
+        "--language",
+        "French",
+        "--title",
+        "Cli surtitles",
+    )
+    cue = cli.ok(
+        "surtitle-cues",
+        "add",
+        "--id",
+        str(script["id"]),
+        "--cue-number",
+        "1",
+        "--speaker",
+        "Hamlet",
+        "--line-text",
+        "To be",
+    )
+    cli.ok("surtitle-cues", "status", "--id", str(cue["id"]), "--status", "checked")
+    ready = cli.ok("surtitle-scripts", "status", "--id", str(script["id"]), "--status", "ready")
+    assert ready["cue_count"] == 1
+    by_language = cli.ok("surtitle-scripts", "by-language")
+    assert by_language["items"][0]["language"] == "French"
+    by_speaker = cli.ok("surtitle-cues", "by-speaker")
+    assert by_speaker["items"][0]["speaker"] == "Hamlet"
+    coverage = cli.ok("analytics", "surtitle-coverage")
+    assert coverage["items"][0]["ready_scripts"] == 1
