@@ -19,6 +19,8 @@
 - [Pit musicians](musicians.md)
 - [Special effects](effects.md)
 - [Rigging systems](rigging.md)
+- [Surtitle scripts](surtitles.md)
+- [Legacy pledges](legacies.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
 - [Error codes](errors.md)
