@@ -6,6 +6,22 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-28
+
+### Added
+
+- Surtitle scripts and cues: readiness recounts live
+  cues and refuses an empty script.
+- Legacy pledges and receipts: receipts move the pledge
+  total and cannot pass the estimate unrevised.
+- Season analytics for surtitle coverage and the legacy
+  pipeline.
+
+### Changed
+
+- Finance, people, and touring table allowlists moved
+  into the depth allowlist module.
+
 ## [0.18.0] - 2026-12-28
 
 ### Added
