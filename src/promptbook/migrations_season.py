@@ -234,3 +234,33 @@ MIGRATION_59: tuple[str, ...] = (
     "CREATE INDEX coproduction_settlement_idx"
     " ON coproduction_settlements (agreement_id, settled_on)",
 )
+
+
+MIGRATION_60: tuple[str, ...] = (
+    """
+    CREATE TABLE volunteers (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        skills TEXT NOT NULL DEFAULT '',
+        joined_on TEXT,
+        status TEXT NOT NULL DEFAULT 'applied',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE volunteer_shifts (
+        id INTEGER PRIMARY KEY,
+        volunteer_id INTEGER NOT NULL
+            REFERENCES volunteers (id),
+        production_id INTEGER REFERENCES productions (id),
+        shift_on TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT '',
+        minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX volunteer_shift_idx ON volunteer_shifts (volunteer_id, status, shift_on)",
+)
