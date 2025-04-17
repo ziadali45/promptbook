@@ -78,6 +78,8 @@ are refused.
 - [Pit musicians](docs/musicians.md)
 - [Special effects](docs/effects.md)
 - [Rigging systems](docs/rigging.md)
+- [Surtitle scripts](docs/surtitles.md)
+- [Legacy pledges](docs/legacies.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)

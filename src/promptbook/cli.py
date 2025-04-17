@@ -80,6 +80,7 @@ from promptbook.cli_inventory import (
     PROP_LEAVES,
     PROP_REPORT_LEAVES,
 )
+from promptbook.cli_legacies import PLEDGE_LEAVES, RECEIPT_LEAVES
 from promptbook.cli_marketing import (
     ASSET_LEAVES,
     CAMPAIGN_LEAVES,
@@ -122,6 +123,8 @@ from promptbook.cli_rigging import INSPECTION_LEAVES, SYSTEM_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_seating import HOLD_LEAVES, SECTION_LEAVES
 from promptbook.cli_specs import Leaf
+from promptbook.cli_surtitles import CUE_LEAVES as SURTITLE_CUE_LEAVES
+from promptbook.cli_surtitles import SCRIPT_LEAVES
 from promptbook.cli_technical import (
     CHECK_LEAVES,
     CONSUMABLE_LEAVES,
@@ -280,6 +283,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("effect-checks", "effect safety checks", EFFECT_CHECK_LEAVES),
     ("rigging-systems", "rigging systems", SYSTEM_LEAVES),
     ("rigging-inspections", "rigging inspections", INSPECTION_LEAVES),
+    ("surtitle-scripts", "surtitle scripts", SCRIPT_LEAVES),
+    ("surtitle-cues", "surtitle cues", SURTITLE_CUE_LEAVES),
+    ("legacy-pledges", "legacy pledges", PLEDGE_LEAVES),
+    ("legacy-receipts", "legacy receipts", RECEIPT_LEAVES),
 )
 
 

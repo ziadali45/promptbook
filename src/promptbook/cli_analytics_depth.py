@@ -88,6 +88,18 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
         analytics_season.rigging_due_by_venue,
         ("venue_code", "systems", "in_service", "overdue", "earliest_due_on", "overdue_bp"),
     ),
+    plain_report_leaf(
+        "surtitle-coverage",
+        "ready surtitle scripts by production",
+        analytics_season.surtitle_coverage_by_production,
+        ("production_code", "scripts", "languages", "ready_scripts", "cues", "ready_bp"),
+    ),
+    plain_report_leaf(
+        "legacy-pipeline",
+        "legacy pipeline outstanding by status",
+        analytics_season.legacy_pipeline,
+        ("status", "pledges", "estimated_cents", "received_cents", "outstanding_cents"),
+    ),
 )
 
 

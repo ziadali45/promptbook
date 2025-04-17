@@ -139,3 +139,65 @@ MIGRATION_56: tuple[str, ...] = (
     )""",
     "CREATE INDEX rigging_inspection_idx ON rigging_inspections (system_id, status)",
 )
+
+
+MIGRATION_57: tuple[str, ...] = (
+    """
+    CREATE TABLE surtitle_scripts (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        language TEXT NOT NULL,
+        title TEXT NOT NULL,
+        translator TEXT NOT NULL DEFAULT '',
+        cue_count INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE surtitle_cues (
+        id INTEGER PRIMARY KEY,
+        script_id INTEGER NOT NULL
+            REFERENCES surtitle_scripts (id),
+        cue_number INTEGER NOT NULL,
+        starts_at TEXT NOT NULL DEFAULT '',
+        speaker TEXT NOT NULL DEFAULT '',
+        line_text TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX surtitle_cue_idx ON surtitle_cues (script_id, cue_number)",
+)
+
+
+MIGRATION_58: tuple[str, ...] = (
+    """
+    CREATE TABLE legacy_pledges (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        donor_name TEXT NOT NULL,
+        estimated_cents INTEGER NOT NULL DEFAULT 0,
+        received_cents INTEGER NOT NULL DEFAULT 0,
+        solicitor TEXT NOT NULL DEFAULT '',
+        pledged_on TEXT,
+        status TEXT NOT NULL DEFAULT 'pledged',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE legacy_receipts (
+        id INTEGER PRIMARY KEY,
+        pledge_id INTEGER NOT NULL
+            REFERENCES legacy_pledges (id),
+        received_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        estate_reference TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'received',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX legacy_receipt_idx ON legacy_receipts (pledge_id, received_on)",
+)

@@ -95,3 +95,41 @@ def rigging_due_by_venue(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         (rigging_day,),
     )
     return with_share(venue_systems, "overdue_bp", "overdue", "systems")
+
+
+def surtitle_coverage_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Ready surtitle languages and cues for each production."""
+    production_scripts = query_dicts(
+        conn,
+        """
+        SELECT p.code AS production_code, p.title AS production_title,
+               COUNT(s.id) AS scripts,
+               COUNT(DISTINCT s.language) AS languages,
+               SUM(s.status IN ('ready', 'in_use')) AS ready_scripts,
+               SUM(s.cue_count) AS cues
+        FROM productions p
+        JOIN surtitle_scripts s ON s.production_id = p.id
+        WHERE s.status != 'archived'
+        GROUP BY p.code, p.title
+        ORDER BY ready_scripts DESC, production_code
+        """,
+    )
+    return with_share(production_scripts, "ready_bp", "ready_scripts", "scripts")
+
+
+def legacy_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Legacy pipeline value still outstanding by status."""
+    pipeline_rows = query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS pledges,
+               SUM(estimated_cents) AS estimated_cents,
+               SUM(received_cents) AS received_cents,
+               SUM(estimated_cents - received_cents) AS outstanding_cents
+        FROM legacy_pledges
+        WHERE status != 'closed'
+        GROUP BY status
+        ORDER BY outstanding_cents DESC, status
+        """,
+    )
+    return with_share(pipeline_rows, "received_bp", "received_cents", "estimated_cents")
