@@ -9,8 +9,13 @@ total with it, so share arithmetic lives in one place.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 AGREEMENT_STATUSES = ("negotiating", "signed", "settling", "closed")
@@ -47,3 +52,47 @@ _AGREEMENT_SPECS: dict[str, FieldSpec] = {
     "guarantee_cents": ("money_cents", (0, 10_000_000_000, False)),
     "notes": ("optional_text", 500),
 }
+get_agreement = _AGREEMENTS.get
+update_agreement = _AGREEMENTS.updater(_AGREEMENT_SPECS, unique_field="code")
+list_agreements = _AGREEMENTS.lister("code", {"status": AGREEMENT_STATUSES}, active=False)
+
+negotiate_agreement = _AGREEMENTS.creator(
+    _AGREEMENT_SPECS,
+    "code",
+    "partner",
+    defaults={"share_bp": 0, "guarantee_cents": 0, "recouped_cents": 0, "status": "negotiating"},
+    active=False,
+    dates=("signed_on",),
+    refs=(("production_id", get_production),),
+    required_refs=("production_id",),
+    unique_field="code",
+)
+
+
+def _agreement_guard(
+    conn: Conn, agreement: CoproductionAgreement, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "signed" and agreement.share_bp == 0:
+        raise conflict("coproduction_share_required", "fix the partner share first")
+    if target == "closed" and agreement.guarantee_outstanding_cents:
+        settled = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS settlement_rows
+            FROM coproduction_settlements
+            WHERE agreement_id = ? AND status = 'recorded'
+            """,
+            (agreement.id,),
+        )
+        if not int(settled[0]["settlement_rows"]):
+            raise conflict("coproduction_guarantee_open", "settle before closing the agreement")
+
+
+set_agreement_status = status_setter(
+    "coproduction_agreements",
+    "coproduction_agreement",
+    get_agreement,
+    AGREEMENT_STATUSES,
+    AGREEMENT_TRANSITIONS,
+    guard=_agreement_guard,
+)
