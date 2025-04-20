@@ -9,8 +9,12 @@ measured rather than guessed.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 VOLUNTEER_STATUSES = ("applied", "active", "inactive")
@@ -44,3 +48,40 @@ _VOLUNTEER_SPECS: dict[str, FieldSpec] = {
     "skills": ("optional_text", 300),
     "notes": ("optional_text", 500),
 }
+get_volunteer = _VOLUNTEERS.get
+update_volunteer = _VOLUNTEERS.updater(_VOLUNTEER_SPECS, unique_field="code")
+list_volunteers = _VOLUNTEERS.lister("code", {"status": VOLUNTEER_STATUSES}, active=False)
+
+register_volunteer = _VOLUNTEERS.creator(
+    _VOLUNTEER_SPECS,
+    "code",
+    "name",
+    defaults={"status": "applied"},
+    active=False,
+    dates=("joined_on",),
+    unique_field="code",
+)
+
+
+def _volunteer_guard(conn: Conn, volunteer: Volunteer, target: str, extra: dict[str, Any]) -> None:
+    if target == "inactive":
+        scheduled = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS scheduled_shifts FROM volunteer_shifts
+            WHERE volunteer_id = ? AND status = 'scheduled'
+            """,
+            (volunteer.id,),
+        )
+        if int(scheduled[0]["scheduled_shifts"]):
+            raise conflict("volunteer_shifts_scheduled", "settle scheduled shifts first")
+
+
+set_volunteer_status = status_setter(
+    "volunteers",
+    "volunteer",
+    get_volunteer,
+    VOLUNTEER_STATUSES,
+    VOLUNTEER_TRANSITIONS,
+    guard=_volunteer_guard,
+)
