@@ -14,9 +14,9 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 
 AGREEMENT_STATUSES = ("negotiating", "signed", "settling", "closed")
 AGREEMENT_TRANSITIONS = {
@@ -129,3 +129,53 @@ update_settlement = _SETTLEMENTS.updater(_SETTLEMENT_SPECS)
 list_settlements = _SETTLEMENTS.child_lister(
     get_agreement, "agreement_id", "settled_on", SETTLEMENT_STATUSES
 )
+
+
+def record_settlement(
+    conn: Conn,
+    agreement_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> CoproductionSettlement:
+    """Record a settlement, computing the partner share from gross."""
+    settled_on = values.pop("settled_on", None)
+    settlement_values = clean_fields(values, _SETTLEMENT_SPECS, partial=False)
+    require_present(settlement_values, "coproduction_settlement", "gross_cents")
+    if not isinstance(settled_on, str) or not settled_on:
+        raise conflict("settlement_date_required", "a settlement needs its date")
+    gross = int(settlement_values["gross_cents"] or 0)
+    with mutation(conn, actor, now) as (_actor, stamp):
+        agreement = get_agreement(conn, agreement_id)
+        if agreement.status not in ("signed", "settling"):
+            raise conflict("coproduction_not_signed", "settlements follow signing")
+        partner_share = gross * agreement.share_bp // 10000
+        settlement_row = {
+            **settlement_values,
+            "agreement_id": agreement_id,
+            "settled_on": settled_on,
+            "partner_share_cents": partner_share,
+            "status": "recorded",
+        }
+        settlement = _SETTLEMENTS.create(conn, settlement_row, actor, now)
+        update_row(
+            conn,
+            "coproduction_agreements",
+            agreement_id,
+            {
+                "recouped_cents": agreement.recouped_cents + partner_share,
+                "status": "settling",
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn,
+            _actor,
+            stamp,
+            "coproduction_settlement.recorded",
+            "coproduction_settlement",
+            settlement.id,
+            "",
+        )
+    return get_settlement(conn, settlement.id)
