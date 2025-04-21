@@ -85,3 +85,38 @@ set_volunteer_status = status_setter(
     VOLUNTEER_TRANSITIONS,
     guard=_volunteer_guard,
 )
+
+
+SHIFT_STATUSES = ("scheduled", "worked", "no_show", "cancelled")
+SHIFT_TRANSITIONS = {
+    "scheduled": ("worked", "no_show", "cancelled"),
+    "worked": (),
+    "no_show": ("scheduled",),
+    "cancelled": ("scheduled",),
+}
+
+
+@dataclass(frozen=True)
+class VolunteerShift(TimestampedRecord):
+    volunteer_id: int
+    production_id: int | None
+    shift_on: str
+    role: str
+    minutes: int
+    status: str
+    notes: str
+
+    @property
+    def hours(self) -> float:
+        return self.minutes / 60
+
+
+_SHIFTS = Family("volunteer_shifts", VolunteerShift, "volunteer_shift")
+_SHIFT_SPECS: dict[str, FieldSpec] = {
+    "role": ("optional_text", 120),
+    "minutes": ("int", (0, 1440, False)),
+    "notes": ("optional_text", 500),
+}
+get_shift = _SHIFTS.get
+update_shift = _SHIFTS.updater(_SHIFT_SPECS)
+list_shifts = _SHIFTS.child_lister(get_volunteer, "volunteer_id", "shift_on", SHIFT_STATUSES)
