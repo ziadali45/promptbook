@@ -96,3 +96,36 @@ set_agreement_status = status_setter(
     AGREEMENT_TRANSITIONS,
     guard=_agreement_guard,
 )
+
+
+SETTLEMENT_STATUSES = ("recorded", "reversed")
+SETTLEMENT_TRANSITIONS = {
+    "recorded": ("reversed",),
+    "reversed": (),
+}
+
+
+@dataclass(frozen=True)
+class CoproductionSettlement(TimestampedRecord):
+    agreement_id: int
+    settled_on: str
+    gross_cents: int
+    partner_share_cents: int
+    status: str
+    notes: str
+
+    @property
+    def counted(self) -> bool:
+        return self.status == "recorded"
+
+
+_SETTLEMENTS = Family("coproduction_settlements", CoproductionSettlement, "coproduction_settlement")
+_SETTLEMENT_SPECS: dict[str, FieldSpec] = {
+    "gross_cents": ("money_cents", (0, 10_000_000_000, False)),
+    "notes": ("optional_text", 500),
+}
+get_settlement = _SETTLEMENTS.get
+update_settlement = _SETTLEMENTS.updater(_SETTLEMENT_SPECS)
+list_settlements = _SETTLEMENTS.child_lister(
+    get_agreement, "agreement_id", "settled_on", SETTLEMENT_STATUSES
+)
