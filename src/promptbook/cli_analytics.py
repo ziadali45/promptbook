@@ -7,7 +7,6 @@ from promptbook import (
     analytics_boxoffice,
     analytics_company,
     analytics_finance,
-    analytics_funding,
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
@@ -16,9 +15,13 @@ from promptbook import (
     analytics_sales,
     analytics_technical,
     analytics_touring,
-    analytics_workforce,
 )
-from promptbook.cli_analytics_depth import COMPANY_LEAVES, DEPTH_LEAVES, OPERATIONS_LEAVES
+from promptbook.cli_analytics_depth import (
+    COMPANY_LEAVES,
+    COVERAGE_LEAVES,
+    DEPTH_LEAVES,
+    OPERATIONS_LEAVES,
+)
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_report_leaves import (
@@ -158,30 +161,6 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         ("weekday", "performances", "seats_sold", "revenue_cents", "seats_per_show"),
     ),
     as_of_report_leaf(
-        "invoice-ageing",
-        "open receivables by days past due",
-        analytics_funding.invoice_ageing_buckets,
-        ("bucket", "invoices", "outstanding_cents", "share_bp"),
-    ),
-    plain_report_leaf(
-        "guarantees",
-        "box office against tour guarantees",
-        analytics_touring.guarantee_coverage,
-        ("tour_code", "city", "guarantee_cents", "box_office_cents", "coverage_bp"),
-    ),
-    plain_report_leaf(
-        "reorder",
-        "consumables at or below reorder level",
-        analytics_technical.consumable_reorder_urgency,
-        ("code", "name", "stock", "reorder_level", "shortfall", "empty"),
-    ),
-    plain_report_leaf(
-        "cover-depth",
-        "understudy cover by production",
-        analytics_workforce.cover_depth_by_production,
-        ("title", "roles", "covered_roles", "covers", "cover_bp"),
-    ),
-    as_of_report_leaf(
         "vehicle-fleet",
         "fleet bookings and distance by kind",
         analytics_company.vehicle_fleet,
@@ -193,6 +172,7 @@ ANALYTICS_LEAVES: tuple[Leaf, ...] = (
         lambda conn, as_of: [analytics_company.media_rights_risk(conn, as_of=as_of)],
         ("assets", "cleared", "retired", "lapsed", "expiring_soon", "lapsed_bp"),
     ),
+    *COVERAGE_LEAVES,
     *OPERATIONS_LEAVES,
     *COMPANY_LEAVES,
     *DEPTH_LEAVES,
