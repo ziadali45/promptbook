@@ -179,3 +179,56 @@ def record_settlement(
             "",
         )
     return get_settlement(conn, settlement.id)
+
+
+def reverse_settlement(
+    conn: Conn, settlement_id: int, *, actor: str, now: Stamp = None
+) -> CoproductionSettlement:
+    """Reverse a settlement, unwinding the recouped total."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        settlement = get_settlement(conn, settlement_id)
+        if settlement.status != "recorded":
+            raise conflict("settlement_not_counted", "only a counted settlement reverses")
+        agreement = get_agreement(conn, settlement.agreement_id)
+        update_row(
+            conn,
+            "coproduction_settlements",
+            settlement_id,
+            {"status": "reversed", "updated_at": stamp},
+        )
+        update_row(
+            conn,
+            "coproduction_agreements",
+            agreement.id,
+            {
+                "recouped_cents": agreement.recouped_cents - settlement.partner_share_cents,
+                "updated_at": stamp,
+            },
+        )
+        audit_event(
+            conn,
+            _actor,
+            stamp,
+            "coproduction_settlement.reversed",
+            "coproduction_settlement",
+            settlement_id,
+            "",
+        )
+    return get_settlement(conn, settlement_id)
+
+
+def _settlement_guard(
+    conn: Conn, settlement: CoproductionSettlement, target: str, extra: dict[str, Any]
+) -> None:
+    if target == "reversed":
+        raise conflict("settlement_reverse_via_reverse", "reverse through reverse so totals move")
+
+
+set_settlement_status = status_setter(
+    "coproduction_settlements",
+    "coproduction_settlement",
+    get_settlement,
+    SETTLEMENT_STATUSES,
+    SETTLEMENT_TRANSITIONS,
+    guard=_settlement_guard,
+)
