@@ -120,3 +120,35 @@ _SHIFT_SPECS: dict[str, FieldSpec] = {
 get_shift = _SHIFTS.get
 update_shift = _SHIFTS.updater(_SHIFT_SPECS)
 list_shifts = _SHIFTS.child_lister(get_volunteer, "volunteer_id", "shift_on", SHIFT_STATUSES)
+
+
+def _shift_parent_guard(volunteer: Volunteer) -> None:
+    if not volunteer.schedulable:
+        raise conflict("volunteer_not_active", "only active volunteers take shifts")
+
+
+schedule_shift = _SHIFTS.child_creator(
+    get_volunteer,
+    "volunteer_id",
+    _SHIFT_SPECS,
+    defaults={"minutes": 0, "status": "scheduled"},
+    dates=("shift_on",),
+    required_dates=("shift_on",),
+    refs=(("production_id", get_production),),
+    parent_guard=_shift_parent_guard,
+)
+
+
+def _shift_guard(conn: Conn, shift: VolunteerShift, target: str, extra: dict[str, Any]) -> None:
+    if target == "worked" and not shift.minutes:
+        raise conflict("volunteer_shift_minutes_required", "record worked minutes first")
+
+
+set_shift_status = status_setter(
+    "volunteer_shifts",
+    "volunteer_shift",
+    get_shift,
+    SHIFT_STATUSES,
+    SHIFT_TRANSITIONS,
+    guard=_shift_guard,
+)
