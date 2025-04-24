@@ -13,6 +13,7 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
@@ -152,3 +153,34 @@ set_shift_status = status_setter(
     SHIFT_TRANSITIONS,
     guard=_shift_guard,
 )
+
+
+def volunteers_by_status(conn: Conn) -> list[dict[str, Any]]:
+    """Volunteer counts grouped by pipeline status."""
+    return query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS volunteers,
+               MIN(joined_on) AS earliest_joined_on
+        FROM volunteers
+        GROUP BY status
+        ORDER BY volunteers DESC, status
+        """,
+    )
+
+
+def shift_minutes_by_role(conn: Conn) -> list[dict[str, Any]]:
+    """Worked volunteer minutes grouped by shift role."""
+    return query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(role, ''), 'general') AS role,
+               COUNT(*) AS worked_shifts,
+               COUNT(DISTINCT volunteer_id) AS volunteers,
+               SUM(minutes) AS worked_minutes
+        FROM volunteer_shifts
+        WHERE status = 'worked'
+        GROUP BY role
+        ORDER BY worked_minutes DESC, role
+        """,
+    )
