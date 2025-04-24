@@ -232,3 +232,38 @@ set_settlement_status = status_setter(
     SETTLEMENT_TRANSITIONS,
     guard=_settlement_guard,
 )
+
+
+def agreements_by_partner(conn: Conn) -> list[dict[str, Any]]:
+    """Co-production guarantee and recoupment by partner."""
+    return query_dicts(
+        conn,
+        """
+        SELECT partner, COUNT(*) AS agreements,
+               SUM(guarantee_cents) AS guarantee_cents,
+               SUM(recouped_cents) AS recouped_cents,
+               SUM(MAX(guarantee_cents - recouped_cents, 0))
+                   AS guarantee_outstanding_cents
+        FROM coproduction_agreements
+        WHERE status != 'closed'
+        GROUP BY partner
+        ORDER BY guarantee_outstanding_cents DESC, partner
+        """,
+    )
+
+
+def settlements_by_year(conn: Conn) -> list[dict[str, Any]]:
+    """Counted settlements and partner share by year."""
+    return query_dicts(
+        conn,
+        """
+        SELECT substr(settled_on, 1, 4) AS settlement_year,
+               COUNT(*) AS settlements,
+               SUM(gross_cents) AS gross_cents,
+               SUM(partner_share_cents) AS partner_share_cents
+        FROM coproduction_settlements
+        WHERE status = 'recorded'
+        GROUP BY settlement_year
+        ORDER BY settlement_year
+        """,
+    )
