@@ -33,6 +33,7 @@ from promptbook.cli_company import (
     PAYSLIP_LEAVES,
     SESSION_LEAVES,
 )
+from promptbook.cli_coproductions import AGREEMENT_LEAVES, SETTLEMENT_LEAVES
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_cover import CLAIM_LEAVES, POLICY_LEAVES, VOUCHER_LEAVES
@@ -150,6 +151,8 @@ from promptbook.cli_tours import (
 )
 from promptbook.cli_transfer import TRANSFER_LEAVES
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
+from promptbook.cli_volunteers import SHIFT_LEAVES as VOLUNTEER_SHIFT_LEAVES
+from promptbook.cli_volunteers import VOLUNTEER_LEAVES
 from promptbook.cli_wigs import FITTING_LEAVES as WIG_FITTING_LEAVES
 from promptbook.cli_wigs import WIG_LEAVES
 from promptbook.health import health_report
@@ -287,6 +290,10 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("surtitle-cues", "surtitle cues", SURTITLE_CUE_LEAVES),
     ("legacy-pledges", "legacy pledges", PLEDGE_LEAVES),
     ("legacy-receipts", "legacy receipts", RECEIPT_LEAVES),
+    ("coproduction-agreements", "coproduction agreements", AGREEMENT_LEAVES),
+    ("coproduction-settlements", "coproduction settlements", SETTLEMENT_LEAVES),
+    ("volunteers", "volunteers", VOLUNTEER_LEAVES),
+    ("volunteer-shifts", "volunteer shifts", VOLUNTEER_SHIFT_LEAVES),
 )
 
 
