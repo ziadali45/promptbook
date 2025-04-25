@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from promptbook import volunteers
-from promptbook.cli_register import stateful_leaves
+from promptbook.cli_register import child_leaves, stateful_leaves
 from promptbook.cli_report_leaves import plain_report_leaf
 from promptbook.cli_specs import CODE, NOTES, ArgSpec, Leaf
 
@@ -33,6 +33,35 @@ VOLUNTEER_LEAVES: tuple[Leaf, ...] = stateful_leaves(
             "volunteers grouped by status",
             volunteers.volunteers_by_status,
             ("status", "volunteers", "earliest_joined_on"),
+        ),
+    ),
+)
+
+
+_SHIFT: tuple[ArgSpec, ...] = (
+    ("role", "text", None),
+    ("minutes", "int", None),
+    NOTES,
+)
+
+SHIFT_LEAVES: tuple[Leaf, ...] = child_leaves(
+    entity="volunteer shift",
+    specs=_SHIFT,
+    creator=volunteers.schedule_shift,
+    lister=volunteers.list_shifts,
+    getter=volunteers.get_shift,
+    updater=volunteers.update_shift,
+    statuses=volunteers.SHIFT_STATUSES,
+    setter=volunteers.set_shift_status,
+    list_fields=("id", "shift_on", "role", "minutes", "status"),
+    add_specs=(("production_id", "int", None), ("shift_on", "text", None)),
+    add_required=("shift_on",),
+    extra=(
+        plain_report_leaf(
+            "by-role",
+            "worked volunteer minutes by role",
+            volunteers.shift_minutes_by_role,
+            ("role", "worked_shifts", "volunteers", "worked_minutes"),
         ),
     ),
 )
