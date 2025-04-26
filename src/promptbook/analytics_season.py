@@ -133,3 +133,47 @@ def legacy_pipeline(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(pipeline_rows, "received_bp", "received_cents", "estimated_cents")
+
+
+def coproduction_recoupment_by_production(
+    conn: Conn,
+) -> list[dict[str, Any]]:
+    """Partner guarantee recoupment for each production."""
+    production_agreements = query_dicts(
+        conn,
+        """
+        SELECT p.code AS production_code, p.title AS production_title,
+               COUNT(a.id) AS agreements,
+               SUM(a.guarantee_cents) AS guarantee_cents,
+               SUM(a.recouped_cents) AS recouped_cents,
+               SUM(MAX(a.guarantee_cents - a.recouped_cents, 0))
+                   AS guarantee_outstanding_cents
+        FROM productions p
+        JOIN coproduction_agreements a ON a.production_id = p.id
+        WHERE a.status != 'closed'
+        GROUP BY p.code, p.title
+        ORDER BY guarantee_outstanding_cents DESC, production_code
+        """,
+    )
+    return with_share(production_agreements, "recouped_bp", "recouped_cents", "guarantee_cents")
+
+
+def volunteer_hours_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Worked volunteer minutes and reliability per production."""
+    production_shifts = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(p.code, 'unassigned') AS production_code,
+               COUNT(s.id) AS shifts,
+               SUM(s.status = 'worked') AS worked_shifts,
+               SUM(s.status = 'no_show') AS no_shows,
+               SUM(CASE WHEN s.status = 'worked'
+                        THEN s.minutes ELSE 0 END) AS worked_minutes
+        FROM volunteer_shifts s
+        LEFT JOIN productions p ON p.id = s.production_id
+        WHERE s.status != 'cancelled'
+        GROUP BY p.code
+        ORDER BY worked_minutes DESC, production_code
+        """,
+    )
+    return with_share(production_shifts, "worked_bp", "worked_shifts", "shifts")
