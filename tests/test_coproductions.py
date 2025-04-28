@@ -4,14 +4,22 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production, raises_code
+from conftest import CliRunner, act, make_production, raises_code
+from promptbook.analytics_season import coproduction_recoupment_by_production
 from promptbook.coproductions import (
     CoproductionAgreement,
+    agreements_by_partner,
     get_agreement,
+    list_agreements,
     list_settlements,
     negotiate_agreement,
     record_settlement,
+    reverse_settlement,
     set_agreement_status,
+    set_settlement_status,
+    settlements_by_year,
+    update_agreement,
+    update_settlement,
 )
 
 
@@ -53,3 +61,28 @@ def test_settlement_computes_partner_share(db: sqlite3.Connection) -> None:
     assert refreshed.guarantee_outstanding_cents == 500000
     assert refreshed.status == "settling"
     assert list_settlements(db, deal.id, status="recorded").total == 1
+
+
+def test_coproduction_guards_reports_reversal(db: sqlite3.Connection) -> None:
+    deal = _partner_deal(db)
+    act(set_agreement_status, db, deal.id, status="signed")
+    settlement = act(
+        record_settlement,
+        db,
+        deal.id,
+        settled_on="2027-04-01",
+        gross_cents=2000000,
+    )
+    with raises_code("settlement_reverse_via_reverse"):
+        act(set_settlement_status, db, settlement.id, status="reversed")
+    assert agreements_by_partner(db)[0]["recouped_cents"] == 500000
+    assert settlements_by_year(db)[0]["settlement_year"] == "2027"
+    recoupment = coproduction_recoupment_by_production(db)
+    assert recoupment[0]["recouped_bp"] == 5000
+    act(update_settlement, db, settlement.id, gross_cents=2000000)
+    reversed_settlement = act(reverse_settlement, db, settlement.id)
+    assert not reversed_settlement.counted
+    assert get_agreement(db, deal.id).recouped_cents == 0
+    assert list_agreements(db, status="settling").total == 1
+    renamed = act(update_agreement, db, deal.id, partner="Partner Theatre")
+    assert renamed.code == "COP-HAMLET"
