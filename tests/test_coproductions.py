@@ -86,3 +86,57 @@ def test_coproduction_guards_reports_reversal(db: sqlite3.Connection) -> None:
     assert list_agreements(db, status="settling").total == 1
     renamed = act(update_agreement, db, deal.id, partner="Partner Theatre")
     assert renamed.code == "COP-HAMLET"
+
+
+def test_coproduction_cli_round_trip(cli: CliRunner) -> None:
+    production = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-COP",
+        "--title",
+        "Coproduction",
+        "--playwright",
+        "Cli Writer",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    agreement = cli.ok(
+        "coproduction-agreements",
+        "add",
+        "--code",
+        "COP-CLI",
+        "--production-id",
+        str(production["id"]),
+        "--partner",
+        "Partner Theatre",
+        "--share-bp",
+        "2500",
+        "--guarantee-cents",
+        "10000.00",
+    )
+    cli.ok(
+        "coproduction-agreements",
+        "status",
+        "--id",
+        str(agreement["id"]),
+        "--status",
+        "signed",
+    )
+    settlement = cli.ok(
+        "coproduction-settlements",
+        "add",
+        "--id",
+        str(agreement["id"]),
+        "--settled-on",
+        "2027-04-01",
+        "--gross-cents",
+        "20000.00",
+    )
+    assert settlement["partner_share_cents"] == 500000
+    by_partner = cli.ok("coproduction-agreements", "by-partner")
+    assert by_partner["items"][0]["recouped_cents"] == 500000
+    recoupment = cli.ok("analytics", "coproduction-recoupment")
+    assert recoupment["items"][0]["recouped_bp"] == 5000
