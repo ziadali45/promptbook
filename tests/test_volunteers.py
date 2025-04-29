@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production
+from conftest import CliRunner, act, make_production, raises_code
+from promptbook.analytics_season import volunteer_hours_by_production
 from promptbook.volunteers import (
     Volunteer,
     get_volunteer,
@@ -14,6 +15,10 @@ from promptbook.volunteers import (
     schedule_shift,
     set_shift_status,
     set_volunteer_status,
+    shift_minutes_by_role,
+    update_shift,
+    update_volunteer,
+    volunteers_by_status,
 )
 
 
@@ -49,3 +54,31 @@ def test_volunteer_shift_flow(db: sqlite3.Connection) -> None:
     assert list_shifts(db, usher.id, status="worked").total == 1
     assert list_volunteers(db, status="active").total == 1
     assert get_volunteer(db, usher.id).code == "VOL-USHER"
+
+
+def test_volunteer_guards_and_reports(db: sqlite3.Connection) -> None:
+    applicant = act(register_volunteer, db, code="VOL-NEW", name="Nia New", joined_on="2027-01-11")
+    with raises_code("volunteer_not_active"):
+        act(schedule_shift, db, applicant.id, shift_on="2027-03-01", role="usher")
+    usher = _usher(db)
+    hamlet = make_production(db)
+    shift = act(
+        schedule_shift,
+        db,
+        usher.id,
+        production_id=hamlet.id,
+        shift_on="2027-03-01",
+        role="usher",
+    )
+    with raises_code("volunteer_shift_minutes_required"):
+        act(set_shift_status, db, shift.id, status="worked")
+    with raises_code("volunteer_shifts_scheduled"):
+        act(set_volunteer_status, db, usher.id, status="inactive")
+    act(update_shift, db, shift.id, minutes=240)
+    act(set_shift_status, db, shift.id, status="worked")
+    assert volunteers_by_status(db)[0]["volunteers"] >= 1
+    assert shift_minutes_by_role(db)[0]["worked_minutes"] == 240
+    hours = volunteer_hours_by_production(db)
+    assert hours[0]["worked_minutes"] == 240
+    renamed = act(update_volunteer, db, usher.id, name="Uma Usher")
+    assert renamed.code == "VOL-USHER"
