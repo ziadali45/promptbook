@@ -82,3 +82,39 @@ def test_volunteer_guards_and_reports(db: sqlite3.Connection) -> None:
     assert hours[0]["worked_minutes"] == 240
     renamed = act(update_volunteer, db, usher.id, name="Uma Usher")
     assert renamed.code == "VOL-USHER"
+
+
+def test_volunteer_cli_round_trip(cli: CliRunner) -> None:
+    volunteer = cli.ok(
+        "volunteers",
+        "add",
+        "--code",
+        "VOL-CLI",
+        "--name",
+        "Cli Volunteer",
+        "--skills",
+        "ushering",
+        "--joined-on",
+        "2027-01-10",
+    )
+    cli.ok("volunteers", "status", "--id", str(volunteer["id"]), "--status", "active")
+    shift = cli.ok(
+        "volunteer-shifts",
+        "add",
+        "--id",
+        str(volunteer["id"]),
+        "--shift-on",
+        "2027-03-01",
+        "--role",
+        "usher",
+        "--minutes",
+        "180",
+    )
+    worked = cli.ok("volunteer-shifts", "status", "--id", str(shift["id"]), "--status", "worked")
+    assert worked["status"] == "worked"
+    by_status = cli.ok("volunteers", "by-status")
+    assert by_status["items"][0]["status"] == "active"
+    by_role = cli.ok("volunteer-shifts", "by-role")
+    assert by_role["items"][0]["worked_minutes"] == 180
+    hours = cli.ok("analytics", "volunteer-hours")
+    assert hours["items"][0]["worked_minutes"] == 180
