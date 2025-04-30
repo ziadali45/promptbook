@@ -6,6 +6,22 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-28
+
+### Added
+
+- Co-production agreements and settlements: the partner
+  share is computed from gross and moves recoupment.
+- Volunteers and shifts: only active volunteers are
+  scheduled and worked shifts record minutes.
+- Season analytics for coproduction recoupment and
+  volunteer hours.
+
+### Changed
+
+- Production table allowlists and coverage analytics
+  leaves split into depth modules.
+
 ## [0.19.0] - 2026-12-28
 
 ### Added
