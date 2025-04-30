@@ -21,6 +21,8 @@
 - [Rigging systems](rigging.md)
 - [Surtitle scripts](surtitles.md)
 - [Legacy pledges](legacies.md)
+- [Co-productions](coproductions.md)
+- [Volunteers](volunteers.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
 - [Error codes](errors.md)
