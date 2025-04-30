@@ -86,6 +86,8 @@ promptbook analytics effect-risk
 promptbook analytics rigging-due --as-of 2027-12-01
 promptbook analytics surtitle-coverage
 promptbook analytics legacy-pipeline
+promptbook analytics coproduction-recoupment
+promptbook analytics volunteer-hours
 ```
 
 Attendance refuses a zero or negative limit rather than
