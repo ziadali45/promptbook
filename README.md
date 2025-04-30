@@ -80,6 +80,8 @@ are refused.
 - [Rigging systems](docs/rigging.md)
 - [Surtitle scripts](docs/surtitles.md)
 - [Legacy pledges](docs/legacies.md)
+- [Co-productions](docs/coproductions.md)
+- [Volunteers](docs/volunteers.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)
