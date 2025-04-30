@@ -12,6 +12,9 @@ from promptbook import (
     analytics_patrons,
     analytics_planning,
     analytics_season,
+    analytics_technical,
+    analytics_touring,
+    analytics_workforce,
 )
 from promptbook.cli_report_leaves import (
     as_of_report_leaf,
@@ -99,6 +102,18 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
         "legacy pipeline outstanding by status",
         analytics_season.legacy_pipeline,
         ("status", "pledges", "estimated_cents", "received_cents", "outstanding_cents"),
+    ),
+    plain_report_leaf(
+        "coproduction-recoupment",
+        "partner guarantee recoupment by production",
+        analytics_season.coproduction_recoupment_by_production,
+        ("production_code", "agreements", "guarantee_cents", "recouped_cents", "recouped_bp"),
+    ),
+    plain_report_leaf(
+        "volunteer-hours",
+        "worked volunteer minutes by production",
+        analytics_season.volunteer_hours_by_production,
+        ("production_code", "shifts", "worked_shifts", "no_shows", "worked_minutes"),
     ),
 )
 
@@ -197,5 +212,33 @@ OPERATIONS_LEAVES: tuple[Leaf, ...] = (
         "usher no-shows against worked shifts",
         analytics_patrons.usher_no_show_rate,
         ("name", "worked", "no_shows", "shifts", "no_show_bp"),
+    ),
+)
+
+
+COVERAGE_LEAVES: tuple[Leaf, ...] = (
+    as_of_report_leaf(
+        "invoice-ageing",
+        "open receivables by days past due",
+        analytics_funding.invoice_ageing_buckets,
+        ("bucket", "invoices", "outstanding_cents", "share_bp"),
+    ),
+    plain_report_leaf(
+        "guarantees",
+        "box office against tour guarantees",
+        analytics_touring.guarantee_coverage,
+        ("tour_code", "city", "guarantee_cents", "box_office_cents", "coverage_bp"),
+    ),
+    plain_report_leaf(
+        "reorder",
+        "consumables at or below reorder level",
+        analytics_technical.consumable_reorder_urgency,
+        ("code", "name", "stock", "reorder_level", "shortfall", "empty"),
+    ),
+    plain_report_leaf(
+        "cover-depth",
+        "understudy cover by production",
+        analytics_workforce.cover_depth_by_production,
+        ("title", "roles", "covered_roles", "covers", "cover_bp"),
     ),
 )

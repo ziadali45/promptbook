@@ -201,3 +201,66 @@ MIGRATION_58: tuple[str, ...] = (
     )""",
     "CREATE INDEX legacy_receipt_idx ON legacy_receipts (pledge_id, received_on)",
 )
+
+
+MIGRATION_59: tuple[str, ...] = (
+    """
+    CREATE TABLE coproduction_agreements (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        partner TEXT NOT NULL,
+        share_bp INTEGER NOT NULL DEFAULT 0,
+        guarantee_cents INTEGER NOT NULL DEFAULT 0,
+        recouped_cents INTEGER NOT NULL DEFAULT 0,
+        signed_on TEXT,
+        status TEXT NOT NULL DEFAULT 'negotiating',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE coproduction_settlements (
+        id INTEGER PRIMARY KEY,
+        agreement_id INTEGER NOT NULL
+            REFERENCES coproduction_agreements (id),
+        settled_on TEXT NOT NULL,
+        gross_cents INTEGER NOT NULL DEFAULT 0,
+        partner_share_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'recorded',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX coproduction_settlement_idx"
+    " ON coproduction_settlements (agreement_id, settled_on)",
+)
+
+
+MIGRATION_60: tuple[str, ...] = (
+    """
+    CREATE TABLE volunteers (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        skills TEXT NOT NULL DEFAULT '',
+        joined_on TEXT,
+        status TEXT NOT NULL DEFAULT 'applied',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    """
+    CREATE TABLE volunteer_shifts (
+        id INTEGER PRIMARY KEY,
+        volunteer_id INTEGER NOT NULL
+            REFERENCES volunteers (id),
+        production_id INTEGER REFERENCES productions (id),
+        shift_on TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT '',
+        minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+    "CREATE INDEX volunteer_shift_idx ON volunteer_shifts (volunteer_id, status, shift_on)",
+)
