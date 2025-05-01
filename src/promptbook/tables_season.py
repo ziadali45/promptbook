@@ -1,0 +1,45 @@
+"""Column allowlists for season-era tables, split from depth."""
+
+from __future__ import annotations
+
+# fmt: off
+TABLES_SEASON: dict[str, tuple[str, ...]] = {
+    "wig_stock": ("id", "code", "name", "style", "colour",
+                   "length_cm", "maker", "location",
+                   "production_id", "acquired_on", "cost_cents",
+                   "status", "notes", "created_at", "updated_at"),
+    "wig_fittings": ("id", "wig_id", "person_id",
+                     "production_id", "fitting_on",
+                     "head_circumference_mm", "fee_cents",
+                     "status", "alteration_notes", "notes",
+                     "created_at", "updated_at"),
+    "musician_engagements": ("id", "code", "person_id",
+                             "production_id", "instrument",
+                             "chair_number", "fee_cents",
+                             "paid_cents", "starts_on", "ends_on",
+                             "status", "notes", "created_at",
+                             "updated_at"),
+    "musician_calls": ("id", "engagement_id", "performance_id",
+                       "call_on", "fee_cents",
+                       "doubling_instrument", "status", "notes",
+                       "created_at", "updated_at"),
+    "special_effects": ("id", "code", "name", "kind",
+                        "production_id", "operator_name",
+                        "licence_expires_on", "unit_cost_cents",
+                        "fired_count", "spent_cents", "status",
+                        "notes", "created_at", "updated_at"),
+    "effect_checks": ("id", "effect_id", "checked_on",
+                      "checker", "result", "exclusion_metres",
+                      "status", "notes", "created_at",
+                      "updated_at"),
+    "rigging_systems": ("id", "code", "name", "venue_id",
+                        "production_id", "load_capacity_kg",
+                        "installed_on", "last_inspection_on",
+                        "next_inspection_on", "status", "notes",
+                        "created_at", "updated_at"),
+    "rigging_inspections": ("id", "system_id", "inspected_on",
+                            "inspector", "load_tested_kg",
+                            "result", "next_due_on", "status",
+                            "notes", "created_at", "updated_at"),
+}
+# fmt: on
