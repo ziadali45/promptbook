@@ -9,8 +9,13 @@ is never written off while it is out of the building.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.productions import get_production
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
 BOX_STATUSES = ("open", "sealed", "disposed")
@@ -45,3 +50,43 @@ _BOX_SPECS: dict[str, FieldSpec] = {
     "item_count": ("int", (0, 100000, False)),
     "notes": ("optional_text", 500),
 }
+get_box = _BOXES.get
+update_box = _BOXES.updater(_BOX_SPECS, unique_field="code")
+list_boxes = _BOXES.lister("code", {"status": BOX_STATUSES}, active=False)
+
+pack_box = _BOXES.creator(
+    _BOX_SPECS,
+    "code",
+    "label",
+    defaults={"item_count": 0, "status": "open"},
+    active=False,
+    dates=("sealed_on",),
+    refs=(("production_id", get_production),),
+    unique_field="code",
+)
+
+
+def _box_guard(conn: Conn, box: ArchiveBox, target: str, extra: dict[str, Any]) -> None:
+    if target == "sealed" and not box.item_count:
+        raise conflict("archive_box_empty", "count the contents before sealing")
+    if target == "disposed":
+        open_loans = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS open_loans FROM archive_loans
+            WHERE box_id = ? AND status = 'on_loan'
+            """,
+            (box.id,),
+        )
+        if int(open_loans[0]["open_loans"]):
+            raise conflict("archive_box_on_loan", "recall the loan before disposal")
+
+
+set_box_status = status_setter(
+    "archive_boxes",
+    "archive_box",
+    get_box,
+    BOX_STATUSES,
+    BOX_TRANSITIONS,
+    guard=_box_guard,
+)
