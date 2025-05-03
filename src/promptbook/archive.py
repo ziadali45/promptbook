@@ -90,3 +90,36 @@ set_box_status = status_setter(
     BOX_TRANSITIONS,
     guard=_box_guard,
 )
+
+
+LOAN_STATUSES = ("on_loan", "returned", "lost")
+LOAN_TRANSITIONS = {
+    "on_loan": ("returned", "lost"),
+    "returned": (),
+    "lost": ("returned",),
+}
+
+
+@dataclass(frozen=True)
+class ArchiveLoan(TimestampedRecord):
+    box_id: int
+    borrower: str
+    loaned_on: str
+    due_on: str
+    returned_on: str | None
+    status: str
+    notes: str
+
+    @property
+    def open_loan(self) -> bool:
+        return self.status == "on_loan"
+
+
+_LOANS = Family("archive_loans", ArchiveLoan, "archive_loan")
+_LOAN_SPECS: dict[str, FieldSpec] = {
+    "borrower": ("text", 200),
+    "notes": ("optional_text", 500),
+}
+get_loan = _LOANS.get
+update_loan = _LOANS.updater(_LOAN_SPECS)
+list_loans = _LOANS.child_lister(get_box, "box_id", "due_on", LOAN_STATUSES)
