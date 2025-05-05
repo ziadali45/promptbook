@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, audit_event, mutation, query_dicts, update_row
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
@@ -140,4 +140,46 @@ loan_box = _LOANS.child_creator(
     required_dates=("loaned_on", "due_on"),
     window=("loaned_on", "due_on", "archive_loan_window_invalid", "due before loaned"),
     parent_guard=_loan_parent_guard,
+)
+
+
+def return_loan(
+    conn: Conn,
+    loan_id: int,
+    *,
+    actor: str,
+    returned_on: str,
+    now: Stamp = None,
+) -> ArchiveLoan:
+    """Return a loaned archive box, stamping the return date."""
+    with mutation(conn, actor, now) as (_actor, stamp):
+        loan = get_loan(conn, loan_id)
+        if loan.status not in ("on_loan", "lost"):
+            raise conflict("archive_loan_not_open", "only an open loan can return")
+        if returned_on < loan.loaned_on:
+            raise conflict("archive_return_before_loan", "return predates the loan")
+        update_row(
+            conn,
+            "archive_loans",
+            loan_id,
+            {"status": "returned", "returned_on": returned_on, "updated_at": stamp},
+        )
+        audit_event(
+            conn, _actor, stamp, "archive_loan.returned", "archive_loan", loan_id, returned_on
+        )
+    return get_loan(conn, loan_id)
+
+
+def _loan_guard(conn: Conn, loan: ArchiveLoan, target: str, extra: dict[str, Any]) -> None:
+    if target == "returned":
+        raise conflict("archive_return_via_return", "return through return so dates stamp")
+
+
+set_loan_status = status_setter(
+    "archive_loans",
+    "archive_loan",
+    get_loan,
+    LOAN_STATUSES,
+    LOAN_TRANSITIONS,
+    guard=_loan_guard,
 )
