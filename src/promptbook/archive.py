@@ -123,3 +123,21 @@ _LOAN_SPECS: dict[str, FieldSpec] = {
 get_loan = _LOANS.get
 update_loan = _LOANS.updater(_LOAN_SPECS)
 list_loans = _LOANS.child_lister(get_box, "box_id", "due_on", LOAN_STATUSES)
+
+
+def _loan_parent_guard(box: ArchiveBox) -> None:
+    if box.status == "disposed":
+        raise conflict("archive_box_disposed", "a disposed box cannot be loaned")
+
+
+loan_box = _LOANS.child_creator(
+    get_box,
+    "box_id",
+    _LOAN_SPECS,
+    "borrower",
+    defaults={"status": "on_loan"},
+    dates=("loaned_on", "due_on"),
+    required_dates=("loaned_on", "due_on"),
+    window=("loaned_on", "due_on", "archive_loan_window_invalid", "due before loaned"),
+    parent_guard=_loan_parent_guard,
+)
