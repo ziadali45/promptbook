@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 from promptbook import (
-    analytics_audience,
     analytics_boxoffice,
     analytics_company,
-    analytics_finance,
     analytics_inventory,
     analytics_marketing,
     analytics_operations,
     analytics_people,
     analytics_production,
-    analytics_sales,
     analytics_technical,
     analytics_touring,
 )
@@ -21,6 +18,7 @@ from promptbook.cli_analytics_depth import (
     COVERAGE_LEAVES,
     DEPTH_LEAVES,
     OPERATIONS_LEAVES,
+    SALES_LEAVES,
 )
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
@@ -32,48 +30,7 @@ from promptbook.cli_report_leaves import (
 from promptbook.cli_specs import ID, Leaf, args_with, defaulted
 
 ANALYTICS_LEAVES: tuple[Leaf, ...] = (
-    window_report_leaf(
-        "capacity",
-        "seats offered and sold by production",
-        analytics_sales.capacity_by_production,
-        ("production_id", "title", "performances", "seats_offered", "seats_sold", "fill_bp"),
-    ),
-    window_report_leaf(
-        "sales-channels",
-        "ticket revenue by sales channel",
-        analytics_sales.sales_by_channel,
-        ("channel", "orders", "seats", "revenue_cents", "refunded_cents", "revenue_share_bp"),
-    ),
-    plain_report_leaf(
-        "readiness",
-        "readiness completion by production",
-        analytics_production.readiness_by_production,
-        ("production_id", "title", "items", "done_items", "blocked_items", "ready_bp"),
-    ),
-    as_of_report_leaf(
-        "milestones",
-        "milestone health by production",
-        analytics_production.milestone_health,
-        ("production_id", "title", "milestones", "reached", "missed", "overdue", "reached_bp"),
-    ),
-    as_of_report_leaf(
-        "receivables",
-        "outstanding invoices by customer",
-        analytics_finance.receivables_by_customer,
-        ("customer", "invoices", "outstanding_cents", "overdue_cents", "overdue_bp"),
-    ),
-    as_of_report_leaf(
-        "payables",
-        "outstanding bills by supplier",
-        analytics_finance.payables_by_supplier,
-        ("supplier", "bills", "outstanding_cents", "overdue_cents", "disputed_bills"),
-    ),
-    as_of_report_leaf(
-        "memberships",
-        "active memberships by tier",
-        analytics_audience.membership_by_tier,
-        ("tier", "members", "fees_cents", "expiring_soon", "member_share_bp"),
-    ),
+    *SALES_LEAVES,
     plain_report_leaf(
         "cues",
         "cue readiness by production and kind",
