@@ -183,3 +183,37 @@ set_loan_status = status_setter(
     LOAN_TRANSITIONS,
     guard=_loan_guard,
 )
+
+
+def boxes_by_location(conn: Conn) -> list[dict[str, Any]]:
+    """Archive boxes and item totals grouped by location."""
+    return query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(location, ''), 'unlocated') AS location,
+               COUNT(*) AS boxes,
+               SUM(status = 'sealed') AS sealed_boxes,
+               SUM(item_count) AS items
+        FROM archive_boxes
+        WHERE status != 'disposed'
+        GROUP BY location
+        ORDER BY boxes DESC, location
+        """,
+    )
+
+
+def loans_by_borrower(conn: Conn) -> list[dict[str, Any]]:
+    """Archive loans and open loans grouped by borrower."""
+    return query_dicts(
+        conn,
+        """
+        SELECT borrower, COUNT(*) AS loans,
+               SUM(status = 'on_loan') AS open_loans,
+               SUM(status = 'lost') AS lost_loans,
+               MIN(CASE WHEN status = 'on_loan'
+                        THEN due_on END) AS earliest_due_on
+        FROM archive_loans
+        GROUP BY borrower
+        ORDER BY open_loans DESC, borrower
+        """,
+    )
