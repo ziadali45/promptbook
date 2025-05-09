@@ -177,3 +177,25 @@ def volunteer_hours_by_production(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(production_shifts, "worked_bp", "worked_shifts", "shifts")
+
+
+def archive_coverage_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Sealed archive boxes and open loans per production."""
+    production_boxes = query_dicts(
+        conn,
+        """
+        SELECT p.code AS production_code, p.title AS production_title,
+               COUNT(DISTINCT b.id) AS boxes,
+               SUM(b.status = 'sealed') AS sealed_boxes,
+               SUM(b.item_count) AS items,
+               COUNT(l.id) AS open_loans
+        FROM productions p
+        JOIN archive_boxes b ON b.production_id = p.id
+        LEFT JOIN archive_loans l
+               ON l.box_id = b.id AND l.status = 'on_loan'
+        WHERE b.status != 'disposed'
+        GROUP BY p.code, p.title
+        ORDER BY open_loans DESC, production_code
+        """,
+    )
+    return with_share(production_boxes, "sealed_bp", "sealed_boxes", "boxes")

@@ -7,6 +7,8 @@ from typing import Any
 
 from promptbook import __version__
 from promptbook.cli_analytics import ANALYTICS_LEAVES
+from promptbook.cli_archive import BOX_LEAVES
+from promptbook.cli_archive import LOAN_LEAVES as ARCHIVE_LOAN_LEAVES
 from promptbook.cli_assets import (
     BENEFIT_LEAVES,
     KEY_LEAVES,
@@ -294,6 +296,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("coproduction-settlements", "coproduction settlements", SETTLEMENT_LEAVES),
     ("volunteers", "volunteers", VOLUNTEER_LEAVES),
     ("volunteer-shifts", "volunteer shifts", VOLUNTEER_SHIFT_LEAVES),
+    ("archive-boxes", "archive boxes", BOX_LEAVES),
+    ("archive-loans", "archive loans", ARCHIVE_LOAN_LEAVES),
 )
 
 
