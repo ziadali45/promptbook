@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.21.0] - 2024-12-28
+
+### Added
+
+- Production archive boxes and research loans: sealing
+  needs counted contents, disposal waits for open loans,
+  and returns stamp their date.
+- Season analytics for archive coverage per production.
+
 ## [0.20.0] - 2024-12-28
 
 ### Added

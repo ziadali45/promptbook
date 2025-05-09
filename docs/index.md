@@ -23,6 +23,7 @@
 - [Legacy pledges](legacies.md)
 - [Co-productions](coproductions.md)
 - [Volunteers](volunteers.md)
+- [Production archive](archive.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
 - [Error codes](errors.md)
