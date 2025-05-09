@@ -88,6 +88,7 @@ promptbook analytics surtitle-coverage
 promptbook analytics legacy-pipeline
 promptbook analytics coproduction-recoupment
 promptbook analytics volunteer-hours
+promptbook analytics archive-coverage
 ```
 
 Attendance refuses a zero or negative limit rather than
