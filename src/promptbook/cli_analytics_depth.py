@@ -119,6 +119,12 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
         analytics_season.volunteer_hours_by_production,
         ("production_code", "shifts", "worked_shifts", "no_shows", "worked_minutes"),
     ),
+    plain_report_leaf(
+        "archive-coverage",
+        "sealed archive boxes by production",
+        analytics_season.archive_coverage_by_production,
+        ("production_code", "boxes", "sealed_boxes", "items", "open_loans", "sealed_bp"),
+    ),
 )
 
 
