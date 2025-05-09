@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production, raises_code
+from conftest import CliRunner, act, make_production, raises_code
 from promptbook.analytics_season import archive_coverage_by_production
 from promptbook.archive import (
     ArchiveBox,
@@ -106,3 +106,44 @@ def test_archive_guards_and_reports(db: sqlite3.Connection) -> None:
     coverage = archive_coverage_by_production(db)
     assert coverage[0]["production_code"] == "PROD-HAMLET"
     assert coverage[0]["sealed_bp"] == 10000
+
+
+def test_archive_cli_flow(cli: CliRunner) -> None:
+    packed = cli.ok(
+        "archive-boxes",
+        "add",
+        "--code",
+        "ARC-CLI",
+        "--label",
+        "CLI box",
+        "--location",
+        "Store C",
+        "--item-count",
+        "9",
+    )
+    box_id = str(packed["id"])
+    sealed = cli.ok("archive-boxes", "status", "--id", box_id, "--status", "sealed")
+    assert sealed["status"] == "sealed"
+    loan = cli.ok(
+        "archive-loans",
+        "add",
+        "--id",
+        box_id,
+        "--borrower",
+        "CLI Reader",
+        "--loaned-on",
+        "2027-04-01",
+        "--due-on",
+        "2027-05-01",
+    )
+    loan_id = str(loan["id"])
+    returned = cli.ok("archive-loans", "return", "--id", loan_id, "--returned-on", "2027-04-15")
+    assert returned["status"] == "returned"
+    locations = cli.ok("archive-boxes", "by-location")
+    assert locations["items"][0]["location"] == "Store C"
+    borrowers = cli.ok("archive-loans", "by-borrower")
+    assert borrowers["items"][0]["open_loans"] == 0
+    listed = cli.ok("archive-boxes", "list", "--status", "sealed")
+    assert listed["total"] == 1
+    coverage = cli.ok("analytics", "archive-coverage")
+    assert coverage["items"] == []
