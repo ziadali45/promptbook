@@ -10,12 +10,14 @@ from promptbook import (
     analytics_production,
     analytics_technical,
 )
-from promptbook.cli_analytics_depth import (
+from promptbook.cli_analytics_depth import DEPTH_LEAVES
+from promptbook.cli_analytics_groups import (
+    COMPANY_LEAVES,
     COVERAGE_LEAVES,
-    DEPTH_LEAVES,
     OPERATIONS_LEAVES,
+    PRODUCTION_LEAVES,
+    SALES_LEAVES,
 )
-from promptbook.cli_analytics_groups import COMPANY_LEAVES, PRODUCTION_LEAVES, SALES_LEAVES
 from promptbook.cli_core import list_result
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_report_leaves import (
