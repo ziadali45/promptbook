@@ -90,3 +90,45 @@ set_meter_status = status_setter(
     METER_TRANSITIONS,
     guard=_meter_guard,
 )
+
+
+READING_STATUSES = ("recorded", "estimated", "disputed", "settled")
+READING_TRANSITIONS = {
+    "recorded": ("disputed", "settled"),
+    "estimated": ("recorded", "disputed"),
+    "disputed": ("settled",),
+    "settled": (),
+}
+
+
+@dataclass(frozen=True)
+class MeterReading(TimestampedRecord):
+    meter_id: int
+    read_on: str
+    reading_value: int
+    usage_units: int
+    cost_cents: int
+    status: str
+    notes: str
+
+    @property
+    def disputed(self) -> bool:
+        return self.status == "disputed"
+
+
+_READINGS = Family("meter_readings", MeterReading, "meter_reading")
+_READING_SPECS: dict[str, FieldSpec] = {
+    "reading_value": ("int", (0, 100000000, True)),
+    "cost_cents": ("money_cents", (0, 100000000, False)),
+    "notes": ("optional_text", 500),
+}
+get_reading = _READINGS.get
+update_reading = _READINGS.updater(_READING_SPECS)
+list_readings = _READINGS.child_lister(get_meter, "meter_id", "read_on", READING_STATUSES)
+set_reading_status = status_setter(
+    "meter_readings",
+    "meter_reading",
+    get_reading,
+    READING_STATUSES,
+    READING_TRANSITIONS,
+)
