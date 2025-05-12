@@ -16,7 +16,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.store import Conn, query_dicts
 from promptbook.transitions import status_setter
-from promptbook.validation import FieldSpec
+from promptbook.validation import FieldSpec, clean_fields, require_present
 from promptbook.venues import get_venue
 
 METER_KINDS = ("electricity", "gas", "water", "heating")
@@ -132,3 +132,46 @@ set_reading_status = status_setter(
     READING_STATUSES,
     READING_TRANSITIONS,
 )
+
+
+def record_reading(
+    conn: Conn,
+    meter_id: int,
+    *,
+    actor: str,
+    now: Stamp = None,
+    **values: Any,
+) -> MeterReading:
+    """Record a reading, deriving usage from the previous value."""
+    read_on = values.pop("read_on", None)
+    reading_values = clean_fields(values, _READING_SPECS, partial=False)
+    require_present(reading_values, "meter_reading", "reading_value")
+    if not isinstance(read_on, str) or not read_on:
+        raise conflict("reading_date_required", "a reading needs its date")
+    reading_value = int(reading_values["reading_value"] or 0)
+    with mutation(conn, actor, now) as (_actor, stamp):
+        meter = get_meter(conn, meter_id)
+        if meter.status != "active":
+            raise conflict("meter_retired", "a retired meter takes no readings")
+        if reading_value < meter.last_reading:
+            raise conflict("meter_rollback", "reading below the previous value")
+        if meter.last_read_on and read_on < meter.last_read_on:
+            raise conflict("reading_out_of_order", "readings arrive in date order")
+        reading_row = {
+            **reading_values,
+            "meter_id": meter_id,
+            "read_on": read_on,
+            "usage_units": reading_value - meter.last_reading,
+            "status": "recorded",
+        }
+        reading = _READINGS.create(conn, reading_row, actor, now)
+        update_row(
+            conn,
+            "utility_meters",
+            meter_id,
+            {"last_reading": reading_value, "last_read_on": read_on, "updated_at": stamp},
+        )
+        audit_event(
+            conn, _actor, stamp, "meter_reading.recorded", "meter_reading", reading.id, read_on
+        )
+    return reading
