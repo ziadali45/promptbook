@@ -10,9 +10,14 @@ until the dispute settles.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.store import Conn, query_dicts
+from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
+from promptbook.venues import get_venue
 
 METER_KINDS = ("electricity", "gas", "water", "heating")
 METER_STATUSES = ("active", "retired")
@@ -46,3 +51,42 @@ _METER_SPECS: dict[str, FieldSpec] = {
     "account_reference": ("optional_text", 80),
     "notes": ("optional_text", 500),
 }
+get_meter = _METERS.get
+update_meter = _METERS.updater(_METER_SPECS, unique_field="code")
+list_meters = _METERS.lister("code", {"status": METER_STATUSES, "kind": METER_KINDS}, active=False)
+
+install_meter = _METERS.creator(
+    _METER_SPECS,
+    "code",
+    "kind",
+    "unit",
+    defaults={"last_reading": 0, "status": "active"},
+    active=False,
+    dates=("last_read_on",),
+    refs=(("venue_id", get_venue),),
+    unique_field="code",
+)
+
+
+def _meter_guard(conn: Conn, meter: UtilityMeter, target: str, extra: dict[str, Any]) -> None:
+    if target == "retired":
+        disputed = query_dicts(
+            conn,
+            """
+            SELECT COUNT(*) AS disputed FROM meter_readings
+            WHERE meter_id = ? AND status = 'disputed'
+            """,
+            (meter.id,),
+        )
+        if int(disputed[0]["disputed"]):
+            raise conflict("meter_disputed_reading", "settle the disputed reading first")
+
+
+set_meter_status = status_setter(
+    "utility_meters",
+    "utility_meter",
+    get_meter,
+    METER_STATUSES,
+    METER_TRANSITIONS,
+    guard=_meter_guard,
+)
