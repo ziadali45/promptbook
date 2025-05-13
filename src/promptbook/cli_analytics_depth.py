@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from promptbook import (
+    analytics_archive,
     analytics_depth,
     analytics_season,
 )
@@ -96,19 +97,19 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
     plain_report_leaf(
         "coproduction-recoupment",
         "partner guarantee recoupment by production",
-        analytics_season.coproduction_recoupment_by_production,
+        analytics_archive.coproduction_recoupment_by_production,
         ("production_code", "agreements", "guarantee_cents", "recouped_cents", "recouped_bp"),
     ),
     plain_report_leaf(
         "volunteer-hours",
         "worked volunteer minutes by production",
-        analytics_season.volunteer_hours_by_production,
+        analytics_archive.volunteer_hours_by_production,
         ("production_code", "shifts", "worked_shifts", "no_shows", "worked_minutes"),
     ),
     plain_report_leaf(
         "archive-coverage",
         "sealed archive boxes by production",
-        analytics_season.archive_coverage_by_production,
+        analytics_archive.archive_coverage_by_production,
         ("production_code", "boxes", "sealed_boxes", "items", "open_loans", "sealed_bp"),
     ),
 )
