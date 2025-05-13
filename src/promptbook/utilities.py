@@ -175,3 +175,37 @@ def record_reading(
             conn, _actor, stamp, "meter_reading.recorded", "meter_reading", reading.id, read_on
         )
     return reading
+
+
+def meters_by_kind(conn: Conn) -> list[dict[str, Any]]:
+    """Active meters and latest readings grouped by kind."""
+    return query_dicts(
+        conn,
+        """
+        SELECT kind, COUNT(*) AS meters,
+               SUM(status = 'active') AS active_meters,
+               MAX(last_read_on) AS latest_read_on
+        FROM utility_meters
+        GROUP BY kind
+        ORDER BY meters DESC, kind
+        """,
+    )
+
+
+def usage_by_supplier(conn: Conn) -> list[dict[str, Any]]:
+    """Recorded usage and cost grouped by supplier and kind."""
+    return query_dicts(
+        conn,
+        """
+        SELECT COALESCE(NULLIF(m.supplier, ''), 'unassigned') AS supplier,
+               m.kind AS kind, COUNT(r.id) AS readings,
+               SUM(r.usage_units) AS usage_units,
+               SUM(r.cost_cents) AS cost_cents,
+               SUM(r.status = 'disputed') AS disputed_readings
+        FROM utility_meters m
+        JOIN meter_readings r ON r.meter_id = m.id
+        WHERE r.status != 'estimated'
+        GROUP BY supplier, m.kind
+        ORDER BY cost_cents DESC, supplier
+        """,
+    )
