@@ -14,6 +14,7 @@ from promptbook.cli_rigging import INSPECTION_LEAVES, SYSTEM_LEAVES
 from promptbook.cli_specs import Leaf
 from promptbook.cli_surtitles import CUE_LEAVES as SURTITLE_CUE_LEAVES
 from promptbook.cli_surtitles import SCRIPT_LEAVES
+from promptbook.cli_utilities import METER_LEAVES, READING_LEAVES
 from promptbook.cli_volunteers import SHIFT_LEAVES as VOLUNTEER_SHIFT_LEAVES
 from promptbook.cli_volunteers import VOLUNTEER_LEAVES
 from promptbook.cli_wigs import FITTING_LEAVES as WIG_FITTING_LEAVES
@@ -38,4 +39,6 @@ SEASON_GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("volunteer-shifts", "volunteer shifts", VOLUNTEER_SHIFT_LEAVES),
     ("archive-boxes", "archive boxes", BOX_LEAVES),
     ("archive-loans", "archive loans", ARCHIVE_LOAN_LEAVES),
+    ("utility-meters", "utility meters", METER_LEAVES),
+    ("meter-readings", "meter readings", READING_LEAVES),
 )
