@@ -72,3 +72,24 @@ def archive_coverage_by_production(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(production_boxes, "sealed_bp", "sealed_boxes", "boxes")
+
+
+def utility_cost_by_venue(conn: Conn) -> list[dict[str, Any]]:
+    """Metered utility cost and disputed readings per venue."""
+    venue_costs = query_dicts(
+        conn,
+        """
+        SELECT COALESCE(v.code, 'unassigned') AS venue_code,
+               COUNT(DISTINCT m.id) AS meters,
+               COUNT(r.id) AS readings,
+               SUM(r.usage_units) AS usage_units,
+               SUM(r.cost_cents) AS cost_cents,
+               SUM(r.status = 'disputed') AS disputed_readings
+        FROM utility_meters m
+        LEFT JOIN venues v ON v.id = m.venue_id
+        LEFT JOIN meter_readings r ON r.meter_id = m.id
+        GROUP BY v.code
+        ORDER BY cost_cents DESC, venue_code
+        """,
+    )
+    return with_share(venue_costs, "disputed_bp", "disputed_readings", "readings")
