@@ -112,4 +112,10 @@ DEPTH_LEAVES: tuple[Leaf, ...] = (
         analytics_archive.archive_coverage_by_production,
         ("production_code", "boxes", "sealed_boxes", "items", "open_loans", "sealed_bp"),
     ),
+    plain_report_leaf(
+        "utility-cost",
+        "metered utility cost by venue",
+        analytics_archive.utility_cost_by_venue,
+        ("venue_code", "meters", "readings", "usage_units", "cost_cents", "disputed_bp"),
+    ),
 )
