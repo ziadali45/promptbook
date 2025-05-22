@@ -99,3 +99,43 @@ def test_meter_guards_and_reports(db: sqlite3.Connection) -> None:
     assert costs[0]["venue_code"] == "unassigned"
     assert costs[0]["cost_cents"] == 9000
     assert list_meters(db, status="retired").total == 1
+
+
+def test_utilities_cli_flow(cli: CliRunner) -> None:
+    meter = cli.ok(
+        "utility-meters",
+        "add",
+        "--code",
+        "MTR-CLI",
+        "--kind",
+        "gas",
+        "--unit",
+        "m3",
+        "--supplier",
+        "City Gas",
+    )
+    meter_id = str(meter["id"])
+    reading = cli.ok(
+        "meter-readings",
+        "add",
+        "--id",
+        meter_id,
+        "--read-on",
+        "2027-01-31",
+        "--reading-value",
+        "500",
+        "--cost-cents",
+        "60.00",
+    )
+    assert reading["usage_units"] == 500
+    assert reading["cost_cents"] == 6000
+    kinds = cli.ok("utility-meters", "by-kind")
+    assert kinds["items"][0]["kind"] == "gas"
+    suppliers = cli.ok("meter-readings", "by-supplier")
+    assert suppliers["items"][0]["supplier"] == "City Gas"
+    costs = cli.ok("analytics", "utility-cost")
+    assert costs["items"][0]["cost_cents"] == 6000
+    listed = cli.ok("utility-meters", "list", "--status", "active")
+    assert listed["total"] == 1
+    retired = cli.ok("utility-meters", "status", "--id", meter_id, "--status", "retired")
+    assert retired["status"] == "retired"
