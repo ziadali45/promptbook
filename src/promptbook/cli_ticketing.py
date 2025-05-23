@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from promptbook import performances, ticketing
 from promptbook.cli_register import child_leaves
-from promptbook.cli_report_leaves import id_report_leaf, window_report_leaf
+from promptbook.cli_report_leaves import id_report_leaf, plain_report_leaf, window_report_leaf
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf
 
 _PERFORMANCE: tuple[ArgSpec, ...] = (
@@ -48,6 +48,12 @@ PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
             "status",
             "capacity",
         ),
+    ),
+    plain_report_leaf(
+        "venue-load",
+        "performances and seats per venue month",
+        performances.venue_load_by_month,
+        ("venue_code", "month", "performances", "completed", "cancelled", "seats_offered"),
     ),
 )
 
