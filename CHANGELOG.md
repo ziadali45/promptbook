@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-28
+
+### Added
+
+- Utility meters and readings: usage is derived from the
+  previous reading, rollbacks are refused, and disputed
+  readings block meter retirement.
+- Archive analytics for utility cost per venue.
+
 ## [0.21.0] - 2026-12-28
 
 ### Added
