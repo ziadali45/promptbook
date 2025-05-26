@@ -128,3 +128,15 @@ def test_venue_load_by_month(db: sqlite3.Connection) -> None:
     cancelled_load = venue_load_by_month(db)
     assert cancelled_load[0]["cancelled"] == 1
     assert cancelled_load[0]["seats_offered"] == 0
+
+
+def test_performance_timing(db: sqlite3.Connection) -> None:
+    from promptbook.performances import performance_timing
+
+    _production_id, performance_id = make_performance(db)
+    timing = performance_timing(db, performance_id)
+    assert timing["doors_lead_minutes"] == 30
+    assert timing["total_minutes"] == 140
+    assert timing["finishes_at"] == "21:50"
+    assert timing["finishes_next_day"] is False
+    assert timing["is_matinee"] is False
