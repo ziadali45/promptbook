@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-28
+
+### Changed
+
+- Lint now enforces a cyclomatic complexity ceiling
+  (C901, max 14) alongside the existing rule sets.
+
 ## [0.22.0] - 2026-12-28
 
 ### Added

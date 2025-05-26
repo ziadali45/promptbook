@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "promptbook"
-version = "0.22.0"
+version = "0.22.1"
 description = "Operations management for theatre companies"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -50,7 +50,10 @@ line-length = 100
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S"]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 14
 
 [tool.ruff.lint.per-file-ignores]
 # S608: these modules interpolate only closed-allowlist SQL
