@@ -24,6 +24,7 @@
 - [Co-productions](coproductions.md)
 - [Volunteers](volunteers.md)
 - [Production archive](archive.md)
+- [Utility meters](utilities.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
 - [Error codes](errors.md)

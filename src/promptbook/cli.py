@@ -7,8 +7,6 @@ from typing import Any
 
 from promptbook import __version__
 from promptbook.cli_analytics import ANALYTICS_LEAVES
-from promptbook.cli_archive import BOX_LEAVES
-from promptbook.cli_archive import LOAN_LEAVES as ARCHIVE_LOAN_LEAVES
 from promptbook.cli_assets import (
     BENEFIT_LEAVES,
     KEY_LEAVES,
@@ -35,7 +33,6 @@ from promptbook.cli_company import (
     PAYSLIP_LEAVES,
     SESSION_LEAVES,
 )
-from promptbook.cli_coproductions import AGREEMENT_LEAVES, SETTLEMENT_LEAVES
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_cover import CLAIM_LEAVES, POLICY_LEAVES, VOUCHER_LEAVES
@@ -45,8 +42,6 @@ from promptbook.cli_depth import (
     INSTALMENT_LEAVES,
     LICENCE_LEAVES,
 )
-from promptbook.cli_effects import CHECK_LEAVES as EFFECT_CHECK_LEAVES
-from promptbook.cli_effects import EFFECT_LEAVES
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
@@ -77,13 +72,13 @@ from promptbook.cli_funding import (
 )
 from promptbook.cli_gala import EVENT_LEAVES, LOT_LEAVES
 from promptbook.cli_governance import BOARD_ACTION_LEAVES, MEETING_LEAVES
+from promptbook.cli_groups_season import SEASON_GROUPS
 from promptbook.cli_inventory import (
     COSTUME_LEAVES,
     FITTING_LEAVES,
     PROP_LEAVES,
     PROP_REPORT_LEAVES,
 )
-from promptbook.cli_legacies import PLEDGE_LEAVES, RECEIPT_LEAVES
 from promptbook.cli_marketing import (
     ASSET_LEAVES,
     CAMPAIGN_LEAVES,
@@ -91,8 +86,6 @@ from promptbook.cli_marketing import (
     SPEND_LEAVES,
 )
 from promptbook.cli_music import USAGE_LEAVES, WORK_LEAVES
-from promptbook.cli_musicians import CALL_LEAVES as MUSICIAN_CALL_LEAVES
-from promptbook.cli_musicians import ENGAGEMENT_LEAVES
 from promptbook.cli_operations import (
     ENROLMENT_LEAVES,
     MEDIA_ASSET_LEAVES,
@@ -122,12 +115,9 @@ from promptbook.cli_planning import (
 from promptbook.cli_privacy import REQUEST_LEAVES, STEP_LEAVES
 from promptbook.cli_procurement import ORDER_LEAVES, ORDER_LINE_LEAVES
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
-from promptbook.cli_rigging import INSPECTION_LEAVES, SYSTEM_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_seating import HOLD_LEAVES, SECTION_LEAVES
 from promptbook.cli_specs import Leaf
-from promptbook.cli_surtitles import CUE_LEAVES as SURTITLE_CUE_LEAVES
-from promptbook.cli_surtitles import SCRIPT_LEAVES
 from promptbook.cli_technical import (
     CHECK_LEAVES,
     CONSUMABLE_LEAVES,
@@ -153,10 +143,6 @@ from promptbook.cli_tours import (
 )
 from promptbook.cli_transfer import TRANSFER_LEAVES
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
-from promptbook.cli_volunteers import SHIFT_LEAVES as VOLUNTEER_SHIFT_LEAVES
-from promptbook.cli_volunteers import VOLUNTEER_LEAVES
-from promptbook.cli_wigs import FITTING_LEAVES as WIG_FITTING_LEAVES
-from promptbook.cli_wigs import WIG_LEAVES
 from promptbook.health import health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
@@ -280,24 +266,7 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("auction-lots", "gala auction lots", LOT_LEAVES),
     ("fixed-assets", "fixed assets", FIXED_ASSET_LEAVES),
     ("depreciation-entries", "depreciation entries", DEPRECIATION_LEAVES),
-    ("wigs", "wig stock", WIG_LEAVES),
-    ("wig-fittings", "wig fittings", WIG_FITTING_LEAVES),
-    ("musician-engagements", "pit musician engagements", ENGAGEMENT_LEAVES),
-    ("musician-calls", "musician calls", MUSICIAN_CALL_LEAVES),
-    ("special-effects", "special effects", EFFECT_LEAVES),
-    ("effect-checks", "effect safety checks", EFFECT_CHECK_LEAVES),
-    ("rigging-systems", "rigging systems", SYSTEM_LEAVES),
-    ("rigging-inspections", "rigging inspections", INSPECTION_LEAVES),
-    ("surtitle-scripts", "surtitle scripts", SCRIPT_LEAVES),
-    ("surtitle-cues", "surtitle cues", SURTITLE_CUE_LEAVES),
-    ("legacy-pledges", "legacy pledges", PLEDGE_LEAVES),
-    ("legacy-receipts", "legacy receipts", RECEIPT_LEAVES),
-    ("coproduction-agreements", "coproduction agreements", AGREEMENT_LEAVES),
-    ("coproduction-settlements", "coproduction settlements", SETTLEMENT_LEAVES),
-    ("volunteers", "volunteers", VOLUNTEER_LEAVES),
-    ("volunteer-shifts", "volunteer shifts", VOLUNTEER_SHIFT_LEAVES),
-    ("archive-boxes", "archive boxes", BOX_LEAVES),
-    ("archive-loans", "archive loans", ARCHIVE_LOAN_LEAVES),
+    *SEASON_GROUPS,
 )
 
 

@@ -10,6 +10,7 @@ from promptbook.performances import (
     list_performances,
     performances_between,
     set_performance_status,
+    venue_load_by_month,
 )
 from promptbook.ticketing import (
     box_office_summary,
@@ -115,3 +116,15 @@ def test_ticket_sales_guards(db: sqlite3.Connection) -> None:
     assert {row["status"] for row in summary} == {"confirmed", "refunded"}
     by_type = sales_by_type(db, performance_id)
     assert by_type[0]["remaining"] == 8
+
+
+def test_venue_load_by_month(db: sqlite3.Connection) -> None:
+    _production_id, performance_id = make_performance(db)
+    load = venue_load_by_month(db)
+    assert load[0]["venue_code"] == "VEN-GRAND"
+    assert load[0]["performances"] == 1
+    assert load[0]["seats_offered"] == 10
+    act(set_performance_status, db, performance_id, status="cancelled")
+    cancelled_load = venue_load_by_month(db)
+    assert cancelled_load[0]["cancelled"] == 1
+    assert cancelled_load[0]["seats_offered"] == 0

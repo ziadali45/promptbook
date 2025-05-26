@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import CliRunner, act, make_production, raises_code
-from promptbook.analytics_season import coproduction_recoupment_by_production
+from promptbook.analytics_archive import coproduction_recoupment_by_production
 from promptbook.coproductions import (
     CoproductionAgreement,
     agreements_by_partner,
