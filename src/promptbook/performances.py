@@ -156,3 +156,36 @@ def venue_load_by_month(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY month, venue_code
         """,
     )
+
+
+def _clock_minutes(clock: str) -> int:
+    hours, minutes = clock.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
+def performance_timing(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Curtain, interval, and finish clock for one performance.
+
+    The finish may fall after midnight for a late show; that
+    is reported explicitly instead of wrapping silently, so
+    front-of-house staffing never plans against a wrong day.
+    """
+    show = get_performance(conn, performance_id)
+    curtain = _clock_minutes(show.starts_at)
+    finish = curtain + show.running_minutes + show.interval_minutes
+    doors_lead = None
+    if show.doors_at is not None:
+        doors_lead = curtain - _clock_minutes(show.doors_at)
+    return {
+        "performance_id": show.id,
+        "performance_on": show.performance_on,
+        "curtain_at": show.starts_at,
+        "doors_at": show.doors_at,
+        "doors_lead_minutes": doors_lead,
+        "running_minutes": show.running_minutes,
+        "interval_minutes": show.interval_minutes,
+        "total_minutes": show.running_minutes + show.interval_minutes,
+        "finishes_at": f"{(finish // 60) % 24:02d}:{finish % 60:02d}",
+        "finishes_next_day": finish >= 24 * 60,
+        "is_matinee": curtain < 17 * 60,
+    }
