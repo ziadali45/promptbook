@@ -83,6 +83,7 @@ are refused.
 - [Co-productions](docs/coproductions.md)
 - [Volunteers](docs/volunteers.md)
 - [Production archive](docs/archive.md)
+- [Utility meters](docs/utilities.md)
 - [Import, export, and backup](docs/transfer.md)
 - [Analytics](docs/analytics.md)
 - [Error codes](docs/errors.md)

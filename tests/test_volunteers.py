@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import CliRunner, act, make_production, raises_code
-from promptbook.analytics_season import volunteer_hours_by_production
+from promptbook.analytics_archive import volunteer_hours_by_production
 from promptbook.volunteers import (
     Volunteer,
     get_volunteer,

@@ -82,5 +82,13 @@ TABLES_SEASON: dict[str, tuple[str, ...]] = {
     "archive_loans": ("id", "box_id", "borrower", "loaned_on",
                       "due_on", "returned_on", "status",
                       "notes", "created_at", "updated_at"),
+    "utility_meters": ("id", "code", "venue_id", "kind", "unit",
+                       "supplier", "account_reference",
+                       "last_reading", "last_read_on", "status",
+                       "notes", "created_at", "updated_at"),
+    "meter_readings": ("id", "meter_id", "read_on",
+                       "reading_value", "usage_units",
+                       "cost_cents", "status", "notes",
+                       "created_at", "updated_at"),
 }
 # fmt: on

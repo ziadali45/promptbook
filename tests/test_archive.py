@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import CliRunner, act, make_production, raises_code
-from promptbook.analytics_season import archive_coverage_by_production
+from promptbook.analytics_archive import archive_coverage_by_production
 from promptbook.archive import (
     ArchiveBox,
     boxes_by_location,
