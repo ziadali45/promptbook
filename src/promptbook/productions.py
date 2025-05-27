@@ -86,3 +86,35 @@ def opening_between(conn: Conn, *, since: str,
 def status_summary(conn: Conn) -> list[dict[str, Any]]:
     return grouped_count(conn, "productions", "status", "productions")
 # fmt: on
+
+
+def run_window(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
+    """Run length and opening countdown for one production.
+
+    A production without both dates reports ``None`` lengths
+    rather than inventing a run, and the countdown goes
+    negative once opening night has passed so callers can
+    tell "opens in" from "opened ago" without a second query.
+    """
+    show = get_production(conn, production_id)
+    row = query_dicts(
+        conn,
+        """
+        SELECT CAST(julianday(?) - julianday(?) AS INTEGER)
+                   AS days_to_opening,
+               CAST(julianday(?) - julianday(?) AS INTEGER)
+                   AS run_days
+        """,
+        (show.opens_on, as_of, show.closes_on, show.opens_on),
+    )[0]
+    return {
+        "production_id": show.id,
+        "code": show.code,
+        "status": show.status,
+        "opens_on": show.opens_on,
+        "closes_on": show.closes_on,
+        "days_to_opening": row["days_to_opening"],
+        "run_days": None if row["run_days"] is None else int(row["run_days"]) + 1,
+        "has_opened": bool(show.opens_on and show.opens_on <= as_of),
+        "has_closed": bool(show.closes_on and show.closes_on < as_of),
+    }
