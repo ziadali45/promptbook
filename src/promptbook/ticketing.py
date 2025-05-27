@@ -248,3 +248,42 @@ def sales_by_type(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
         row["capacity"] = performance.capacity
         row["remaining"] = remaining
     return rows
+
+
+def box_office_yield(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Average price and revenue per available seat.
+
+    Complimentary tickets count in seats sold but add no
+    revenue, so the average price is over paid tickets only;
+    revenue per available seat spreads the gross over the
+    whole house, which is the number a venue split uses.
+    """
+    performance = get_performance(conn, performance_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) AS sold,
+               COALESCE(SUM(CASE WHEN unit_price_cents > 0
+                                 THEN quantity ELSE 0 END), 0)
+                   AS paid,
+               COALESCE(SUM(total_cents), 0) AS gross_cents
+        FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+        """,
+        (performance_id,),
+    ).fetchone()
+    sold, paid, gross = int(row[0]), int(row[1]), int(row[2])
+    return {
+        "performance_id": performance_id,
+        "capacity": performance.capacity,
+        "sold": sold,
+        "paid_tickets": paid,
+        "comp_tickets": sold - paid,
+        "gross_cents": gross,
+        "average_price_cents": gross // paid if paid else 0,
+        "revenue_per_seat_cents": (
+            gross // performance.capacity if performance.capacity else 0
+        ),
+        "occupancy_bp": sold * 10000 // performance.capacity
+        if performance.capacity
+        else 0,
+    }
