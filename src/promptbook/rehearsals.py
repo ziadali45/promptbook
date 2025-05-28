@@ -76,3 +76,38 @@ def rehearsals_between(conn: Conn, *, since: str,
         ORDER BY r.rehearsal_on, r.starts_at, p.code""",
         (since, until))
 # fmt: on
+
+
+def rehearsal_load(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Rehearsal minutes per ISO week for one production.
+
+    Weeks are Monday-anchored through SQLite's weekday
+    modifier so a Sunday call belongs to the week that is
+    ending, matching how company schedules are printed.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT date(rehearsal_on, 'weekday 0', '-6 days')
+                   AS week_starting,
+               COUNT(*) AS rehearsals,
+               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
+                   - strftime('%s', rehearsal_on || ' ' || starts_at))
+                   / 60 AS INTEGER)) AS minutes,
+               COUNT(DISTINCT rehearsal_on) AS days_called
+        FROM rehearsals
+        WHERE production_id = ?
+        GROUP BY week_starting
+        ORDER BY week_starting
+        """,
+        (production_id,),
+    )
+
+
+def rehearsal_minutes(conn: Conn, rehearsal_id: int) -> int:
+    """Length of one rehearsal call in whole minutes."""
+    call = get_rehearsal(conn, rehearsal_id)
+    start_h, start_m = call.starts_at.split(":")
+    end_h, end_m = call.ends_at.split(":")
+    return (int(end_h) * 60 + int(end_m)) - (int(start_h) * 60 + int(start_m))
