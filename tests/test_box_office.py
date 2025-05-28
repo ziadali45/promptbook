@@ -1,0 +1,44 @@
+"""Box-office depth: yield, refunds, exchanges, waitlist."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import act, make_performance
+from promptbook.performances import set_performance_status
+from promptbook.ticketing import box_office_yield, create_ticket_type, sell_tickets
+
+
+def _on_sale(db: sqlite3.Connection) -> tuple[int, int]:
+    _production_id, performance_id = make_performance(db)
+    act(set_performance_status, db, performance_id, status="on_sale")
+    standard = act(
+        create_ticket_type,
+        db,
+        performance_id,
+        code="STD",
+        name="Standard",
+        price_cents="20.00",
+    )
+    return performance_id, standard.id
+
+
+def test_box_office_yield(db: sqlite3.Connection) -> None:
+    performance_id, type_id = _on_sale(db)
+    act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=4)
+    act(
+        sell_tickets,
+        db,
+        performance_id,
+        type_id,
+        sold_on="2027-02-01",
+        quantity=1,
+        channel="comp",
+    )
+    figures = box_office_yield(db, performance_id)
+    assert figures["sold"] == 5
+    assert figures["comp_tickets"] == 1
+    assert figures["gross_cents"] == 8000
+    assert figures["average_price_cents"] == 2000
+    assert figures["revenue_per_seat_cents"] == 800
+    assert figures["occupancy_bp"] == 5000
