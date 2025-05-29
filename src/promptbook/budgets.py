@@ -134,3 +134,37 @@ def budget_totals(conn: Conn, production_id: int) -> dict[str, Any]:
     for field in ("planned_cents", "committed_cents", "actual_cents", "variance_cents"):
         totals[field] = sum(int(row[field]) for row in rows)
     return totals
+
+
+def overspend_lines(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Budget lines whose actuals already exceed the plan.
+
+    Only live lines count: a closed line's overspend is
+    history, while an approved or draft line over plan is
+    still a decision somebody has to fund or cut.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS budget_line_id, category, description,
+               planned_cents, committed_cents, actual_cents,
+               actual_cents - planned_cents AS overspend_cents,
+               status
+        FROM budget_lines
+        WHERE production_id = ? AND status != 'closed'
+          AND actual_cents > planned_cents
+        ORDER BY overspend_cents DESC, category
+        """,
+        (production_id,),
+    )
+
+
+def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Each category's share of the planned budget, in bp."""
+    rows = budget_variance(conn, production_id)
+    planned_total = sum(int(row["planned_cents"]) for row in rows)
+    for row in rows:
+        planned = int(row["planned_cents"])
+        row["share_bp"] = planned * 10000 // planned_total if planned_total else 0
+    return rows
