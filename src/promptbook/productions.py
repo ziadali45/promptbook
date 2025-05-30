@@ -13,7 +13,7 @@ from typing import Any
 
 from promptbook.family import Family, TimestampedRecord
 from promptbook.production_reports import opening_between, status_summary
-from promptbook.store import Conn, query_dicts
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
@@ -106,3 +106,32 @@ def run_window(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
         "has_opened": bool(show.opens_on and show.opens_on <= as_of),
         "has_closed": bool(show.closes_on and show.closes_on < as_of),
     }
+
+
+def clone_production(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    code: str,
+    opens_on: str | None = None,
+    closes_on: str | None = None,
+    now: Stamp = None,
+) -> Production:
+    """Revive a production under a new code as a fresh plan.
+
+    Title and playwright carry over; status, dates, and
+    notes do not, because a revival is a new run with its
+    own casting and schedule, not a continuation.
+    """
+    source = get_production(conn, production_id)
+    return create_production(
+        conn,
+        actor=actor,
+        now=now,
+        code=code,
+        title=source.title,
+        playwright=source.playwright,
+        opens_on=opens_on,
+        closes_on=closes_on,
+    )
