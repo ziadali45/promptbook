@@ -280,10 +280,6 @@ def box_office_yield(conn: Conn, performance_id: int) -> dict[str, Any]:
         "comp_tickets": sold - paid,
         "gross_cents": gross,
         "average_price_cents": gross // paid if paid else 0,
-        "revenue_per_seat_cents": (
-            gross // performance.capacity if performance.capacity else 0
-        ),
-        "occupancy_bp": sold * 10000 // performance.capacity
-        if performance.capacity
-        else 0,
+        "revenue_per_seat_cents": (gross // performance.capacity if performance.capacity else 0),
+        "occupancy_bp": sold * 10000 // performance.capacity if performance.capacity else 0,
     }
