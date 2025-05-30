@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.family import Family, TimestampedRecord
-from promptbook.reporting import grouped_count
+from promptbook.production_reports import opening_between, status_summary
 from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_window
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
+
+__all__ = ["opening_between", "status_summary"]
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
 _TRANSITIONS = {
@@ -72,19 +73,6 @@ set_production_status = status_setter(
     "productions", "production", get_production, STATUSES, _TRANSITIONS)
 
 
-def opening_between(conn: Conn, *, since: str,
-                    until: str) -> list[dict[str, Any]]:
-    parse_window(since, until)
-    return query_dicts(conn, """
-        SELECT id AS production_id, code, title, status, opens_on,
-               closes_on
-        FROM productions
-        WHERE active = 1 AND opens_on BETWEEN ? AND ?
-        ORDER BY opens_on, code""", (since, until))
-
-
-def status_summary(conn: Conn) -> list[dict[str, Any]]:
-    return grouped_count(conn, "productions", "status", "productions")
 # fmt: on
 
 
