@@ -18,3 +18,22 @@ def test_run_window_counts_inclusive_run_days(db: sqlite3.Connection) -> None:
     assert later["has_opened"] is True
     assert later["has_closed"] is True
     assert later["days_to_opening"] == -20
+
+
+def test_clone_production_starts_fresh(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.productions import clone_production, set_production_status
+
+    show = make_production(db)
+    act(set_production_status, db, show.id, status="casting")
+    revival = act(
+        clone_production,
+        db,
+        show.id,
+        code="PROD-HAMLET-28",
+        opens_on="2028-03-01",
+        closes_on="2028-03-20",
+    )
+    assert revival.title == "Hamlet"
+    assert revival.status == "planned"
+    assert revival.opens_on == "2028-03-01"
