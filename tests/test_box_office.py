@@ -42,3 +42,23 @@ def test_box_office_yield(db: sqlite3.Connection) -> None:
     assert figures["average_price_cents"] == 2000
     assert figures["revenue_per_seat_cents"] == 800
     assert figures["occupancy_bp"] == 5000
+
+
+def test_buyer_history_matches_email_case(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import buyer_history
+
+    performance_id, type_id = _on_sale(db)
+    act(
+        sell_tickets,
+        db,
+        performance_id,
+        type_id,
+        sold_on="2027-02-01",
+        quantity=2,
+        buyer_email="Ada@Example.org",
+    )
+    history = buyer_history(db, email="ada@example.org")
+    assert len(history) == 1
+    assert history[0]["quantity"] == 2
+    assert history[0]["buyer_email"] == "Ada@Example.org"
+    assert buyer_history(db, email="nobody@example.org") == []
