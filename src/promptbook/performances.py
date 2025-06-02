@@ -189,3 +189,27 @@ def performance_timing(conn: Conn, performance_id: int) -> dict[str, Any]:
         "finishes_next_day": finish >= 24 * 60,
         "is_matinee": curtain < 17 * 60,
     }
+
+
+def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any]]:
+    """Every performance at one venue on one day, in order.
+
+    Cancelled shows stay on the sheet marked as such: the
+    stage door still needs to know a company was expected.
+    """
+    get_venue(conn, venue_id)
+    day = parse_date("on", on).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, p.code AS production_code,
+               p.title, pf.starts_at, pf.doors_at,
+               pf.running_minutes, pf.interval_minutes,
+               pf.status, pf.capacity
+        FROM performances pf
+        JOIN productions p ON p.id = pf.production_id
+        WHERE pf.venue_id = ? AND pf.performance_on = ?
+        ORDER BY pf.starts_at, p.code
+        """,
+        (venue_id, day),
+    )
