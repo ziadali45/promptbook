@@ -37,3 +37,16 @@ def test_clone_production_starts_fresh(db: sqlite3.Connection) -> None:
     assert revival.title == "Hamlet"
     assert revival.status == "planned"
     assert revival.opens_on == "2028-03-01"
+
+
+def test_closing_soon(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.productions import closing_soon, set_production_status
+
+    show = make_production(db)
+    for status in ("casting", "rehearsing", "tech", "running"):
+        act(set_production_status, db, show.id, status=status)
+    soon = closing_soon(db, as_of="2027-03-10", within_days=14)
+    assert [row["code"] for row in soon] == ["PROD-HAMLET"]
+    assert soon[0]["days_left"] == 10
+    assert closing_soon(db, as_of="2027-03-01", within_days=7) == []
