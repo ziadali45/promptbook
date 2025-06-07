@@ -136,3 +136,36 @@ def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         planned = int(row["planned_cents"])
         row["share_bp"] = planned * 10000 // planned_total if planned_total else 0
     return rows
+
+
+def forecast_at_completion(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Expected final spend: actuals plus unspent commitments.
+
+    A line forecast is the greater of actual and committed,
+    because committed money is already owed even where the
+    invoice has not landed; planned-but-uncommitted money
+    is reported as headroom, not assumed spent.
+    """
+    get_production(conn, production_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(planned_cents), 0) AS planned_cents,
+               COALESCE(SUM(MAX(actual_cents, committed_cents)), 0)
+                   AS forecast_cents,
+               COALESCE(SUM(actual_cents), 0) AS actual_cents,
+               COALESCE(SUM(committed_cents), 0) AS committed_cents
+        FROM budget_lines
+        WHERE production_id = ? AND status != 'closed'
+        """,
+        (production_id,),
+    ).fetchone()
+    planned, forecast = int(row[0]), int(row[1])
+    return {
+        "production_id": production_id,
+        "planned_cents": planned,
+        "forecast_cents": forecast,
+        "actual_cents": int(row[2]),
+        "committed_cents": int(row[3]),
+        "headroom_cents": planned - forecast,
+        "over_plan": forecast > planned,
+    }
