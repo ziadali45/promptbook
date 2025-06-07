@@ -176,3 +176,46 @@ def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any
         """,
         (venue_id, day),
     )
+
+
+def reschedule_performance(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    performance_on: str,
+    starts_at: str,
+    doors_at: str | None = None,
+    now: Stamp = None,
+) -> Performance:
+    """Move a performance, refusing clashes and finished shows.
+
+    Sold tickets keep their performance, so a move is only
+    a date change here; notifying buyers is a box-office
+    report, not a silent rewrite of their sales.
+    """
+    show = get_performance(conn, performance_id)
+    if show.status in ("cancelled", "completed"):
+        raise conflict("performance_finished", "a finished performance cannot move")
+    day = parse_date("performance_on", performance_on).isoformat()
+    curtain = parse_time("starts_at", starts_at)
+    doors = parse_time("doors_at", doors_at) if doors_at else show.doors_at
+    if doors is not None and doors > curtain:
+        raise conflict("doors_after_curtain", "doors_at must not follow starts_at")
+    clash = conn.execute(
+        """
+        SELECT id FROM performances
+        WHERE venue_id = ? AND performance_on = ? AND starts_at = ?
+          AND status != 'cancelled' AND id != ?
+        """,
+        (show.venue_id, day, curtain, performance_id),
+    ).fetchone()
+    if clash is not None:
+        raise conflict("performance_clash", "venue already has a performance then")
+    return _PERFORMANCES.update(
+        conn,
+        performance_id,
+        {"performance_on": day, "starts_at": curtain, "doors_at": doors},
+        actor,
+        now,
+    )
