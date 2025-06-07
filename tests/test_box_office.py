@@ -62,3 +62,15 @@ def test_buyer_history_matches_email_case(db: sqlite3.Connection) -> None:
     assert history[0]["quantity"] == 2
     assert history[0]["buyer_email"] == "Ada@Example.org"
     assert buyer_history(db, email="nobody@example.org") == []
+
+
+def test_refund_queue_after_cancellation(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import refund_queue
+
+    performance_id, type_id = _on_sale(db)
+    act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=2)
+    assert refund_queue(db, performance_id) == []
+    act(set_performance_status, db, performance_id, status="cancelled")
+    queue = refund_queue(db, performance_id)
+    assert len(queue) == 1
+    assert queue[0]["total_cents"] == 4000

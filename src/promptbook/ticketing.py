@@ -311,3 +311,29 @@ def buyer_history(conn: Conn, *, email: str) -> list[dict[str, Any]]:
         """,
         (needle,),
     )
+
+
+def refund_queue(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Confirmed sales still owed a refund after cancellation.
+
+    Only a cancelled performance has a queue; for any other
+    status the answer is empty rather than an error, so the
+    box office can poll it while a cancellation is decided.
+    """
+    performance = get_performance(conn, performance_id)
+    if performance.status != "cancelled":
+        return []
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS sale_id, t.code AS ticket_type_code,
+               s.quantity, s.total_cents, s.channel,
+               s.buyer_name, s.buyer_email, s.sold_on
+        FROM ticket_sales s
+        JOIN ticket_types t ON t.id = s.ticket_type_id
+        WHERE s.performance_id = ? AND s.status = 'confirmed'
+          AND s.total_cents > 0
+        ORDER BY s.sold_on, s.id
+        """,
+        (performance_id,),
+    )
