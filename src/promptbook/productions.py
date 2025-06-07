@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.production_reports import opening_between, status_summary
 from promptbook.store import Conn, Stamp, query_dicts
@@ -134,4 +135,25 @@ def clone_production(
         playwright=source.playwright,
         opens_on=opens_on,
         closes_on=closes_on,
+    )
+
+
+def closing_soon(conn: Conn, *, as_of: str, within_days: int = 14) -> list[dict[str, Any]]:
+    """Running productions closing inside the given horizon."""
+    if within_days < 0:
+        raise conflict("within_days_negative", "within_days must not be negative")
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS production_id, code, title, status, closes_on,
+               CAST(julianday(closes_on) - julianday(?) AS INTEGER)
+                   AS days_left
+        FROM productions
+        WHERE active = 1 AND status = 'running'
+          AND closes_on IS NOT NULL
+          AND closes_on >= ?
+          AND julianday(closes_on) - julianday(?) <= ?
+        ORDER BY closes_on, code
+        """,
+        (as_of, as_of, as_of, within_days),
     )
