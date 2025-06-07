@@ -138,3 +138,31 @@ def room_clashes(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
         """,
         (since, until),
     )
+
+
+def daily_rehearsal_load(
+    conn: Conn, production_id: int, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    """Calls and minutes per rehearsal day in a window.
+
+    Rest-rule checks read this shape: a day with minutes
+    but no gap either side is visible without re-aggregating
+    the underlying calls in the caller.
+    """
+    get_production(conn, production_id)
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT rehearsal_on, COUNT(*) AS calls,
+               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
+                   - strftime('%s', rehearsal_on || ' ' || starts_at))
+                   / 60 AS INTEGER)) AS minutes,
+               MIN(starts_at) AS first_call, MAX(ends_at) AS last_finish
+        FROM rehearsals
+        WHERE production_id = ? AND rehearsal_on BETWEEN ? AND ?
+        GROUP BY rehearsal_on
+        ORDER BY rehearsal_on
+        """,
+        (production_id, since, until),
+    )

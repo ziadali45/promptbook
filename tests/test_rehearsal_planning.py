@@ -51,3 +51,15 @@ def test_room_clashes(db: sqlite3.Connection) -> None:
     clashes = room_clashes(db, since="2027-02-01", until="2027-02-28")
     assert len(clashes) == 1
     assert clashes[0]["venue"] == "Studio A"
+
+
+def test_daily_rehearsal_load(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import daily_rehearsal_load
+
+    show = make_production(db)
+    _call(db, show.id, "2027-02-01")
+    _call(db, show.id, "2027-02-02")
+    days = daily_rehearsal_load(db, show.id, since="2027-02-01", until="2027-02-28")
+    assert [row["minutes"] for row in days] == [180, 180]
+    assert days[0]["first_call"] == "10:00"
+    assert days[0]["last_finish"] == "13:00"
