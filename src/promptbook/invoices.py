@@ -9,7 +9,7 @@ from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
 from promptbook.receivables_reports import aged_creditors, aged_debtors
-from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
@@ -232,3 +232,29 @@ def record_payment(
             now,
         )
 
+
+def customer_statement(conn: Conn, *, customer: str) -> dict[str, Any]:
+    """One customer's invoices with the balance still owed.
+
+    Cancelled invoices are listed for the audit trail but
+    excluded from the outstanding total, matching how a
+    statement sent to the customer would read.
+    """
+    name = customer.strip()
+    if not name:
+        raise conflict("customer_required", "a customer name is required")
+    rows = query_dicts(
+        conn,
+        """
+        SELECT id AS invoice_id, code, issued_on, due_on,
+               amount_cents, paid_cents,
+               amount_cents - paid_cents AS outstanding_cents,
+               status
+        FROM invoices
+        WHERE lower(customer) = lower(?)
+        ORDER BY issued_on, code
+        """,
+        (name,),
+    )
+    owed = sum(int(row["outstanding_cents"]) for row in rows if row["status"] != "cancelled")
+    return {"customer": name, "invoices": rows, "outstanding_cents": owed}
