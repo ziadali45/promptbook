@@ -215,3 +215,36 @@ def trial_balance(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY a.code
         """,
     )
+
+
+def account_balance_as_of(conn: Conn, account_id: int, *, as_of: str) -> dict[str, Any]:
+    """Posted balance for one account up to a date.
+
+    Draft entries never count: a balance that included
+    unposted work would move under the reader while a
+    month-end close is being prepared.
+    """
+    account = get_account(conn, account_id)
+    day = parse_date("as_of", as_of).isoformat()
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COALESCE(SUM(l.credit_cents), 0) AS credit_cents,
+               COUNT(l.id) AS lines
+        FROM journal_lines l
+        JOIN journal_entries e ON e.id = l.entry_id
+        WHERE l.account_id = ? AND e.entry_on <= ?
+          AND e.status IN ('posted', 'reversed')
+        """,
+        (account_id, day),
+    ).fetchone()
+    debit, credit = int(row[0]), int(row[1])
+    return {
+        "account_id": account.id,
+        "account_code": account.code,
+        "as_of": day,
+        "debit_cents": debit,
+        "credit_cents": credit,
+        "balance_cents": debit - credit,
+        "lines": int(row[2]),
+    }
