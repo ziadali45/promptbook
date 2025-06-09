@@ -5,27 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import as_of_date, share_bp, window, with_share
+from promptbook.budget_reports import budget_burn_by_production
 from promptbook.errors import not_found
+from promptbook.production_reports import readiness_by_production
 from promptbook.store import Conn, query_dicts
 
-
-def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
-    """Readiness completion share per active production."""
-    readiness = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title, p.status,
-               COUNT(r.id) AS items,
-               COALESCE(SUM(r.status IN ('ready', 'waived')), 0) AS done_items,
-               COALESCE(SUM(r.status = 'blocked'), 0) AS blocked_items
-        FROM productions p
-        LEFT JOIN readiness_items r ON r.production_id = p.id
-        WHERE p.active = 1 AND p.status != 'closed'
-        GROUP BY p.id, p.title, p.status
-        ORDER BY blocked_items DESC, p.title
-        """,
-    )
-    return with_share(readiness, "ready_bp", "done_items", "items")
+__all__ = ["budget_burn_by_production", "readiness_by_production"]
 
 
 def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
@@ -46,28 +31,6 @@ def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         (milestone_day,),
     )
     return with_share(health, "reached_bp", "reached", "milestones")
-
-
-def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
-    """Planned, committed, and actual budget burn per production."""
-    burns = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               COALESCE(SUM(b.planned_cents), 0) AS planned_cents,
-               COALESCE(SUM(b.committed_cents), 0) AS committed_cents,
-               COALESCE(SUM(b.actual_cents), 0) AS actual_cents,
-               COUNT(b.id) AS budget_lines
-        FROM productions p
-        LEFT JOIN budget_lines b ON b.production_id = p.id
-        WHERE p.active = 1 AND p.status != 'closed'
-        GROUP BY p.id, p.title ORDER BY actual_cents DESC, p.title
-        """,
-    )
-    for burn in burns:
-        burn["burn_bp"] = share_bp(int(burn["actual_cents"]), int(burn["planned_cents"]))
-        burn["remaining_cents"] = int(burn["planned_cents"]) - int(burn["actual_cents"])
-    return burns
 
 
 def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
