@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from promptbook.analytics_common import share_bp
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 
@@ -45,3 +46,25 @@ def budget_totals(conn: Conn, production_id: int) -> dict[str, Any]:
     for field in ("planned_cents", "committed_cents", "actual_cents", "variance_cents"):
         totals[field] = sum(int(row[field]) for row in rows)
     return totals
+
+
+def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Planned, committed, and actual budget burn per production."""
+    burns = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               COALESCE(SUM(b.planned_cents), 0) AS planned_cents,
+               COALESCE(SUM(b.committed_cents), 0) AS committed_cents,
+               COALESCE(SUM(b.actual_cents), 0) AS actual_cents,
+               COUNT(b.id) AS budget_lines
+        FROM productions p
+        LEFT JOIN budget_lines b ON b.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY actual_cents DESC, p.title
+        """,
+    )
+    for burn in burns:
+        burn["burn_bp"] = share_bp(int(burn["actual_cents"]), int(burn["planned_cents"]))
+        burn["remaining_cents"] = int(burn["planned_cents"]) - int(burn["actual_cents"])
+    return burns
