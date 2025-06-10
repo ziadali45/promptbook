@@ -9,9 +9,11 @@ from promptbook.analytics_common import (
     share_bp,
     window,
     with_share,
-    with_total_share,
 )
+from promptbook.box_office_reports import sales_by_channel
 from promptbook.store import Conn, query_dicts
+
+__all__ = ["sales_by_channel"]
 
 
 def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -38,26 +40,6 @@ def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[s
         window(since, until),
     )
     return with_share(capacities, "fill_bp", "seats_sold", "seats_offered")
-
-
-def sales_by_channel(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Confirmed ticket revenue and refund share per sales channel."""
-    channels = query_dicts(
-        conn,
-        """
-        SELECT channel,
-               SUM(status = 'confirmed') AS orders,
-               SUM(CASE WHEN status = 'confirmed' THEN quantity ELSE 0 END) AS seats,
-               SUM(CASE WHEN status = 'confirmed' THEN total_cents ELSE 0 END)
-                   AS revenue_cents,
-               SUM(CASE WHEN status = 'refunded' THEN total_cents ELSE 0 END)
-                   AS refunded_cents
-        FROM ticket_sales WHERE sold_on BETWEEN ? AND ?
-        GROUP BY channel ORDER BY revenue_cents DESC, channel
-        """,
-        window(since, until),
-    )
-    return with_total_share(channels, "revenue_share_bp", "revenue_cents")
 
 
 def performance_fill_ranking(

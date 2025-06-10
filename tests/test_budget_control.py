@@ -1,0 +1,61 @@
+"""Budget control depth: overspend, transfers, forecasts."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import act, make_production
+from promptbook.budgets import category_share, create_line, overspend_lines
+
+
+def test_overspend_and_category_share(db: sqlite3.Connection) -> None:
+    show = make_production(db)
+    act(
+        create_line,
+        db,
+        show.id,
+        category="set",
+        planned_cents="100.00",
+        actual_cents="130.00",
+    )
+    act(
+        create_line,
+        db,
+        show.id,
+        category="cast",
+        planned_cents="300.00",
+        actual_cents="200.00",
+    )
+    over = overspend_lines(db, show.id)
+    assert len(over) == 1
+    assert over[0]["category"] == "set"
+    assert over[0]["overspend_cents"] == 3000
+    shares = {row["category"]: row["share_bp"] for row in category_share(db, show.id)}
+    assert shares == {"cast": 7500, "set": 2500}
+
+
+def test_forecast_at_completion(db: sqlite3.Connection) -> None:
+    from promptbook.budgets import forecast_at_completion
+
+    show = make_production(db)
+    act(
+        create_line,
+        db,
+        show.id,
+        category="venue",
+        planned_cents="100.00",
+        committed_cents="80.00",
+        actual_cents="50.00",
+    )
+    act(
+        create_line,
+        db,
+        show.id,
+        category="rights",
+        planned_cents="40.00",
+        actual_cents="55.00",
+    )
+    forecast = forecast_at_completion(db, show.id)
+    assert forecast["forecast_cents"] == 13500
+    assert forecast["headroom_cents"] == 500
+    assert forecast["over_plan"] is False

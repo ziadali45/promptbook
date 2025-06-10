@@ -6,6 +6,24 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-28
+
+### Added
+
+- Core depth: production run windows, revivals, and
+  closing-soon reports; performance timing, day sheets,
+  and rescheduling with clash guards; box-office yield,
+  buyer history, and refund queues; rehearsal load and
+  room-clash reports; budget overspend, category share,
+  and forecast at completion; customer statements,
+  account balances as of a date, and production gross.
+
+### Changed
+
+- Production, performance, budget, receivables, call,
+  and box-office reports split into report modules
+  beside the registers they summarise.
+
 ## [0.22.1] - 2026-12-28
 
 ### Changed

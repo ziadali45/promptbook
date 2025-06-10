@@ -11,12 +11,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.reporting import grouped_count
-from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_window
+from promptbook.production_reports import opening_between, status_summary
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
+
+__all__ = ["opening_between", "status_summary"]
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
 _TRANSITIONS = {
@@ -72,17 +74,86 @@ set_production_status = status_setter(
     "productions", "production", get_production, STATUSES, _TRANSITIONS)
 
 
-def opening_between(conn: Conn, *, since: str,
-                    until: str) -> list[dict[str, Any]]:
-    parse_window(since, until)
-    return query_dicts(conn, """
-        SELECT id AS production_id, code, title, status, opens_on,
-               closes_on
-        FROM productions
-        WHERE active = 1 AND opens_on BETWEEN ? AND ?
-        ORDER BY opens_on, code""", (since, until))
-
-
-def status_summary(conn: Conn) -> list[dict[str, Any]]:
-    return grouped_count(conn, "productions", "status", "productions")
 # fmt: on
+
+
+def run_window(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
+    """Run length and opening countdown for one production.
+
+    A production without both dates reports ``None`` lengths
+    rather than inventing a run, and the countdown goes
+    negative once opening night has passed so callers can
+    tell "opens in" from "opened ago" without a second query.
+    """
+    show = get_production(conn, production_id)
+    row = query_dicts(
+        conn,
+        """
+        SELECT CAST(julianday(?) - julianday(?) AS INTEGER)
+                   AS days_to_opening,
+               CAST(julianday(?) - julianday(?) AS INTEGER)
+                   AS run_days
+        """,
+        (show.opens_on, as_of, show.closes_on, show.opens_on),
+    )[0]
+    return {
+        "production_id": show.id,
+        "code": show.code,
+        "status": show.status,
+        "opens_on": show.opens_on,
+        "closes_on": show.closes_on,
+        "days_to_opening": row["days_to_opening"],
+        "run_days": None if row["run_days"] is None else int(row["run_days"]) + 1,
+        "has_opened": bool(show.opens_on and show.opens_on <= as_of),
+        "has_closed": bool(show.closes_on and show.closes_on < as_of),
+    }
+
+
+def clone_production(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    code: str,
+    opens_on: str | None = None,
+    closes_on: str | None = None,
+    now: Stamp = None,
+) -> Production:
+    """Revive a production under a new code as a fresh plan.
+
+    Title and playwright carry over; status, dates, and
+    notes do not, because a revival is a new run with its
+    own casting and schedule, not a continuation.
+    """
+    source = get_production(conn, production_id)
+    return create_production(
+        conn,
+        actor=actor,
+        now=now,
+        code=code,
+        title=source.title,
+        playwright=source.playwright,
+        opens_on=opens_on,
+        closes_on=closes_on,
+    )
+
+
+def closing_soon(conn: Conn, *, as_of: str, within_days: int = 14) -> list[dict[str, Any]]:
+    """Running productions closing inside the given horizon."""
+    if within_days < 0:
+        raise conflict("within_days_negative", "within_days must not be negative")
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS production_id, code, title, status, closes_on,
+               CAST(julianday(closes_on) - julianday(?) AS INTEGER)
+                   AS days_left
+        FROM productions
+        WHERE active = 1 AND status = 'running'
+          AND closes_on IS NOT NULL
+          AND closes_on >= ?
+          AND julianday(closes_on) - julianday(?) <= ?
+        ORDER BY closes_on, code
+        """,
+        (as_of, as_of, as_of, within_days),
+    )

@@ -76,3 +76,93 @@ def rehearsals_between(conn: Conn, *, since: str,
         ORDER BY r.rehearsal_on, r.starts_at, p.code""",
         (since, until))
 # fmt: on
+
+
+def rehearsal_load(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Rehearsal minutes per ISO week for one production.
+
+    Weeks are Monday-anchored through SQLite's weekday
+    modifier so a Sunday call belongs to the week that is
+    ending, matching how company schedules are printed.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT date(rehearsal_on, 'weekday 0', '-6 days')
+                   AS week_starting,
+               COUNT(*) AS rehearsals,
+               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
+                   - strftime('%s', rehearsal_on || ' ' || starts_at))
+                   / 60 AS INTEGER)) AS minutes,
+               COUNT(DISTINCT rehearsal_on) AS days_called
+        FROM rehearsals
+        WHERE production_id = ?
+        GROUP BY week_starting
+        ORDER BY week_starting
+        """,
+        (production_id,),
+    )
+
+
+def rehearsal_minutes(conn: Conn, rehearsal_id: int) -> int:
+    """Length of one rehearsal call in whole minutes."""
+    call = get_rehearsal(conn, rehearsal_id)
+    start_h, start_m = call.starts_at.split(":")
+    end_h, end_m = call.ends_at.split(":")
+    return (int(end_h) * 60 + int(end_m)) - (int(start_h) * 60 + int(start_m))
+
+
+def room_clashes(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Rehearsals double-booked into the same named room.
+
+    Room names are free text on rehearsals, so matching is
+    case-insensitive and blank rooms never clash: an
+    unassigned call cannot collide with another unassigned.
+    """
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT a.id AS first_id, b.id AS second_id,
+               a.venue, a.rehearsal_on,
+               a.starts_at AS first_starts, a.ends_at AS first_ends,
+               b.starts_at AS second_starts, b.ends_at AS second_ends
+        FROM rehearsals a
+        JOIN rehearsals b ON b.id > a.id
+          AND lower(b.venue) = lower(a.venue)
+          AND b.rehearsal_on = a.rehearsal_on
+          AND b.starts_at < a.ends_at AND b.ends_at > a.starts_at
+        WHERE a.venue != '' AND a.rehearsal_on BETWEEN ? AND ?
+        ORDER BY a.rehearsal_on, a.venue, a.starts_at
+        """,
+        (since, until),
+    )
+
+
+def daily_rehearsal_load(
+    conn: Conn, production_id: int, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    """Calls and minutes per rehearsal day in a window.
+
+    Rest-rule checks read this shape: a day with minutes
+    but no gap either side is visible without re-aggregating
+    the underlying calls in the caller.
+    """
+    get_production(conn, production_id)
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT rehearsal_on, COUNT(*) AS calls,
+               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
+                   - strftime('%s', rehearsal_on || ' ' || starts_at))
+                   / 60 AS INTEGER)) AS minutes,
+               MIN(starts_at) AS first_call, MAX(ends_at) AS last_finish
+        FROM rehearsals
+        WHERE production_id = ? AND rehearsal_on BETWEEN ? AND ?
+        GROUP BY rehearsal_on
+        ORDER BY rehearsal_on
+        """,
+        (production_id, since, until),
+    )

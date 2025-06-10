@@ -111,3 +111,39 @@ def production_pnl(conn: Conn, production_id: int) -> dict[str, Any]:
         "cost_cents": costs,
         "net_cents": income - costs,
     }
+
+
+def production_gross(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Confirmed box-office gross across a production's run.
+
+    Refunded and exchanged sales are excluded from gross
+    but counted separately, so a settlement can show both
+    what was taken and what was handed back.
+    """
+    show = get_production(conn, production_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS gross_cents,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity ELSE 0 END), 0)
+                   AS tickets_sold,
+               COALESCE(SUM(CASE WHEN s.status = 'refunded'
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS refunded_cents,
+               COUNT(DISTINCT pf.id) AS performances
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.production_id = ?
+        """,
+        (production_id,),
+    ).fetchone()
+    return {
+        "production_id": show.id,
+        "code": show.code,
+        "gross_cents": int(row[0]),
+        "tickets_sold": int(row[1]),
+        "refunded_cents": int(row[2]),
+        "performances": int(row[3]),
+    }
