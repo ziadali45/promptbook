@@ -1,0 +1,52 @@
+"""Core production depth: lifecycle windows and gates."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import make_production
+from promptbook.productions import run_window
+
+
+def test_run_window_counts_inclusive_run_days(db: sqlite3.Connection) -> None:
+    show = make_production(db)
+    window = run_window(db, show.id, as_of="2027-02-15")
+    assert window["days_to_opening"] == 14
+    assert window["run_days"] == 20
+    assert window["has_opened"] is False
+    later = run_window(db, show.id, as_of="2027-03-21")
+    assert later["has_opened"] is True
+    assert later["has_closed"] is True
+    assert later["days_to_opening"] == -20
+
+
+def test_clone_production_starts_fresh(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.productions import clone_production, set_production_status
+
+    show = make_production(db)
+    act(set_production_status, db, show.id, status="casting")
+    revival = act(
+        clone_production,
+        db,
+        show.id,
+        code="PROD-HAMLET-28",
+        opens_on="2028-03-01",
+        closes_on="2028-03-20",
+    )
+    assert revival.title == "Hamlet"
+    assert revival.status == "planned"
+    assert revival.opens_on == "2028-03-01"
+
+
+def test_closing_soon(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.productions import closing_soon, set_production_status
+
+    show = make_production(db)
+    for status in ("casting", "rehearsing", "tech", "running"):
+        act(set_production_status, db, show.id, status=status)
+    soon = closing_soon(db, as_of="2027-03-10", within_days=14)
+    assert [row["code"] for row in soon] == ["PROD-HAMLET"]
+    assert soon[0]["days_left"] == 10
+    assert closing_soon(db, as_of="2027-03-01", within_days=7) == []

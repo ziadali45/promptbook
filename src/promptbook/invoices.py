@@ -8,10 +8,13 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
+from promptbook.receivables_reports import aged_creditors, aged_debtors
 from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
+
+__all__ = ["aged_creditors", "aged_debtors"]
 
 INVOICE_STATUSES = ("draft", "sent", "part_paid", "paid", "cancelled")
 INVOICE_TRANSITIONS = {
@@ -230,37 +233,28 @@ def record_payment(
         )
 
 
-def aged_debtors(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
-    """Outstanding invoices bucketed by days overdue."""
-    day = parse_date("as_of", as_of).isoformat()
-    return query_dicts(
+def customer_statement(conn: Conn, *, customer: str) -> dict[str, Any]:
+    """One customer's invoices with the balance still owed.
+
+    Cancelled invoices are listed for the audit trail but
+    excluded from the outstanding total, matching how a
+    statement sent to the customer would read.
+    """
+    name = customer.strip()
+    if not name:
+        raise conflict("customer_required", "a customer name is required")
+    rows = query_dicts(
         conn,
         """
-        SELECT code, customer, due_on,
+        SELECT id AS invoice_id, code, issued_on, due_on,
+               amount_cents, paid_cents,
                amount_cents - paid_cents AS outstanding_cents,
-               CAST(julianday(?) - julianday(due_on) AS INTEGER)
-                   AS days_overdue
+               status
         FROM invoices
-        WHERE status IN ('sent', 'part_paid')
-        ORDER BY due_on, code
+        WHERE lower(customer) = lower(?)
+        ORDER BY issued_on, code
         """,
-        (day,),
+        (name,),
     )
-
-
-def aged_creditors(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
-    """Outstanding bills bucketed by days overdue."""
-    day = parse_date("as_of", as_of).isoformat()
-    return query_dicts(
-        conn,
-        """
-        SELECT supplier, category, due_on,
-               amount_cents - paid_cents AS outstanding_cents,
-               CAST(julianday(?) - julianday(due_on) AS INTEGER)
-                   AS days_overdue
-        FROM bills
-        WHERE status IN ('received', 'approved', 'part_paid')
-        ORDER BY due_on, supplier
-        """,
-        (day,),
-    )
+    owed = sum(int(row["outstanding_cents"]) for row in rows if row["status"] != "cancelled")
+    return {"customer": name, "invoices": rows, "outstanding_cents": owed}

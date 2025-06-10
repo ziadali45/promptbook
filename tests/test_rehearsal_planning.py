@@ -1,0 +1,65 @@
+"""Rehearsal planning depth: load, rest, and clashes."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import act, make_production
+from promptbook.rehearsals import rehearsal_load, rehearsal_minutes, schedule_rehearsal
+
+
+def _call(db: sqlite3.Connection, production_id: int, day: str) -> int:
+    rehearsal = act(
+        schedule_rehearsal,
+        db,
+        production_id,
+        rehearsal_on=day,
+        starts_at="10:00",
+        ends_at="13:00",
+        called_by="director",
+        venue="Studio A",
+    )
+    return int(rehearsal.id)
+
+
+def test_rehearsal_load_groups_by_week(db: sqlite3.Connection) -> None:
+    show = make_production(db)
+    first = _call(db, show.id, "2027-02-01")
+    _call(db, show.id, "2027-02-03")
+    _call(db, show.id, "2027-02-08")
+    assert rehearsal_minutes(db, first) == 180
+    load = rehearsal_load(db, show.id)
+    assert [row["minutes"] for row in load] == [360, 180]
+    assert load[0]["days_called"] == 2
+
+
+def test_room_clashes(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import room_clashes, schedule_rehearsal
+
+    show = make_production(db)
+    _call(db, show.id, "2027-02-01")
+    act(
+        schedule_rehearsal,
+        db,
+        show.id,
+        rehearsal_on="2027-02-01",
+        starts_at="12:00",
+        ends_at="14:00",
+        called_by="director",
+        venue="studio a",
+    )
+    clashes = room_clashes(db, since="2027-02-01", until="2027-02-28")
+    assert len(clashes) == 1
+    assert clashes[0]["venue"] == "Studio A"
+
+
+def test_daily_rehearsal_load(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import daily_rehearsal_load
+
+    show = make_production(db)
+    _call(db, show.id, "2027-02-01")
+    _call(db, show.id, "2027-02-02")
+    days = daily_rehearsal_load(db, show.id, since="2027-02-01", until="2027-02-28")
+    assert [row["minutes"] for row in days] == [180, 180]
+    assert days[0]["first_call"] == "10:00"
+    assert days[0]["last_finish"] == "13:00"

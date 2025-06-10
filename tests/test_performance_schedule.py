@@ -1,0 +1,44 @@
+"""Performance scheduling depth: sheets, moves, series."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from conftest import make_performance
+from promptbook.performances import get_performance, venue_day_sheet
+
+
+def test_venue_day_sheet(db: sqlite3.Connection) -> None:
+    _production_id, performance_id = make_performance(db)
+    venue_id = get_performance(db, performance_id).venue_id
+    sheet = venue_day_sheet(db, venue_id, on="2027-03-01")
+    assert len(sheet) == 1
+    assert sheet[0]["production_code"] == "PROD-HAMLET"
+    assert sheet[0]["starts_at"] == "19:30"
+    assert venue_day_sheet(db, venue_id, on="2027-03-02") == []
+
+
+def test_reschedule_performance(db: sqlite3.Connection) -> None:
+    from conftest import act, raises_code
+    from promptbook.performances import reschedule_performance
+
+    _production_id, performance_id = make_performance(db)
+    moved = act(
+        reschedule_performance,
+        db,
+        performance_id,
+        performance_on="2027-03-02",
+        starts_at="20:00",
+        doors_at="19:30",
+    )
+    assert moved.performance_on == "2027-03-02"
+    assert moved.starts_at == "20:00"
+    with raises_code("doors_after_curtain"):
+        act(
+            reschedule_performance,
+            db,
+            performance_id,
+            performance_on="2027-03-03",
+            starts_at="19:00",
+            doors_at="19:30",
+        )
