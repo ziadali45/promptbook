@@ -50,3 +50,25 @@ def test_closing_soon(db: sqlite3.Connection) -> None:
     assert [row["code"] for row in soon] == ["PROD-HAMLET"]
     assert soon[0]["days_left"] == 10
     assert closing_soon(db, as_of="2027-03-01", within_days=7) == []
+
+
+def test_production_timeline(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.productions import production_timeline
+    from promptbook.rehearsals import schedule_rehearsal
+
+    show = make_production(db)
+    act(
+        schedule_rehearsal,
+        db,
+        show.id,
+        rehearsal_on="2027-02-10",
+        starts_at="10:00",
+        ends_at="13:00",
+        called_by="director",
+        focus="Act one",
+    )
+    timeline = production_timeline(db, show.id)
+    assert timeline[0]["kind"] == "rehearsal"
+    assert timeline[0]["label"] == "Act one"
+    assert timeline[0]["on_date"] == "2027-02-10"
