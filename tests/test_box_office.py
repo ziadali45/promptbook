@@ -74,3 +74,15 @@ def test_refund_queue_after_cancellation(db: sqlite3.Connection) -> None:
     queue = refund_queue(db, performance_id)
     assert len(queue) == 1
     assert queue[0]["total_cents"] == 4000
+
+
+def test_partial_refund_splits_sale(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import get_sale, partial_refund, sold_quantity
+
+    performance_id, type_id = _on_sale(db)
+    sale = act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=4)
+    refunded = act(partial_refund, db, sale.id, quantity=1)
+    assert refunded.status == "refunded"
+    assert refunded.total_cents == 2000
+    assert get_sale(db, sale.id).quantity == 3
+    assert sold_quantity(db, performance_id) == 3
