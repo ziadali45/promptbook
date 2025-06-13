@@ -166,3 +166,35 @@ def daily_rehearsal_load(
         """,
         (production_id, since, until),
     )
+
+
+def longest_rehearsal_streak(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Longest run of consecutive rehearsal days.
+
+    Rest-day rules are checked against this: a streak
+    longer than the company agreement allows is visible
+    here before calls are confirmed with the cast.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT DISTINCT rehearsal_on FROM rehearsals
+        WHERE production_id = ? ORDER BY rehearsal_on
+        """,
+        (production_id,),
+    )
+    best = current = 0
+    best_end = previous = None
+    for row in rows:
+        day = parse_date("rehearsal_on", str(row["rehearsal_on"]))
+        current = current + 1 if previous and (day - previous).days == 1 else 1
+        if current > best:
+            best, best_end = current, day.isoformat()
+        previous = day
+    return {
+        "production_id": production_id,
+        "longest_streak_days": best,
+        "streak_ends_on": best_end,
+        "rehearsal_days": len(rows),
+    }
