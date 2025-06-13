@@ -258,3 +258,40 @@ def customer_statement(conn: Conn, *, customer: str) -> dict[str, Any]:
     )
     owed = sum(int(row["outstanding_cents"]) for row in rows if row["status"] != "cancelled")
     return {"customer": name, "invoices": rows, "outstanding_cents": owed}
+
+
+def supplier_statement(conn: Conn, *, supplier: str) -> dict[str, Any]:
+    """One supplier's bills with the balance still payable.
+
+    Disputed bills are listed and counted separately: the
+    company still owes an answer on them, but they are
+    not part of the amount ready to pay.
+    """
+    name = supplier.strip()
+    if not name:
+        raise conflict("supplier_required", "a supplier name is required")
+    rows = query_dicts(
+        conn,
+        """
+        SELECT id AS bill_id, category, received_on, due_on,
+               amount_cents, paid_cents,
+               amount_cents - paid_cents AS outstanding_cents,
+               status
+        FROM bills
+        WHERE lower(supplier) = lower(?)
+        ORDER BY received_on, id
+        """,
+        (name,),
+    )
+    payable = sum(
+        int(row["outstanding_cents"])
+        for row in rows
+        if row["status"] in ("received", "approved", "part_paid")
+    )
+    disputed = sum(int(row["outstanding_cents"]) for row in rows if row["status"] == "disputed")
+    return {
+        "supplier": name,
+        "bills": rows,
+        "payable_cents": payable,
+        "disputed_cents": disputed,
+    }

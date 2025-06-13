@@ -27,3 +27,21 @@ def test_customer_statement(db: sqlite3.Connection) -> None:
     statement = customer_statement(db, customer="grand theatre")
     assert statement["outstanding_cents"] == 15000
     assert [row["code"] for row in statement["invoices"]] == ["INV-1", "INV-2"]
+
+
+def test_supplier_statement(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import create_bill, supplier_statement
+
+    act(
+        create_bill,
+        db,
+        supplier="Scene Shop",
+        category="set",
+        received_on="2027-01-06",
+        due_on="2027-02-05",
+        amount_cents="75.00",
+    )
+    statement = supplier_statement(db, supplier="scene shop")
+    assert statement["payable_cents"] == 7500
+    assert statement["disputed_cents"] == 0
+    assert statement["bills"][0]["category"] == "set"
