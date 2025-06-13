@@ -169,3 +169,28 @@ def forecast_at_completion(conn: Conn, production_id: int) -> dict[str, Any]:
         "headroom_cents": planned - forecast,
         "over_plan": forecast > planned,
     }
+
+
+def commit_spend(
+    conn: Conn,
+    line_id: int,
+    *,
+    actor: str,
+    amount_cents: int,
+    now: Stamp = None,
+) -> BudgetLine:
+    """Commit spend against a budget line, capped at the plan.
+
+    Committing beyond the planned amount is refused rather
+    than clamped: the overspend decision belongs in a
+    revised plan, not hidden inside a commitment.
+    """
+    line = get_line(conn, line_id)
+    if line.status in ("frozen", "closed"):
+        raise conflict("budget_line_frozen", "a frozen budget line cannot change")
+    if amount_cents <= 0:
+        raise conflict("commitment_amount_required", "a commitment needs an amount")
+    committed = line.committed_cents + amount_cents
+    if committed > line.planned_cents:
+        raise conflict("commitment_exceeds_plan", "commitment exceeds the planned amount")
+    return _LINES.update(conn, line_id, {"committed_cents": committed}, actor, now)
