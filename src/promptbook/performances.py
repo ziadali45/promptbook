@@ -219,3 +219,35 @@ def reschedule_performance(
         actor,
         now,
     )
+
+
+def clone_performance(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    performance_on: str,
+    now: Stamp = None,
+) -> Performance:
+    """Add another performance of the same show on a new date.
+
+    Curtain, doors, running time, interval, and capacity
+    carry over; status starts scheduled and ticket types
+    are not copied, because pricing for an added date is
+    a fresh box-office decision.
+    """
+    source = get_performance(conn, performance_id)
+    return schedule_performance(
+        conn,
+        source.production_id,
+        source.venue_id,
+        actor=actor,
+        now=now,
+        performance_on=performance_on,
+        starts_at=source.starts_at,
+        doors_at=source.doors_at,
+        running_minutes=source.running_minutes,
+        interval_minutes=source.interval_minutes,
+        capacity=source.capacity,
+        notes=source.notes,
+    )
