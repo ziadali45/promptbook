@@ -4,54 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import (
-    as_of_date,
-    share_bp,
-    window,
-    with_share,
-)
+from promptbook.analytics_common import share_bp, window
+from promptbook.ledger_reports import journal_activity
+from promptbook.receivables_reports import payables_by_supplier, receivables_by_customer
 from promptbook.store import Conn, query_dicts
 
-
-def receivables_by_customer(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
-    """Outstanding invoice balance and overdue share per customer."""
-    receivable_day = as_of_date(as_of)
-    receivables = query_dicts(
-        conn,
-        """
-        SELECT customer, COUNT(*) AS invoices,
-               SUM(amount_cents - paid_cents) AS outstanding_cents,
-               SUM(CASE WHEN due_on < ? THEN amount_cents - paid_cents
-                        ELSE 0 END) AS overdue_cents,
-               MIN(due_on) AS earliest_due
-        FROM invoices
-        WHERE status IN ('sent', 'part_paid')
-        GROUP BY customer
-        ORDER BY outstanding_cents DESC, customer
-        """,
-        (receivable_day,),
-    )
-    return with_share(receivables, "overdue_bp", "overdue_cents", "outstanding_cents")
-
-
-def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
-    """Outstanding bill balance and overdue share per supplier."""
-    payable_day = as_of_date(as_of)
-    payables = query_dicts(
-        conn,
-        """
-        SELECT supplier, COUNT(*) AS bills,
-               SUM(amount_cents - paid_cents) AS outstanding_cents,
-               SUM(CASE WHEN due_on < ? THEN amount_cents - paid_cents
-                        ELSE 0 END) AS overdue_cents,
-               SUM(status = 'disputed') AS disputed_bills
-        FROM bills
-        WHERE status IN ('approved', 'part_paid', 'disputed')
-        GROUP BY supplier ORDER BY outstanding_cents DESC, supplier
-        """,
-        (payable_day,),
-    )
-    return with_share(payables, "overdue_bp", "overdue_cents", "outstanding_cents")
+__all__ = ["journal_activity", "payables_by_supplier", "receivables_by_customer"]
 
 
 def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
@@ -91,27 +49,6 @@ def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[st
         gift_count = int(campaign["donations"]) or 1
         campaign["average_cents"] = int(campaign["received_cents"]) // gift_count
     return campaigns
-
-
-def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Journal entry volume and posted value per status in a window."""
-    journal_activity_rows = query_dicts(
-        conn,
-        """
-        SELECT e.status, COUNT(DISTINCT e.id) AS entries,
-               COUNT(l.id) AS lines,
-               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
-               COALESCE(SUM(l.credit_cents), 0) AS credit_cents
-        FROM journal_entries e
-        LEFT JOIN journal_lines l ON l.entry_id = e.id
-        WHERE e.entry_on BETWEEN ? AND ?
-        GROUP BY e.status ORDER BY entries DESC, e.status
-        """,
-        window(since, until),
-    )
-    for bucket in journal_activity_rows:
-        bucket["balanced"] = int(bucket["debit_cents"]) == int(bucket["credit_cents"])
-    return journal_activity_rows
 
 
 def bank_reconciliation_health(conn: Conn) -> list[dict[str, Any]]:
