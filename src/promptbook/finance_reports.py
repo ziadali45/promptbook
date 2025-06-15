@@ -147,3 +147,24 @@ def production_gross(conn: Conn, production_id: int) -> dict[str, Any]:
         "refunded_cents": int(row[2]),
         "performances": int(row[3]),
     }
+
+
+def royalty_accrual(conn: Conn, production_id: int, *, royalty_bp: int) -> dict[str, Any]:
+    """Royalty owed on confirmed gross at a basis-point rate.
+
+    Rounding is half-up to the cent, the convention a
+    rights statement uses, and the rate is validated so a
+    mis-typed percent cannot accrue more than the gross.
+    """
+    if royalty_bp < 0 or royalty_bp > 10000:
+        raise validation("royalty_bp_range", "royalty_bp must be within 0..10000")
+    gross = production_gross(conn, production_id)
+    gross_cents = int(gross["gross_cents"])
+    royalty_cents = (gross_cents * royalty_bp + 5000) // 10000
+    return {
+        "production_id": production_id,
+        "gross_cents": gross_cents,
+        "royalty_bp": royalty_bp,
+        "royalty_cents": royalty_cents,
+        "net_after_royalty_cents": gross_cents - royalty_cents,
+    }

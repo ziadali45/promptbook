@@ -26,3 +26,23 @@ def test_production_gross(db: sqlite3.Connection) -> None:
     assert gross["gross_cents"] == 7500
     assert gross["tickets_sold"] == 3
     assert gross["performances"] == 1
+
+
+def test_royalty_accrual(db: sqlite3.Connection) -> None:
+    from promptbook.finance_reports import royalty_accrual
+
+    production_id, performance_id = make_performance(db)
+    act(set_performance_status, db, performance_id, status="on_sale")
+    standard = act(
+        create_ticket_type,
+        db,
+        performance_id,
+        code="STD",
+        name="Standard",
+        price_cents="25.00",
+    )
+    act(sell_tickets, db, performance_id, standard.id, sold_on="2027-02-01", quantity=4)
+    accrual = royalty_accrual(db, production_id, royalty_bp=800)
+    assert accrual["gross_cents"] == 10000
+    assert accrual["royalty_cents"] == 800
+    assert accrual["net_after_royalty_cents"] == 9200
