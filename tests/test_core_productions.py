@@ -72,3 +72,13 @@ def test_production_timeline(db: sqlite3.Connection) -> None:
     assert timeline[0]["kind"] == "rehearsal"
     assert timeline[0]["label"] == "Act one"
     assert timeline[0]["on_date"] == "2027-02-10"
+
+
+def test_playwright_summary(db: sqlite3.Connection) -> None:
+    from promptbook.productions import playwright_summary
+
+    make_production(db)
+    make_production(db, code="PROD-OTHELLO", title="Othello")
+    summary = playwright_summary(db)
+    assert summary[0]["playwright"] == "William Shakespeare"
+    assert summary[0]["productions"] == 2
