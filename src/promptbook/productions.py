@@ -185,3 +185,25 @@ def production_timeline(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id, production_id, production_id),
     )
+
+
+def playwright_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Productions per playwright, with run status mix.
+
+    Blank playwrights group under an empty name rather
+    than disappearing, so devised work is still counted.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT playwright, COUNT(*) AS productions,
+               SUM(status = 'running') AS running,
+               SUM(status = 'closed') AS closed,
+               MIN(opens_on) AS first_opening,
+               MAX(closes_on) AS last_closing
+        FROM productions
+        WHERE active = 1
+        GROUP BY playwright
+        ORDER BY productions DESC, playwright
+        """,
+    )
