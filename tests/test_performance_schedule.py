@@ -54,3 +54,12 @@ def test_clone_performance(db: sqlite3.Connection) -> None:
     assert added.starts_at == "19:30"
     assert added.capacity == 10
     assert added.status == "scheduled"
+
+
+def test_change_capacity(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performances import change_capacity
+
+    _production_id, performance_id = make_performance(db)
+    resized = act(change_capacity, db, performance_id, capacity=12)
+    assert resized.capacity == 12

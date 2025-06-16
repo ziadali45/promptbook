@@ -251,3 +251,34 @@ def clone_performance(
         capacity=source.capacity,
         notes=source.notes,
     )
+
+
+def change_capacity(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    capacity: int,
+    now: Stamp = None,
+) -> Performance:
+    """Resize a house, never below seats already sold.
+
+    Capacity is a snapshot taken at scheduling; this is
+    the deliberate correction path when a venue re-seats,
+    and it refuses to strand confirmed buyers.
+    """
+    show = get_performance(conn, performance_id)
+    if capacity < 0:
+        raise conflict("capacity_negative", "capacity must not be negative")
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+        """,
+        (performance_id,),
+    ).fetchone()
+    if capacity < int(row[0]):
+        raise conflict("capacity_below_sold", "capacity is below seats already sold")
+    if show.status in ("cancelled", "completed"):
+        raise conflict("performance_finished", "a finished performance cannot resize")
+    return _PERFORMANCES.update(conn, performance_id, {"capacity": capacity}, actor, now)
