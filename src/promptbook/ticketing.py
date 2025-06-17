@@ -388,3 +388,27 @@ def partial_refund(
             actor,
             now,
         )
+
+
+def group_quote(conn: Conn, ticket_type_id: int, *, quantity: int) -> dict[str, Any]:
+    """Group price quote: 10% off ten or more, 20% off twenty.
+
+    The quote is exact cents with the discount floored,
+    matching what the box office would charge; it does
+    not reserve seats or check remaining allocation.
+    """
+    ticket_type = get_ticket_type(conn, ticket_type_id)
+    if quantity <= 0:
+        raise conflict("quote_quantity_required", "a quote needs a quantity")
+    discount_bp = 2000 if quantity >= 20 else 1000 if quantity >= 10 else 0
+    gross_cents = ticket_type.price_cents * quantity
+    discount_cents = gross_cents * discount_bp // 10000
+    return {
+        "ticket_type_id": ticket_type.id,
+        "quantity": quantity,
+        "unit_price_cents": ticket_type.price_cents,
+        "gross_cents": gross_cents,
+        "discount_bp": discount_bp,
+        "discount_cents": discount_cents,
+        "total_cents": gross_cents - discount_cents,
+    }
