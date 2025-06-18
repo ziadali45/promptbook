@@ -168,3 +168,28 @@ def royalty_accrual(conn: Conn, production_id: int, *, royalty_bp: int) -> dict[
         "royalty_cents": royalty_cents,
         "net_after_royalty_cents": gross_cents - royalty_cents,
     }
+
+
+def break_even_seats(conn: Conn, production_id: int, *, cost_cents: int) -> dict[str, Any]:
+    """Seats that must sell at the achieved average price.
+
+    The average comes from confirmed gross over paid
+    tickets; with no sales yet the answer is ``None``
+    rather than a guess dressed as arithmetic.
+    """
+    if cost_cents < 0:
+        raise validation("cost_negative", "cost_cents must not be negative")
+    gross = production_gross(conn, production_id)
+    gross_cents, tickets = int(gross["gross_cents"]), int(gross["tickets_sold"])
+    average = gross_cents // tickets if tickets else 0
+    seats = None
+    if average:
+        seats = -(-cost_cents // average)
+    return {
+        "production_id": production_id,
+        "cost_cents": cost_cents,
+        "average_price_cents": average,
+        "break_even_seats": seats,
+        "tickets_sold": tickets,
+        "covered": gross_cents >= cost_cents,
+    }
