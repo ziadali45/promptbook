@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from promptbook.errors import conflict
@@ -198,3 +199,32 @@ def longest_rehearsal_streak(conn: Conn, production_id: int) -> dict[str, Any]:
         "streak_ends_on": best_end,
         "rehearsal_days": len(rows),
     }
+
+
+def rehearsal_gaps(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Dark stretches between rehearsal days, longest first.
+
+    A gap is whole days with no call between two called
+    days; the company manager uses it to spot momentum
+    lost to venue or cast unavailability.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT DISTINCT rehearsal_on FROM rehearsals
+        WHERE production_id = ? ORDER BY rehearsal_on
+        """,
+        (production_id,),
+    )
+    days = [parse_date("rehearsal_on", str(row["rehearsal_on"])) for row in rows]
+    gaps = [
+        {
+            "after": earlier.isoformat(),
+            "before": later.isoformat(),
+            "dark_days": (later - earlier).days - 1,
+        }
+        for earlier, later in pairwise(days)
+        if (later - earlier).days > 1
+    ]
+    return sorted(gaps, key=lambda gap: -int(gap["dark_days"]))

@@ -75,3 +75,13 @@ def test_longest_rehearsal_streak(db: sqlite3.Connection) -> None:
     assert streak["longest_streak_days"] == 3
     assert streak["streak_ends_on"] == "2027-02-03"
     assert streak["rehearsal_days"] == 4
+
+
+def test_rehearsal_gaps(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import rehearsal_gaps
+
+    show = make_production(db)
+    for day in ("2027-02-01", "2027-02-02", "2027-02-06"):
+        _call(db, show.id, day)
+    gaps = rehearsal_gaps(db, show.id)
+    assert gaps == [{"after": "2027-02-02", "before": "2027-02-06", "dark_days": 3}]
