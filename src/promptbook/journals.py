@@ -294,3 +294,30 @@ def copy_entry(
                 now,
             )
     return get_entry(conn, copied.id)
+
+
+def stale_draft_entries(conn: Conn, *, as_of: str, stale_days: int = 14) -> list[dict[str, Any]]:
+    """Draft entries older than the stale horizon.
+
+    A draft that old is either forgotten work or a
+    posting nobody dares make; either way it should not
+    sit silently in the ledger.
+    """
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COUNT(l.id) AS lines,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               CAST(julianday(?) - julianday(e.entry_on) AS INTEGER)
+                   AS age_days
+        FROM journal_entries e
+        LEFT JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status = 'draft'
+          AND julianday(?) - julianday(e.entry_on) > ?
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY e.entry_on, e.id
+        """,
+        (day, day, stale_days),
+    )
