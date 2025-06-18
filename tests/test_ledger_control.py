@@ -42,3 +42,13 @@ def test_copy_entry_as_draft(db: sqlite3.Connection) -> None:
     assert copied.status == "draft"
     assert copied.entry_on == "2027-02-10"
     assert entry_totals(db, copied.id)["balanced"] is True
+
+
+def test_stale_draft_entries(db: sqlite3.Connection) -> None:
+    from promptbook.journals import create_entry, stale_draft_entries
+
+    act(create_entry, db, entry_on="2027-01-01", memo="Forgotten")
+    stale = stale_draft_entries(db, as_of="2027-02-01")
+    assert len(stale) == 1
+    assert stale[0]["age_days"] == 31
+    assert stale_draft_entries(db, as_of="2027-01-10") == []
