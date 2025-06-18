@@ -194,3 +194,26 @@ def commit_spend(
     if committed > line.planned_cents:
         raise conflict("commitment_exceeds_plan", "commitment exceeds the planned amount")
     return _LINES.update(conn, line_id, {"committed_cents": committed}, actor, now)
+
+
+def record_actual(
+    conn: Conn,
+    line_id: int,
+    *,
+    actor: str,
+    amount_cents: int,
+    now: Stamp = None,
+) -> BudgetLine:
+    """Record actual spend against a budget line.
+
+    Actuals may exceed the plan — that is the variance
+    the reports exist to show — but a frozen or closed
+    line takes no new spend.
+    """
+    line = get_line(conn, line_id)
+    if line.status in ("frozen", "closed"):
+        raise conflict("budget_line_frozen", "a frozen budget line cannot change")
+    if amount_cents <= 0:
+        raise conflict("actual_amount_required", "actual spend needs an amount")
+    actual = line.actual_cents + amount_cents
+    return _LINES.update(conn, line_id, {"actual_cents": actual}, actor, now)
