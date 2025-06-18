@@ -295,3 +295,32 @@ def supplier_statement(conn: Conn, *, supplier: str) -> dict[str, Any]:
         "payable_cents": payable,
         "disputed_cents": disputed,
     }
+
+
+def overdue_escalation(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Overdue invoices with the chase step each has reached.
+
+    Steps are reminder at a week, second notice at a
+    month, and final demand after sixty days, so the
+    finance inbox sorts itself by urgency.
+    """
+    day = parse_date("as_of", as_of).isoformat()
+    rows = query_dicts(
+        conn,
+        """
+        SELECT code, customer, due_on,
+               amount_cents - paid_cents AS outstanding_cents,
+               CAST(julianday(?) - julianday(due_on) AS INTEGER)
+                   AS days_overdue
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid') AND due_on < ?
+        ORDER BY days_overdue DESC, code
+        """,
+        (day, day),
+    )
+    for row in rows:
+        overdue = int(row["days_overdue"])
+        row["chase_step"] = (
+            "final_demand" if overdue > 60 else "second_notice" if overdue > 30 else "reminder"
+        )
+    return rows

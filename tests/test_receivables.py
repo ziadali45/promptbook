@@ -45,3 +45,14 @@ def test_supplier_statement(db: sqlite3.Connection) -> None:
     assert statement["payable_cents"] == 7500
     assert statement["disputed_cents"] == 0
     assert statement["bills"][0]["category"] == "set"
+
+
+def test_overdue_escalation(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import overdue_escalation, set_invoice_status
+
+    invoice_id = _invoice(db, "INV-9", "10.00")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    rows = overdue_escalation(db, as_of="2027-04-15")
+    assert rows[0]["code"] == "INV-9"
+    assert rows[0]["chase_step"] == "final_demand"
+    assert rows[0]["days_overdue"] == 70
