@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from promptbook.analytics_common import share_bp, window
 from promptbook.errors import validation
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
@@ -193,3 +194,43 @@ def break_even_seats(conn: Conn, production_id: int, *, cost_cents: int) -> dict
         "tickets_sold": tickets,
         "covered": gross_cents >= cost_cents,
     }
+
+
+def grant_pipeline(conn: Conn) -> list[dict[str, Any]]:
+    """Grant value and cash received per pipeline status."""
+    pipeline = query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS grants,
+               SUM(amount_cents) AS awarded_cents,
+               SUM(received_cents) AS received_cents,
+               SUM(restricted) AS restricted_grants
+        FROM grants GROUP BY status ORDER BY awarded_cents DESC, status
+        """,
+    )
+    for stage in pipeline:
+        stage["received_bp"] = share_bp(int(stage["received_cents"]), int(stage["awarded_cents"]))
+        stage["outstanding_cents"] = int(stage["awarded_cents"]) - int(stage["received_cents"])
+    return pipeline
+
+
+def donations_by_campaign(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Received donation value and donor reach per campaign label."""
+    campaigns = query_dicts(
+        conn,
+        """
+        SELECT campaign, COUNT(*) AS donations,
+               COUNT(DISTINCT donor_id) AS donors,
+               SUM(amount_cents) AS received_cents,
+               MAX(amount_cents) AS largest_cents
+        FROM donations
+        WHERE status = 'received' AND donated_on BETWEEN ? AND ?
+        GROUP BY campaign ORDER BY received_cents DESC, campaign
+        """,
+        window(since, until),
+    )
+    for campaign in campaigns:
+        gift_count = int(campaign["donations"]) or 1
+        campaign["average_cents"] = int(campaign["received_cents"]) // gift_count
+    return campaigns
+
