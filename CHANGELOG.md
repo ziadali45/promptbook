@@ -6,6 +6,25 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.0] - 2024-12-28
+
+### Added
+
+- Core depth: production timelines and playwright
+  summaries; performance cloning and capacity resizing
+  above seats sold; partial ticket refunds and group
+  price quotes; rehearsal streaks and dark stretches;
+  budget commitments capped at plan and actual-spend
+  recording; supplier statements and overdue chase
+  steps; journal copying, stale drafts, and account
+  balances; royalty accrual and break-even seats.
+
+### Changed
+
+- Attendance, receivables, payables, journal activity,
+  grant, donation, and period-comparison reports moved
+  beside the registers they summarise.
+
 ## [0.23.0] - 2024-12-28
 
 ### Added

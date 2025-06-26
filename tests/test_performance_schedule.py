@@ -42,3 +42,24 @@ def test_reschedule_performance(db: sqlite3.Connection) -> None:
             starts_at="19:00",
             doors_at="19:30",
         )
+
+
+def test_clone_performance(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performances import clone_performance
+
+    _production_id, performance_id = make_performance(db)
+    added = act(clone_performance, db, performance_id, performance_on="2027-03-02")
+    assert added.performance_on == "2027-03-02"
+    assert added.starts_at == "19:30"
+    assert added.capacity == 10
+    assert added.status == "scheduled"
+
+
+def test_change_capacity(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performances import change_capacity
+
+    _production_id, performance_id = make_performance(db)
+    resized = act(change_capacity, db, performance_id, capacity=12)
+    assert resized.capacity == 12

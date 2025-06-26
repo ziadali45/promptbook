@@ -219,3 +219,66 @@ def reschedule_performance(
         actor,
         now,
     )
+
+
+def clone_performance(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    performance_on: str,
+    now: Stamp = None,
+) -> Performance:
+    """Add another performance of the same show on a new date.
+
+    Curtain, doors, running time, interval, and capacity
+    carry over; status starts scheduled and ticket types
+    are not copied, because pricing for an added date is
+    a fresh box-office decision.
+    """
+    source = get_performance(conn, performance_id)
+    return schedule_performance(
+        conn,
+        source.production_id,
+        source.venue_id,
+        actor=actor,
+        now=now,
+        performance_on=performance_on,
+        starts_at=source.starts_at,
+        doors_at=source.doors_at,
+        running_minutes=source.running_minutes,
+        interval_minutes=source.interval_minutes,
+        capacity=source.capacity,
+        notes=source.notes,
+    )
+
+
+def change_capacity(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    capacity: int,
+    now: Stamp = None,
+) -> Performance:
+    """Resize a house, never below seats already sold.
+
+    Capacity is a snapshot taken at scheduling; this is
+    the deliberate correction path when a venue re-seats,
+    and it refuses to strand confirmed buyers.
+    """
+    show = get_performance(conn, performance_id)
+    if capacity < 0:
+        raise conflict("capacity_negative", "capacity must not be negative")
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+        """,
+        (performance_id,),
+    ).fetchone()
+    if capacity < int(row[0]):
+        raise conflict("capacity_below_sold", "capacity is below seats already sold")
+    if show.status in ("cancelled", "completed"):
+        raise conflict("performance_finished", "a finished performance cannot resize")
+    return _PERFORMANCES.update(conn, performance_id, {"capacity": capacity}, actor, now)

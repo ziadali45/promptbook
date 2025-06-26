@@ -248,3 +248,76 @@ def account_balance_as_of(conn: Conn, account_id: int, *, as_of: str) -> dict[st
         "balance_cents": debit - credit,
         "lines": int(row[2]),
     }
+
+
+def copy_entry(
+    conn: Conn,
+    entry_id: int,
+    *,
+    actor: str,
+    entry_on: str,
+    memo: str = "",
+    now: Stamp = None,
+) -> JournalEntry:
+    """Copy a journal entry and its lines as a fresh draft.
+
+    Recurring postings such as rent start from last
+    month's shape; the copy is a draft so amounts are
+    reviewed before they reach the ledger.
+    """
+    source = get_entry(conn, entry_id)
+    with mutation(conn, actor, now):
+        copied = _ENTRIES.create(
+            conn,
+            {
+                "entry_on": parse_date("entry_on", entry_on).isoformat(),
+                "memo": memo or source.memo,
+                "production_id": source.production_id,
+                "status": "draft",
+                "reversal_of": None,
+                "notes": "",
+            },
+            actor,
+            now,
+        )
+        for line in list_lines(conn, entry_id, limit=500).items:
+            _LINES.create(
+                conn,
+                {
+                    "entry_id": copied.id,
+                    "account_id": line.account_id,
+                    "debit_cents": line.debit_cents,
+                    "credit_cents": line.credit_cents,
+                    "notes": line.notes,
+                },
+                actor,
+                now,
+            )
+    return get_entry(conn, copied.id)
+
+
+def stale_draft_entries(conn: Conn, *, as_of: str, stale_days: int = 14) -> list[dict[str, Any]]:
+    """Draft entries older than the stale horizon.
+
+    A draft that old is either forgotten work or a
+    posting nobody dares make; either way it should not
+    sit silently in the ledger.
+    """
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COUNT(l.id) AS lines,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               CAST(julianday(?) - julianday(e.entry_on) AS INTEGER)
+                   AS age_days
+        FROM journal_entries e
+        LEFT JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status = 'draft'
+          AND julianday(?) - julianday(e.entry_on) > ?
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY e.entry_on, e.id
+        """,
+        (day, day, stale_days),
+    )

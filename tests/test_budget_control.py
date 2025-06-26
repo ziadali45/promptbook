@@ -59,3 +59,24 @@ def test_forecast_at_completion(db: sqlite3.Connection) -> None:
     assert forecast["forecast_cents"] == 13500
     assert forecast["headroom_cents"] == 500
     assert forecast["over_plan"] is False
+
+
+def test_commit_spend_capped_at_plan(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.budgets import commit_spend
+
+    show = make_production(db)
+    line = act(create_line, db, show.id, category="props", planned_cents="100.00")
+    updated = act(commit_spend, db, line.id, amount_cents=6000)
+    assert updated.committed_cents == 6000
+    with raises_code("commitment_exceeds_plan"):
+        act(commit_spend, db, line.id, amount_cents=5000)
+
+
+def test_record_actual(db: sqlite3.Connection) -> None:
+    from promptbook.budgets import record_actual
+
+    show = make_production(db)
+    line = act(create_line, db, show.id, category="travel", planned_cents="50.00")
+    updated = act(record_actual, db, line.id, amount_cents=7250)
+    assert updated.actual_cents == 7250
