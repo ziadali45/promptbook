@@ -337,3 +337,78 @@ def refund_queue(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
         """,
         (performance_id,),
     )
+
+
+def partial_refund(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    quantity: int,
+    now: Stamp = None,
+) -> TicketSale:
+    """Refund part of a sale, splitting the refunded seats out.
+
+    The original sale shrinks to the seats kept and a new
+    refunded sale records the seats returned, so capacity
+    and gross both reconcile without deleting history.
+    """
+    sale = get_sale(conn, sale_id)
+    if sale.status != "confirmed":
+        raise conflict("sale_not_confirmed", "only a confirmed sale can refund")
+    if quantity <= 0 or quantity >= sale.quantity:
+        raise conflict(
+            "partial_refund_quantity",
+            "refund quantity must be part of the sale",
+        )
+    with mutation(conn, actor, now):
+        kept = sale.quantity - quantity
+        _SALES.update(
+            conn,
+            sale_id,
+            {"quantity": kept, "total_cents": kept * sale.unit_price_cents},
+            actor,
+            now,
+        )
+        return _SALES.create(
+            conn,
+            {
+                "performance_id": sale.performance_id,
+                "ticket_type_id": sale.ticket_type_id,
+                "quantity": quantity,
+                "unit_price_cents": sale.unit_price_cents,
+                "total_cents": quantity * sale.unit_price_cents,
+                "channel": sale.channel,
+                "buyer_name": sale.buyer_name,
+                "buyer_email": sale.buyer_email,
+                "status": "refunded",
+                "sold_on": sale.sold_on,
+                "notes": f"Partial refund of sale {sale_id}",
+            },
+            actor,
+            now,
+        )
+
+
+def group_quote(conn: Conn, ticket_type_id: int, *, quantity: int) -> dict[str, Any]:
+    """Group price quote: 10% off ten or more, 20% off twenty.
+
+    The quote is exact cents with the discount floored,
+    matching what the box office would charge; it does
+    not reserve seats or check remaining allocation.
+    """
+    ticket_type = get_ticket_type(conn, ticket_type_id)
+    if quantity <= 0:
+        raise conflict("quote_quantity_required", "a quote needs a quantity")
+    discount_bp = 2000 if quantity >= 20 else 1000 if quantity >= 10 else 0
+    gross_cents = ticket_type.price_cents * quantity
+    discount_cents = gross_cents * discount_bp // 10000
+    return {
+        "ticket_type_id": ticket_type.id,
+        "quantity": quantity,
+        "unit_price_cents": ticket_type.price_cents,
+        "gross_cents": gross_cents,
+        "discount_bp": discount_bp,
+        "discount_cents": discount_cents,
+        "total_cents": gross_cents - discount_cents,
+    }

@@ -157,3 +157,53 @@ def closing_soon(conn: Conn, *, as_of: str, within_days: int = 14) -> list[dict[
         """,
         (as_of, as_of, as_of, within_days),
     )
+
+
+def production_timeline(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Milestones, rehearsals, and performances in date order.
+
+    One merged view is what a production meeting reads;
+    each row keeps its kind so a milestone due the same
+    day as a performance is not mistaken for the show.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT kind, on_date, label, detail FROM (
+            SELECT 'milestone' AS kind, due_on AS on_date,
+                   name AS label, status AS detail
+            FROM milestones WHERE production_id = ?
+            UNION ALL
+            SELECT 'rehearsal', rehearsal_on, focus, venue
+            FROM rehearsals WHERE production_id = ?
+            UNION ALL
+            SELECT 'performance', performance_on, starts_at, status
+            FROM performances WHERE production_id = ?
+        )
+        ORDER BY on_date, kind, label
+        """,
+        (production_id, production_id, production_id),
+    )
+
+
+def playwright_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Productions per playwright, with run status mix.
+
+    Blank playwrights group under an empty name rather
+    than disappearing, so devised work is still counted.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT playwright, COUNT(*) AS productions,
+               SUM(status = 'running') AS running,
+               SUM(status = 'closed') AS closed,
+               MIN(opens_on) AS first_opening,
+               MAX(closes_on) AS last_closing
+        FROM productions
+        WHERE active = 1
+        GROUP BY playwright
+        ORDER BY productions DESC, playwright
+        """,
+    )
