@@ -82,3 +82,15 @@ def test_playwright_summary(db: sqlite3.Connection) -> None:
     summary = playwright_summary(db)
     assert summary[0]["playwright"] == "William Shakespeare"
     assert summary[0]["productions"] == 2
+
+
+def test_overlapping_productions(db: sqlite3.Connection) -> None:
+    from promptbook.productions import overlapping_productions
+
+    make_production(db)
+    make_production(
+        db, code="PROD-OTHELLO", title="Othello", opens_on="2027-03-10", closes_on="2027-04-01"
+    )
+    pairs = overlapping_productions(db)
+    assert len(pairs) == 1
+    assert pairs[0]["second_code"] == "PROD-OTHELLO"
