@@ -63,3 +63,24 @@ def test_change_capacity(db: sqlite3.Connection) -> None:
     _production_id, performance_id = make_performance(db)
     resized = act(change_capacity, db, performance_id, capacity=12)
     assert resized.capacity == 12
+
+
+def test_venue_turnarounds(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performances import get_performance, schedule_performance, venue_turnarounds
+
+    production_id, performance_id = make_performance(db)
+    venue_id = get_performance(db, performance_id).venue_id
+    act(
+        schedule_performance,
+        db,
+        production_id,
+        venue_id,
+        performance_on="2027-03-01",
+        starts_at="14:00",
+        doors_at="13:30",
+    )
+    gaps = venue_turnarounds(db, venue_id, on="2027-03-01")
+    assert len(gaps) == 1
+    assert gaps[0]["gap_minutes"] == 160
+    assert gaps[0]["tight"] is False
