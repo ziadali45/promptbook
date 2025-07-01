@@ -80,3 +80,14 @@ def test_record_actual(db: sqlite3.Connection) -> None:
     line = act(create_line, db, show.id, category="travel", planned_cents="50.00")
     updated = act(record_actual, db, line.id, amount_cents=7250)
     assert updated.actual_cents == 7250
+
+
+def test_approve_all_lines(db: sqlite3.Connection) -> None:
+    from promptbook.budgets import approve_all_lines, list_lines
+
+    show = make_production(db)
+    act(create_line, db, show.id, category="set", planned_cents="10.00")
+    act(create_line, db, show.id, category="cast", planned_cents="20.00")
+    approved = act(approve_all_lines, db, show.id, approved_by="producer")
+    assert approved == 2
+    assert list_lines(db, show.id, status="approved").total == 2

@@ -217,3 +217,33 @@ def record_actual(
         raise conflict("actual_amount_required", "actual spend needs an amount")
     actual = line.actual_cents + amount_cents
     return _LINES.update(conn, line_id, {"actual_cents": actual}, actor, now)
+
+
+def approve_all_lines(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    approved_by: str,
+    now: Stamp = None,
+) -> int:
+    """Approve every draft budget line for a production.
+
+    Approval is all-or-nothing per production budget:
+    approving line by line invites a half-approved plan
+    that nobody owns. Returns lines approved.
+    """
+    get_production(conn, production_id)
+    if not approved_by.strip():
+        raise conflict("approved_by_required", "approval needs an approver")
+    drafts = list_lines(conn, production_id, status="draft", limit=500).items
+    for line in drafts:
+        set_line_status(
+            conn,
+            line.id,
+            actor=actor,
+            status="approved",
+            approved_by=approved_by,
+            now=now,
+        )
+    return len(drafts)
