@@ -56,3 +56,14 @@ def test_overdue_escalation(db: sqlite3.Connection) -> None:
     assert rows[0]["code"] == "INV-9"
     assert rows[0]["chase_step"] == "final_demand"
     assert rows[0]["days_overdue"] == 70
+
+
+def test_duplicate_invoice_candidates(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import duplicate_invoice_candidates
+
+    _invoice(db, "INV-1", "100.00")
+    _invoice(db, "INV-2", "100.00")
+    _invoice(db, "INV-3", "50.00")
+    candidates = duplicate_invoice_candidates(db)
+    assert len(candidates) == 1
+    assert candidates[0]["second_code"] == "INV-2"
