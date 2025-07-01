@@ -228,3 +228,33 @@ def rehearsal_gaps(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         if (later - earlier).days > 1
     ]
     return sorted(gaps, key=lambda gap: -int(gap["dark_days"]))
+
+
+def duplicate_rehearsal(
+    conn: Conn,
+    rehearsal_id: int,
+    *,
+    actor: str,
+    rehearsal_on: str,
+    now: Stamp = None,
+) -> Rehearsal:
+    """Repeat a rehearsal call on another day.
+
+    Times, room, caller, and focus carry over; the cast
+    calls do not, because availability differs by day
+    and must be re-confirmed for the new date.
+    """
+    source = get_rehearsal(conn, rehearsal_id)
+    return schedule_rehearsal(
+        conn,
+        source.production_id,
+        actor=actor,
+        now=now,
+        rehearsal_on=rehearsal_on,
+        starts_at=source.starts_at,
+        ends_at=source.ends_at,
+        venue=source.venue,
+        called_by=source.called_by,
+        focus=source.focus,
+        notes=source.notes,
+    )
