@@ -85,3 +85,14 @@ def test_rehearsal_gaps(db: sqlite3.Connection) -> None:
         _call(db, show.id, day)
     gaps = rehearsal_gaps(db, show.id)
     assert gaps == [{"after": "2027-02-02", "before": "2027-02-06", "dark_days": 3}]
+
+
+def test_duplicate_rehearsal(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import duplicate_rehearsal
+
+    show = make_production(db)
+    first = _call(db, show.id, "2027-02-01")
+    repeated = act(duplicate_rehearsal, db, first, rehearsal_on="2027-02-08")
+    assert repeated.rehearsal_on == "2027-02-08"
+    assert repeated.starts_at == "10:00"
+    assert repeated.venue == "Studio A"
