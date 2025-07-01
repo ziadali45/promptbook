@@ -324,3 +324,27 @@ def overdue_escalation(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
             "final_demand" if overdue > 60 else "second_notice" if overdue > 30 else "reminder"
         )
     return rows
+
+
+def duplicate_invoice_candidates(conn: Conn) -> list[dict[str, Any]]:
+    """Invoice pairs that look like the same bill sent twice.
+
+    Same customer, same amount, issued within a week:
+    finance reviews the pairs before a customer is
+    chased for a duplicate.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT a.code AS first_code, b.code AS second_code,
+               a.customer, a.amount_cents,
+               a.issued_on AS first_issued, b.issued_on AS second_issued
+        FROM invoices a
+        JOIN invoices b ON b.id > a.id
+          AND lower(b.customer) = lower(a.customer)
+          AND b.amount_cents = a.amount_cents
+          AND abs(julianday(b.issued_on) - julianday(a.issued_on)) <= 7
+        WHERE a.status != 'cancelled' AND b.status != 'cancelled'
+        ORDER BY a.issued_on, a.code
+        """,
+    )
