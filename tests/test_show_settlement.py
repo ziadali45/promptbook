@@ -66,3 +66,23 @@ def test_break_even_seats(db: sqlite3.Connection) -> None:
     assert result["average_price_cents"] == 2000
     assert result["break_even_seats"] == 5
     assert result["covered"] is False
+
+
+def test_weekly_gross(db: sqlite3.Connection) -> None:
+    from promptbook.finance_reports import weekly_gross
+
+    production_id, performance_id = make_performance(db)
+    act(set_performance_status, db, performance_id, status="on_sale")
+    standard = act(
+        create_ticket_type,
+        db,
+        performance_id,
+        code="STD",
+        name="Standard",
+        price_cents="20.00",
+    )
+    act(sell_tickets, db, performance_id, standard.id, sold_on="2027-02-01", quantity=3)
+    weeks = weekly_gross(db, production_id)
+    assert len(weeks) == 1
+    assert weeks[0]["gross_cents"] == 6000
+    assert weeks[0]["tickets_sold"] == 3

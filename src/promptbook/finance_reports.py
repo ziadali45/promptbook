@@ -268,3 +268,30 @@ def period_comparison(
         "delta_cents": {key: now[key] - before[key] for key in now},
         "delta_bp": {key: share_bp(now[key] - before[key], before[key]) for key in now},
     }
+
+
+def weekly_gross(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Confirmed gross per performance week of a run.
+
+    Weeks anchor on the performance date, not the sale
+    date, so a strong advance does not flatter the
+    opening week twice.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT date(pf.performance_on, 'weekday 0', '-6 days')
+                   AS week_starting,
+               COUNT(DISTINCT pf.id) AS performances,
+               COALESCE(SUM(s.quantity), 0) AS tickets_sold,
+               COALESCE(SUM(s.total_cents), 0) AS gross_cents
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+          AND s.status = 'confirmed'
+        WHERE pf.production_id = ? AND pf.status != 'cancelled'
+        GROUP BY week_starting
+        ORDER BY week_starting
+        """,
+        (production_id,),
+    )
