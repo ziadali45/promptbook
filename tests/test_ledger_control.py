@@ -52,3 +52,15 @@ def test_stale_draft_entries(db: sqlite3.Connection) -> None:
     assert len(stale) == 1
     assert stale[0]["age_days"] == 31
     assert stale_draft_entries(db, as_of="2027-01-10") == []
+
+
+def test_unbalanced_drafts(db: sqlite3.Connection) -> None:
+    from promptbook.accounts import create_account
+    from promptbook.journals import create_entry, create_line, unbalanced_drafts
+
+    cash = act(create_account, db, code="1000", name="Cash", kind="asset")
+    entry = act(create_entry, db, entry_on="2027-01-10", memo="Half done")
+    act(create_line, db, entry.id, cash.id, debit_cents="10.00")
+    drafts = unbalanced_drafts(db)
+    assert len(drafts) == 1
+    assert drafts[0]["gap_cents"] == 1000
