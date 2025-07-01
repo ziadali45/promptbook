@@ -412,3 +412,40 @@ def group_quote(conn: Conn, ticket_type_id: int, *, quantity: int) -> dict[str, 
         "discount_cents": discount_cents,
         "total_cents": gross_cents - discount_cents,
     }
+
+
+def exchange_sale(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    ticket_type_id: int,
+    sold_on: str,
+    now: Stamp = None,
+) -> TicketSale:
+    """Exchange a confirmed sale for another ticket type.
+
+    The old sale is marked exchanged and a new confirmed
+    sale carries the same seats at the new type's price;
+    the difference is visible in the two totals rather
+    than netted away.
+    """
+    sale = get_sale(conn, sale_id)
+    if sale.status != "confirmed":
+        raise conflict("sale_not_confirmed", "only a confirmed sale can exchange")
+    with mutation(conn, actor, now):
+        replacement = _sell_tickets(
+            conn,
+            sale.performance_id,
+            ticket_type_id,
+            actor=actor,
+            sold_on=sold_on,
+            now=now,
+            quantity=sale.quantity,
+            channel=sale.channel,
+            buyer_name=sale.buyer_name,
+            buyer_email=sale.buyer_email,
+            notes=f"Exchange of sale {sale_id}",
+        )
+        _SALES.update(conn, sale_id, {"status": "exchanged"}, actor, now)
+    return replacement
