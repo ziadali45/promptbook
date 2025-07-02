@@ -8,38 +8,11 @@ from promptbook.analytics_common import (
     require_limit,
     share_bp,
     window,
-    with_share,
 )
-from promptbook.box_office_reports import sales_by_channel
+from promptbook.box_office_reports import capacity_by_production, sales_by_channel
 from promptbook.store import Conn, query_dicts
 
-__all__ = ["sales_by_channel"]
-
-
-def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Seats offered, sold, and fill share per production in a window."""
-    capacities = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               COUNT(DISTINCT perf.id) AS performances,
-               COALESCE(SUM(perf.capacity), 0) AS seats_offered,
-               COALESCE(SUM(sold.quantity), 0) AS seats_sold
-        FROM productions p
-        JOIN performances perf ON perf.production_id = p.id
-        LEFT JOIN (
-            SELECT performance_id, SUM(quantity) AS quantity
-            FROM ticket_sales WHERE status = 'confirmed'
-            GROUP BY performance_id
-        ) sold ON sold.performance_id = perf.id
-        WHERE perf.performance_on BETWEEN ? AND ?
-          AND perf.status != 'cancelled'
-        GROUP BY p.id, p.title
-        ORDER BY seats_sold DESC, p.title
-        """,
-        window(since, until),
-    )
-    return with_share(capacities, "fill_bp", "seats_sold", "seats_offered")
+__all__ = ["capacity_by_production", "sales_by_channel"]
 
 
 def performance_fill_ranking(

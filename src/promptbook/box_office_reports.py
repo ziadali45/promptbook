@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import share_bp, window, with_total_share
+from promptbook.analytics_common import share_bp, window, with_share, with_total_share
 from promptbook.store import Conn, query_dicts
 
 
@@ -50,3 +50,29 @@ def complimentary_share(conn: Conn, *, since: str, until: str) -> dict[str, Any]
     totals["comp_bp"] = share_bp(int(totals["comp_seats"]), int(totals["seats"]))
     totals["paid_seats"] = int(totals["seats"]) - int(totals["comp_seats"])
     return totals
+
+
+def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Seats offered, sold, and fill share per production in a window."""
+    capacities = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               COUNT(DISTINCT perf.id) AS performances,
+               COALESCE(SUM(perf.capacity), 0) AS seats_offered,
+               COALESCE(SUM(sold.quantity), 0) AS seats_sold
+        FROM productions p
+        JOIN performances perf ON perf.production_id = p.id
+        LEFT JOIN (
+            SELECT performance_id, SUM(quantity) AS quantity
+            FROM ticket_sales WHERE status = 'confirmed'
+            GROUP BY performance_id
+        ) sold ON sold.performance_id = perf.id
+        WHERE perf.performance_on BETWEEN ? AND ?
+          AND perf.status != 'cancelled'
+        GROUP BY p.id, p.title
+        ORDER BY seats_sold DESC, p.title
+        """,
+        window(since, until),
+    )
+    return with_share(capacities, "fill_bp", "seats_sold", "seats_offered")
