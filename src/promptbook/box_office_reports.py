@@ -76,3 +76,28 @@ def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[s
         window(since, until),
     )
     return with_share(capacities, "fill_bp", "seats_sold", "seats_offered")
+
+
+def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Refunded share of gross ticket value per production."""
+    refund_rates = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               SUM(CASE WHEN s.status = 'confirmed' THEN s.total_cents ELSE 0 END)
+                   AS kept_cents,
+               SUM(CASE WHEN s.status = 'refunded' THEN s.total_cents ELSE 0 END)
+                   AS refunded_cents,
+               SUM(s.status = 'refunded') AS refund_orders
+        FROM ticket_sales s
+        JOIN performances perf ON perf.id = s.performance_id
+        JOIN productions p ON p.id = perf.production_id
+        WHERE s.sold_on BETWEEN ? AND ?
+        GROUP BY p.id, p.title ORDER BY refunded_cents DESC, p.title
+        """,
+        window(since, until),
+    )
+    for rate in refund_rates:
+        gross_value = int(rate["kept_cents"]) + int(rate["refunded_cents"])
+        rate["refund_bp"] = share_bp(int(rate["refunded_cents"]), gross_value)
+    return refund_rates
