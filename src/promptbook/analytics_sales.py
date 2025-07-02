@@ -9,10 +9,14 @@ from promptbook.analytics_common import (
     share_bp,
     window,
 )
-from promptbook.box_office_reports import capacity_by_production, sales_by_channel
+from promptbook.box_office_reports import (
+    capacity_by_production,
+    refund_rate_by_production,
+    sales_by_channel,
+)
 from promptbook.store import Conn, query_dicts
 
-__all__ = ["capacity_by_production", "sales_by_channel"]
+__all__ = ["capacity_by_production", "refund_rate_by_production", "sales_by_channel"]
 
 
 def performance_fill_ranking(
@@ -42,31 +46,6 @@ def performance_fill_ranking(
         ranked["fill_bp"] = share_bp(int(ranked["seats_sold"]), int(ranked["capacity"]))
         ranked["seats_left"] = max(int(ranked["capacity"]) - int(ranked["seats_sold"]), 0)
     return ranking
-
-
-def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Refunded share of gross ticket value per production."""
-    refund_rates = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               SUM(CASE WHEN s.status = 'confirmed' THEN s.total_cents ELSE 0 END)
-                   AS kept_cents,
-               SUM(CASE WHEN s.status = 'refunded' THEN s.total_cents ELSE 0 END)
-                   AS refunded_cents,
-               SUM(s.status = 'refunded') AS refund_orders
-        FROM ticket_sales s
-        JOIN performances perf ON perf.id = s.performance_id
-        JOIN productions p ON p.id = perf.production_id
-        WHERE s.sold_on BETWEEN ? AND ?
-        GROUP BY p.id, p.title ORDER BY refunded_cents DESC, p.title
-        """,
-        window(since, until),
-    )
-    for rate in refund_rates:
-        gross_value = int(rate["kept_cents"]) + int(rate["refunded_cents"])
-        rate["refund_bp"] = share_bp(int(rate["refunded_cents"]), gross_value)
-    return refund_rates
 
 
 def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
