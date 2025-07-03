@@ -232,3 +232,42 @@ def overlapping_productions(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY a.opens_on, b.opens_on
         """,
     )
+
+
+def close_blockers(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
+    """What still prevents a production from closing cleanly.
+
+    Future performances, open action items, and unpaid
+    production bills each block a tidy close; the counts
+    name the work instead of a bare refusal.
+    """
+    show = get_production(conn, production_id)
+    row = conn.execute(
+        """
+        SELECT
+          (SELECT COUNT(*) FROM performances
+           WHERE production_id = ? AND performance_on >= ?
+             AND status NOT IN ('cancelled', 'completed'))
+              AS future_performances,
+          (SELECT COUNT(*) FROM action_items
+           WHERE production_id = ?
+             AND status IN ('open', 'in_progress', 'blocked'))
+              AS open_actions,
+          (SELECT COUNT(*) FROM bills
+           WHERE production_id = ?
+             AND status IN ('received', 'approved', 'part_paid'))
+              AS unpaid_bills
+        """,
+        (production_id, as_of, production_id, production_id),
+    ).fetchone()
+    blockers = {
+        "future_performances": int(row[0]),
+        "open_actions": int(row[1]),
+        "unpaid_bills": int(row[2]),
+    }
+    return {
+        "production_id": show.id,
+        "code": show.code,
+        **blockers,
+        "can_close": not any(blockers.values()),
+    }
