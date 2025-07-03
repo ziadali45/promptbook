@@ -94,3 +94,12 @@ def test_overlapping_productions(db: sqlite3.Connection) -> None:
     pairs = overlapping_productions(db)
     assert len(pairs) == 1
     assert pairs[0]["second_code"] == "PROD-OTHELLO"
+
+
+def test_close_blockers(db: sqlite3.Connection) -> None:
+    from promptbook.productions import close_blockers
+
+    show = make_production(db)
+    result = close_blockers(db, show.id, as_of="2027-03-21")
+    assert result["can_close"] is True
+    assert result["future_performances"] == 0
