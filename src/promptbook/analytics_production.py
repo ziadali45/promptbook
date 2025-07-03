@@ -7,32 +7,19 @@ from typing import Any
 from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.budget_reports import budget_burn_by_production
 from promptbook.errors import not_found
-from promptbook.production_reports import milestone_health, readiness_by_production
+from promptbook.production_reports import (
+    milestone_health,
+    readiness_by_production,
+    risk_exposure_by_production,
+)
 from promptbook.store import Conn, query_dicts
 
-__all__ = ["budget_burn_by_production", "milestone_health", "readiness_by_production"]
-
-
-def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
-    """Open risk count and likelihood-impact exposure per production."""
-    exposures = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               COUNT(r.id) AS open_risks,
-               COALESCE(SUM(r.likelihood * r.impact), 0) AS exposure,
-               COALESCE(MAX(r.likelihood * r.impact), 0) AS worst_score,
-               COALESCE(SUM(r.owner_id IS NULL), 0) AS unowned
-        FROM productions p
-        LEFT JOIN risks r ON r.production_id = p.id AND r.status = 'open'
-        WHERE p.active = 1 AND p.status != 'closed'
-        GROUP BY p.id, p.title ORDER BY exposure DESC, p.title
-        """,
-    )
-    widest_exposure = max((int(entry["exposure"]) for entry in exposures), default=0)
-    for entry in exposures:
-        entry["exposure_bp"] = share_bp(int(entry["exposure"]), widest_exposure)
-    return exposures
+__all__ = [
+    "budget_burn_by_production",
+    "milestone_health",
+    "readiness_by_production",
+    "risk_exposure_by_production",
+]
 
 
 def scene_progress(conn: Conn) -> list[dict[str, Any]]:
