@@ -11,6 +11,7 @@ from promptbook.production_reports import (
     milestone_health,
     readiness_by_production,
     risk_exposure_by_production,
+    scene_progress,
 )
 from promptbook.store import Conn, query_dicts
 
@@ -19,28 +20,8 @@ __all__ = [
     "milestone_health",
     "readiness_by_production",
     "risk_exposure_by_production",
+    "scene_progress",
 ]
-
-
-def scene_progress(conn: Conn) -> list[dict[str, Any]]:
-    """Scene staging progress and estimated running time per show."""
-    progress = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title, COUNT(s.id) AS scenes,
-               COALESCE(SUM(s.status = 'staged'), 0) AS staged,
-               COALESCE(SUM(s.status = 'cut'), 0) AS cut_scenes,
-               COALESCE(SUM(s.estimated_minutes), 0) AS estimated_minutes
-        FROM productions p
-        LEFT JOIN scenes s ON s.production_id = p.id
-        WHERE p.active = 1 AND p.status != 'closed'
-        GROUP BY p.id, p.title ORDER BY p.title
-        """,
-    )
-    for scene_show in progress:
-        live_scenes = int(scene_show["scenes"]) - int(scene_show["cut_scenes"])
-        scene_show["staged_bp"] = share_bp(int(scene_show["staged"]), live_scenes)
-    return progress
 
 
 def action_item_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
