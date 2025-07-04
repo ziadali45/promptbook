@@ -84,3 +84,26 @@ def test_venue_turnarounds(db: sqlite3.Connection) -> None:
     assert len(gaps) == 1
     assert gaps[0]["gap_minutes"] == 160
     assert gaps[0]["tight"] is False
+
+
+def test_double_performance_days(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performances import (
+        double_performance_days,
+        get_performance,
+        schedule_performance,
+    )
+
+    production_id, performance_id = make_performance(db)
+    venue_id = get_performance(db, performance_id).venue_id
+    act(
+        schedule_performance,
+        db,
+        production_id,
+        venue_id,
+        performance_on="2027-03-01",
+        starts_at="14:00",
+    )
+    days = double_performance_days(db, production_id)
+    assert len(days) == 1
+    assert days[0]["performances"] == 2
