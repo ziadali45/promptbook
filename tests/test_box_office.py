@@ -113,3 +113,22 @@ def test_exchange_sale(db: sqlite3.Connection) -> None:
     exchanged = act(exchange_sale, db, sale.id, ticket_type_id=premium.id, sold_on="2027-02-05")
     assert exchanged.total_cents == 6000
     assert get_sale(db, sale.id).status == "exchanged"
+
+
+def test_comp_limit_status(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import comp_limit_status
+
+    performance_id, type_id = _on_sale(db)
+    act(
+        sell_tickets,
+        db,
+        performance_id,
+        type_id,
+        sold_on="2027-02-01",
+        quantity=2,
+        channel="comp",
+    )
+    status = comp_limit_status(db, performance_id)
+    assert status["comp_tickets"] == 2
+    assert status["allowed_comps"] == 1
+    assert status["over_limit"] is True
