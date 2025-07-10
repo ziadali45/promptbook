@@ -348,3 +348,52 @@ def duplicate_invoice_candidates(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY a.issued_on, a.code
         """,
     )
+
+
+def allocate_customer_payment(
+    conn: Conn,
+    *,
+    actor: str,
+    customer: str,
+    amount_cents: int,
+    paid_on: str,
+    now: Stamp = None,
+) -> list[dict[str, Any]]:
+    """Apply one payment across a customer's oldest invoices.
+
+    Allocation is oldest-due first and refuses to take
+    more than the customer owes, so a lump sum cannot
+    silently become a credit balance nobody recorded.
+    """
+    if amount_cents <= 0:
+        raise conflict("payment_amount_required", "a payment needs an amount")
+    rows = query_dicts(
+        conn,
+        """
+        SELECT id, code, amount_cents - paid_cents AS outstanding_cents
+        FROM invoices
+        WHERE lower(customer) = lower(?) AND status IN ('sent', 'part_paid')
+        ORDER BY due_on, code
+        """,
+        (customer.strip(),),
+    )
+    owed = sum(int(row["outstanding_cents"]) for row in rows)
+    if amount_cents > owed:
+        raise conflict("payment_overpays", "payment exceeds the outstanding")
+    remaining = amount_cents
+    allocations = []
+    for row in rows:
+        if remaining == 0:
+            break
+        applied = min(remaining, int(row["outstanding_cents"]))
+        record_payment(
+            conn,
+            actor=actor,
+            paid_on=paid_on,
+            invoice_id=int(row["id"]),
+            now=now,
+            amount_cents=applied,
+        )
+        allocations.append({"code": row["code"], "applied_cents": applied})
+        remaining -= applied
+    return allocations
