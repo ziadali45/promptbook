@@ -96,3 +96,17 @@ def test_duplicate_rehearsal(db: sqlite3.Connection) -> None:
     assert repeated.rehearsal_on == "2027-02-08"
     assert repeated.starts_at == "10:00"
     assert repeated.venue == "Studio A"
+
+
+def test_person_weekly_load(db: sqlite3.Connection) -> None:
+    from conftest import make_person
+    from promptbook.rehearsal_calls import create_call
+    from promptbook.rehearsals import person_weekly_load
+
+    show = make_production(db)
+    person = make_person(db)
+    rehearsal_id = _call(db, show.id, "2027-02-01")
+    act(create_call, db, rehearsal_id, person.id)
+    load = person_weekly_load(db, person.id, since="2027-02-01", until="2027-02-28")
+    assert load[0]["minutes"] == 180
+    assert load[0]["calls"] == 1
