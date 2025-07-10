@@ -258,3 +258,33 @@ def duplicate_rehearsal(
         focus=source.focus,
         notes=source.notes,
     )
+
+
+def person_weekly_load(
+    conn: Conn, person_id: int, *, since: str, until: str
+) -> list[dict[str, Any]]:
+    """One person's called rehearsal minutes per week.
+
+    Excused and absent calls do not count toward load;
+    the person was not in the room, however the call
+    sheet originally read.
+    """
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT date(r.rehearsal_on, 'weekday 0', '-6 days')
+                   AS week_starting,
+               COUNT(*) AS calls,
+               SUM(CAST((strftime('%s', r.rehearsal_on || ' ' || r.ends_at)
+                   - strftime('%s', r.rehearsal_on || ' ' || r.starts_at))
+                   / 60 AS INTEGER)) AS minutes
+        FROM rehearsal_calls c
+        JOIN rehearsals r ON r.id = c.rehearsal_id
+        WHERE c.person_id = ? AND r.rehearsal_on BETWEEN ? AND ?
+          AND c.status NOT IN ('absent', 'excused')
+        GROUP BY week_starting
+        ORDER BY week_starting
+        """,
+        (person_id, since, until),
+    )
