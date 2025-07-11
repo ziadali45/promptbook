@@ -64,3 +64,13 @@ def test_unbalanced_drafts(db: sqlite3.Connection) -> None:
     drafts = unbalanced_drafts(db)
     assert len(drafts) == 1
     assert drafts[0]["gap_cents"] == 1000
+
+
+def test_account_ledger_running_balance(db: sqlite3.Connection) -> None:
+    from promptbook.journals import account_ledger
+
+    cash_id = _posted(db)
+    ledger = account_ledger(db, cash_id)
+    assert len(ledger) == 1
+    assert ledger[0]["debit_cents"] == 8000
+    assert ledger[0]["balance_cents"] == 8000

@@ -350,3 +350,29 @@ def unbalanced_drafts(conn: Conn) -> list[dict[str, Any]]:
             row["gap_cents"] = gap
             drafts.append(row)
     return drafts
+
+
+def account_ledger(conn: Conn, account_id: int) -> list[dict[str, Any]]:
+    """Posted lines for one account with a running balance.
+
+    The running balance is debit-positive, matching the
+    trial balance sign convention used elsewhere.
+    """
+    get_account(conn, account_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT e.entry_on, e.id AS entry_id, e.memo,
+               l.debit_cents, l.credit_cents
+        FROM journal_lines l
+        JOIN journal_entries e ON e.id = l.entry_id
+        WHERE l.account_id = ? AND e.status IN ('posted', 'reversed')
+        ORDER BY e.entry_on, e.id, l.id
+        """,
+        (account_id,),
+    )
+    balance = 0
+    for row in rows:
+        balance += int(row["debit_cents"]) - int(row["credit_cents"])
+        row["balance_cents"] = balance
+    return rows
