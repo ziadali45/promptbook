@@ -67,3 +67,23 @@ def test_duplicate_invoice_candidates(db: sqlite3.Connection) -> None:
     candidates = duplicate_invoice_candidates(db)
     assert len(candidates) == 1
     assert candidates[0]["second_code"] == "INV-2"
+
+
+def test_allocate_customer_payment(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import allocate_customer_payment, set_invoice_status
+
+    first = _invoice(db, "INV-1", "100.00")
+    second = _invoice(db, "INV-2", "50.00")
+    act(set_invoice_status, db, first, status="sent")
+    act(set_invoice_status, db, second, status="sent")
+    allocations = act(
+        allocate_customer_payment,
+        db,
+        customer="Grand Theatre",
+        amount_cents=12000,
+        paid_on="2027-02-10",
+    )
+    assert allocations == [
+        {"code": "INV-1", "applied_cents": 10000},
+        {"code": "INV-2", "applied_cents": 2000},
+    ]
