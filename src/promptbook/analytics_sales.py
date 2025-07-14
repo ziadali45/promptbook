@@ -8,38 +8,21 @@ from promptbook.analytics_common import (
     require_limit,
     share_bp,
     window,
-    with_share,
 )
-from promptbook.box_office_reports import sales_by_channel
+from promptbook.box_office_reports import (
+    capacity_by_production,
+    refund_rate_by_production,
+    sales_by_channel,
+    ticket_type_mix,
+)
 from promptbook.store import Conn, query_dicts
 
-__all__ = ["sales_by_channel"]
-
-
-def capacity_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Seats offered, sold, and fill share per production in a window."""
-    capacities = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               COUNT(DISTINCT perf.id) AS performances,
-               COALESCE(SUM(perf.capacity), 0) AS seats_offered,
-               COALESCE(SUM(sold.quantity), 0) AS seats_sold
-        FROM productions p
-        JOIN performances perf ON perf.production_id = p.id
-        LEFT JOIN (
-            SELECT performance_id, SUM(quantity) AS quantity
-            FROM ticket_sales WHERE status = 'confirmed'
-            GROUP BY performance_id
-        ) sold ON sold.performance_id = perf.id
-        WHERE perf.performance_on BETWEEN ? AND ?
-          AND perf.status != 'cancelled'
-        GROUP BY p.id, p.title
-        ORDER BY seats_sold DESC, p.title
-        """,
-        window(since, until),
-    )
-    return with_share(capacities, "fill_bp", "seats_sold", "seats_offered")
+__all__ = [
+    "capacity_by_production",
+    "refund_rate_by_production",
+    "sales_by_channel",
+    "ticket_type_mix",
+]
 
 
 def performance_fill_ranking(
@@ -69,56 +52,6 @@ def performance_fill_ranking(
         ranked["fill_bp"] = share_bp(int(ranked["seats_sold"]), int(ranked["capacity"]))
         ranked["seats_left"] = max(int(ranked["capacity"]) - int(ranked["seats_sold"]), 0)
     return ranking
-
-
-def refund_rate_by_production(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Refunded share of gross ticket value per production."""
-    refund_rates = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               SUM(CASE WHEN s.status = 'confirmed' THEN s.total_cents ELSE 0 END)
-                   AS kept_cents,
-               SUM(CASE WHEN s.status = 'refunded' THEN s.total_cents ELSE 0 END)
-                   AS refunded_cents,
-               SUM(s.status = 'refunded') AS refund_orders
-        FROM ticket_sales s
-        JOIN performances perf ON perf.id = s.performance_id
-        JOIN productions p ON p.id = perf.production_id
-        WHERE s.sold_on BETWEEN ? AND ?
-        GROUP BY p.id, p.title ORDER BY refunded_cents DESC, p.title
-        """,
-        window(since, until),
-    )
-    for rate in refund_rates:
-        gross_value = int(rate["kept_cents"]) + int(rate["refunded_cents"])
-        rate["refund_bp"] = share_bp(int(rate["refunded_cents"]), gross_value)
-    return refund_rates
-
-
-def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
-    """Seat and revenue mix per ticket type name across performances."""
-    mix_start, mix_end = window(since, until)
-    ticket_mix = query_dicts(
-        conn,
-        """
-        SELECT t.name AS ticket_type, COUNT(DISTINCT t.id) AS offerings,
-               COALESCE(SUM(s.quantity), 0) AS seats,
-               COALESCE(SUM(s.total_cents), 0) AS revenue_cents,
-               COALESCE(ROUND(AVG(t.price_cents)), 0) AS mean_price_cents
-        FROM ticket_types t
-        JOIN performances perf ON perf.id = t.performance_id
-        LEFT JOIN ticket_sales s
-          ON s.ticket_type_id = t.id AND s.status = 'confirmed'
-        WHERE perf.performance_on BETWEEN ? AND ?
-        GROUP BY t.name ORDER BY revenue_cents DESC, t.name
-        """,
-        (mix_start, mix_end),
-    )
-    mix_revenue = sum(int(mix_entry["revenue_cents"]) for mix_entry in ticket_mix)
-    for mix_entry in ticket_mix:
-        mix_entry["mix_bp"] = share_bp(int(mix_entry["revenue_cents"]), mix_revenue)
-    return ticket_mix
 
 
 def advance_sales_pace(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:

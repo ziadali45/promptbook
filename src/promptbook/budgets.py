@@ -217,3 +217,57 @@ def record_actual(
         raise conflict("actual_amount_required", "actual spend needs an amount")
     actual = line.actual_cents + amount_cents
     return _LINES.update(conn, line_id, {"actual_cents": actual}, actor, now)
+
+
+def approve_all_lines(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    approved_by: str,
+    now: Stamp = None,
+) -> int:
+    """Approve every draft budget line for a production.
+
+    Approval is all-or-nothing per production budget:
+    approving line by line invites a half-approved plan
+    that nobody owns. Returns lines approved.
+    """
+    get_production(conn, production_id)
+    if not approved_by.strip():
+        raise conflict("approved_by_required", "approval needs an approver")
+    drafts = list_lines(conn, production_id, status="draft", limit=500).items
+    for line in drafts:
+        set_line_status(
+            conn,
+            line.id,
+            actor=actor,
+            status="approved",
+            approved_by=approved_by,
+            now=now,
+        )
+    return len(drafts)
+
+
+def contingency_status(
+    conn: Conn, production_id: int, *, contingency_bp: int = 1000
+) -> dict[str, Any]:
+    """Forecast spend against plan plus contingency allowance.
+
+    Contingency is a slice of the planned total held for
+    the unknown; this reports whether forecast spend has
+    started eating it, and by how much.
+    """
+    forecast = forecast_at_completion(conn, production_id)
+    planned = int(forecast["planned_cents"])
+    allowance = planned * contingency_bp // 10000
+    forecast_cents = int(forecast["forecast_cents"])
+    return {
+        "production_id": production_id,
+        "planned_cents": planned,
+        "contingency_bp": contingency_bp,
+        "contingency_cents": allowance,
+        "forecast_cents": forecast_cents,
+        "contingency_used_cents": max(forecast_cents - planned, 0),
+        "within_contingency": forecast_cents <= planned + allowance,
+    }

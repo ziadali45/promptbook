@@ -412,3 +412,69 @@ def group_quote(conn: Conn, ticket_type_id: int, *, quantity: int) -> dict[str, 
         "discount_cents": discount_cents,
         "total_cents": gross_cents - discount_cents,
     }
+
+
+def exchange_sale(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    ticket_type_id: int,
+    sold_on: str,
+    now: Stamp = None,
+) -> TicketSale:
+    """Exchange a confirmed sale for another ticket type.
+
+    The old sale is marked exchanged and a new confirmed
+    sale carries the same seats at the new type's price;
+    the difference is visible in the two totals rather
+    than netted away.
+    """
+    sale = get_sale(conn, sale_id)
+    if sale.status != "confirmed":
+        raise conflict("sale_not_confirmed", "only a confirmed sale can exchange")
+    with mutation(conn, actor, now):
+        replacement = _sell_tickets(
+            conn,
+            sale.performance_id,
+            ticket_type_id,
+            actor=actor,
+            sold_on=sold_on,
+            now=now,
+            quantity=sale.quantity,
+            channel=sale.channel,
+            buyer_name=sale.buyer_name,
+            buyer_email=sale.buyer_email,
+            notes=f"Exchange of sale {sale_id}",
+        )
+        _SALES.update(conn, sale_id, {"status": "exchanged"}, actor, now)
+    return replacement
+
+
+def comp_limit_status(conn: Conn, performance_id: int, *, limit_bp: int = 1000) -> dict[str, Any]:
+    """Complimentary seats against the house comp limit.
+
+    The default limit is a tenth of capacity; exceeding
+    it is reported, not blocked here, because press and
+    sponsor comps are sometimes approved beyond policy.
+    """
+    performance = get_performance(conn, performance_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+          AND unit_price_cents = 0
+        """,
+        (performance_id,),
+    ).fetchone()
+    comps = int(row[0])
+    allowed = performance.capacity * limit_bp // 10000
+    return {
+        "performance_id": performance_id,
+        "capacity": performance.capacity,
+        "comp_tickets": comps,
+        "limit_bp": limit_bp,
+        "allowed_comps": allowed,
+        "over_limit": comps > allowed,
+        "remaining_comps": max(allowed - comps, 0),
+    }

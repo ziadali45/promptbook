@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import with_share
+from promptbook.analytics_common import as_of_date, share_bp, with_share
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_window
@@ -51,3 +51,66 @@ def readiness_by_production(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     return with_share(readiness, "ready_bp", "done_items", "items")
+
+
+def milestone_health(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Milestone outcomes per production, with overdue pending count."""
+    milestone_day = as_of_date(as_of)
+    health = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(m.id) AS milestones,
+               COALESCE(SUM(m.status = 'reached'), 0) AS reached,
+               COALESCE(SUM(m.status = 'missed'), 0) AS missed,
+               COALESCE(SUM(m.status = 'pending' AND m.due_on < ?), 0) AS overdue
+        FROM productions p
+        LEFT JOIN milestones m ON m.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY overdue DESC, p.title
+        """,
+        (milestone_day,),
+    )
+    return with_share(health, "reached_bp", "reached", "milestones")
+
+
+def risk_exposure_by_production(conn: Conn) -> list[dict[str, Any]]:
+    """Open risk count and likelihood-impact exposure per production."""
+    exposures = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               COUNT(r.id) AS open_risks,
+               COALESCE(SUM(r.likelihood * r.impact), 0) AS exposure,
+               COALESCE(MAX(r.likelihood * r.impact), 0) AS worst_score,
+               COALESCE(SUM(r.owner_id IS NULL), 0) AS unowned
+        FROM productions p
+        LEFT JOIN risks r ON r.production_id = p.id AND r.status = 'open'
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY exposure DESC, p.title
+        """,
+    )
+    widest_exposure = max((int(entry["exposure"]) for entry in exposures), default=0)
+    for entry in exposures:
+        entry["exposure_bp"] = share_bp(int(entry["exposure"]), widest_exposure)
+    return exposures
+
+
+def scene_progress(conn: Conn) -> list[dict[str, Any]]:
+    """Scene staging progress and estimated running time per show."""
+    progress = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title, COUNT(s.id) AS scenes,
+               COALESCE(SUM(s.status = 'staged'), 0) AS staged,
+               COALESCE(SUM(s.status = 'cut'), 0) AS cut_scenes,
+               COALESCE(SUM(s.estimated_minutes), 0) AS estimated_minutes
+        FROM productions p
+        LEFT JOIN scenes s ON s.production_id = p.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY p.title
+        """,
+    )
+    for scene_show in progress:
+        live_scenes = int(scene_show["scenes"]) - int(scene_show["cut_scenes"])
+        scene_show["staged_bp"] = share_bp(int(scene_show["staged"]), live_scenes)
+    return progress

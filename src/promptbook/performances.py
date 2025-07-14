@@ -8,6 +8,7 @@ rewrite history for a show already on sale.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from promptbook.errors import conflict
@@ -282,3 +283,54 @@ def change_capacity(
     if show.status in ("cancelled", "completed"):
         raise conflict("performance_finished", "a finished performance cannot resize")
     return _PERFORMANCES.update(conn, performance_id, {"capacity": capacity}, actor, now)
+
+
+def venue_turnarounds(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any]]:
+    """Gaps between same-day performances at one venue.
+
+    The gap runs from the previous finish (curtain plus
+    running and interval) to the next doors time, which
+    is the window front of house actually has to reset.
+    """
+    sheet = [row for row in venue_day_sheet(conn, venue_id, on=on) if row["status"] != "cancelled"]
+    turnarounds = []
+    for earlier, later in pairwise(sheet):
+        finish = (
+            _clock_minutes(str(earlier["starts_at"]))
+            + int(earlier["running_minutes"])
+            + int(earlier["interval_minutes"])
+        )
+        doors = _clock_minutes(str(later["doors_at"] or later["starts_at"]))
+        turnarounds.append(
+            {
+                "after_performance_id": earlier["performance_id"],
+                "before_performance_id": later["performance_id"],
+                "gap_minutes": doors - finish,
+                "tight": doors - finish < 45,
+            }
+        )
+    return turnarounds
+
+
+def double_performance_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Days with more than one performance of a production.
+
+    Matinee-plus-evening days drive cast fatigue and
+    front-of-house rotas, so they are listed with the
+    curtain times rather than buried in the calendar.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT performance_on, COUNT(*) AS performances,
+               GROUP_CONCAT(starts_at, ', ') AS curtain_times,
+               SUM(capacity) AS seats_offered
+        FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        GROUP BY performance_on
+        HAVING COUNT(*) > 1
+        ORDER BY performance_on
+        """,
+        (production_id,),
+    )

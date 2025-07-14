@@ -95,3 +95,40 @@ def test_group_quote_tiers(db: sqlite3.Connection) -> None:
     assert group_quote(db, type_id, quantity=5)["total_cents"] == 10000
     assert group_quote(db, type_id, quantity=10)["total_cents"] == 18000
     assert group_quote(db, type_id, quantity=20)["discount_bp"] == 2000
+
+
+def test_exchange_sale(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import create_ticket_type, exchange_sale, get_sale
+
+    performance_id, type_id = _on_sale(db)
+    premium = act(
+        create_ticket_type,
+        db,
+        performance_id,
+        code="PREM",
+        name="Premium",
+        price_cents="30.00",
+    )
+    sale = act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=2)
+    exchanged = act(exchange_sale, db, sale.id, ticket_type_id=premium.id, sold_on="2027-02-05")
+    assert exchanged.total_cents == 6000
+    assert get_sale(db, sale.id).status == "exchanged"
+
+
+def test_comp_limit_status(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import comp_limit_status
+
+    performance_id, type_id = _on_sale(db)
+    act(
+        sell_tickets,
+        db,
+        performance_id,
+        type_id,
+        sold_on="2027-02-01",
+        quantity=2,
+        channel="comp",
+    )
+    status = comp_limit_status(db, performance_id)
+    assert status["comp_tickets"] == 2
+    assert status["allowed_comps"] == 1
+    assert status["over_limit"] is True
