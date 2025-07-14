@@ -103,3 +103,13 @@ def test_close_blockers(db: sqlite3.Connection) -> None:
     result = close_blockers(db, show.id, as_of="2027-03-21")
     assert result["can_close"] is True
     assert result["future_performances"] == 0
+
+
+def test_revival_candidates(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.productions import revival_candidates, set_production_status
+
+    show = make_production(db)
+    act(set_production_status, db, show.id, status="closed")
+    candidates = revival_candidates(db)
+    assert [row["code"] for row in candidates] == ["PROD-HAMLET"]

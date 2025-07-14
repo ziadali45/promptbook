@@ -271,3 +271,25 @@ def close_blockers(conn: Conn, production_id: int, *, as_of: str) -> dict[str, A
         **blockers,
         "can_close": not any(blockers.values()),
     }
+
+
+def revival_candidates(conn: Conn, *, min_gross_cents: int = 0) -> list[dict[str, Any]]:
+    """Closed productions whose gross argues for a revival."""
+    return query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.code, p.title,
+               p.opens_on, p.closes_on,
+               COUNT(DISTINCT pf.id) AS performances,
+               COALESCE(SUM(s.total_cents), 0) AS gross_cents
+        FROM productions p
+        LEFT JOIN performances pf ON pf.production_id = p.id
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+          AND s.status = 'confirmed'
+        WHERE p.active = 1 AND p.status = 'closed'
+        GROUP BY p.id, p.code, p.title, p.opens_on, p.closes_on
+        HAVING gross_cents >= ?
+        ORDER BY gross_cents DESC, p.code
+        """,
+        (min_gross_cents,),
+    )
