@@ -324,3 +324,76 @@ def overdue_escalation(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
             "final_demand" if overdue > 60 else "second_notice" if overdue > 30 else "reminder"
         )
     return rows
+
+
+def duplicate_invoice_candidates(conn: Conn) -> list[dict[str, Any]]:
+    """Invoice pairs that look like the same bill sent twice.
+
+    Same customer, same amount, issued within a week:
+    finance reviews the pairs before a customer is
+    chased for a duplicate.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT a.code AS first_code, b.code AS second_code,
+               a.customer, a.amount_cents,
+               a.issued_on AS first_issued, b.issued_on AS second_issued
+        FROM invoices a
+        JOIN invoices b ON b.id > a.id
+          AND lower(b.customer) = lower(a.customer)
+          AND b.amount_cents = a.amount_cents
+          AND abs(julianday(b.issued_on) - julianday(a.issued_on)) <= 7
+        WHERE a.status != 'cancelled' AND b.status != 'cancelled'
+        ORDER BY a.issued_on, a.code
+        """,
+    )
+
+
+def allocate_customer_payment(
+    conn: Conn,
+    *,
+    actor: str,
+    customer: str,
+    amount_cents: int,
+    paid_on: str,
+    now: Stamp = None,
+) -> list[dict[str, Any]]:
+    """Apply one payment across a customer's oldest invoices.
+
+    Allocation is oldest-due first and refuses to take
+    more than the customer owes, so a lump sum cannot
+    silently become a credit balance nobody recorded.
+    """
+    if amount_cents <= 0:
+        raise conflict("payment_amount_required", "a payment needs an amount")
+    rows = query_dicts(
+        conn,
+        """
+        SELECT id, code, amount_cents - paid_cents AS outstanding_cents
+        FROM invoices
+        WHERE lower(customer) = lower(?) AND status IN ('sent', 'part_paid')
+        ORDER BY due_on, code
+        """,
+        (customer.strip(),),
+    )
+    owed = sum(int(row["outstanding_cents"]) for row in rows)
+    if amount_cents > owed:
+        raise conflict("payment_overpays", "payment exceeds the outstanding")
+    remaining = amount_cents
+    allocations = []
+    for row in rows:
+        if remaining == 0:
+            break
+        applied = min(remaining, int(row["outstanding_cents"]))
+        record_payment(
+            conn,
+            actor=actor,
+            paid_on=paid_on,
+            invoice_id=int(row["id"]),
+            now=now,
+            amount_cents=applied,
+        )
+        allocations.append({"code": row["code"], "applied_cents": applied})
+        remaining -= applied
+    return allocations

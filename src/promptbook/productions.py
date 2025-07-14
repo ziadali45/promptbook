@@ -207,3 +207,67 @@ def playwright_summary(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY productions DESC, playwright
         """,
     )
+
+
+def overlapping_productions(conn: Conn) -> list[dict[str, Any]]:
+    """Active productions whose runs overlap in the season.
+
+    Overlap is not an error — repertory companies run
+    shows in rotation — but casting and venue planning
+    need the pairs named explicitly.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT a.code AS first_code, b.code AS second_code,
+               a.opens_on AS first_opens, a.closes_on AS first_closes,
+               b.opens_on AS second_opens, b.closes_on AS second_closes
+        FROM productions a
+        JOIN productions b ON b.id > a.id
+          AND a.opens_on IS NOT NULL AND a.closes_on IS NOT NULL
+          AND b.opens_on IS NOT NULL AND b.closes_on IS NOT NULL
+          AND a.opens_on <= b.closes_on AND b.opens_on <= a.closes_on
+        WHERE a.active = 1 AND b.active = 1
+          AND a.status != 'closed' AND b.status != 'closed'
+        ORDER BY a.opens_on, b.opens_on
+        """,
+    )
+
+
+def close_blockers(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
+    """What still prevents a production from closing cleanly.
+
+    Future performances, open action items, and unpaid
+    production bills each block a tidy close; the counts
+    name the work instead of a bare refusal.
+    """
+    show = get_production(conn, production_id)
+    row = conn.execute(
+        """
+        SELECT
+          (SELECT COUNT(*) FROM performances
+           WHERE production_id = ? AND performance_on >= ?
+             AND status NOT IN ('cancelled', 'completed'))
+              AS future_performances,
+          (SELECT COUNT(*) FROM action_items
+           WHERE production_id = ?
+             AND status IN ('open', 'in_progress', 'blocked'))
+              AS open_actions,
+          (SELECT COUNT(*) FROM bills
+           WHERE production_id = ?
+             AND status IN ('received', 'approved', 'part_paid'))
+              AS unpaid_bills
+        """,
+        (production_id, as_of, production_id, production_id),
+    ).fetchone()
+    blockers = {
+        "future_performances": int(row[0]),
+        "open_actions": int(row[1]),
+        "unpaid_bills": int(row[2]),
+    }
+    return {
+        "production_id": show.id,
+        "code": show.code,
+        **blockers,
+        "can_close": not any(blockers.values()),
+    }

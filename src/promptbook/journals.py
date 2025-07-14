@@ -321,3 +321,58 @@ def stale_draft_entries(conn: Conn, *, as_of: str, stale_days: int = 14) -> list
         """,
         (day, day, stale_days),
     )
+
+
+def unbalanced_drafts(conn: Conn) -> list[dict[str, Any]]:
+    """Draft entries that cannot post yet, with the gap.
+
+    The gap is debits minus credits in cents, signed so
+    the bookkeeper knows which side is short.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COUNT(l.id) AS lines,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COALESCE(SUM(l.credit_cents), 0) AS credit_cents
+        FROM journal_entries e
+        LEFT JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status = 'draft'
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY e.entry_on, e.id
+        """,
+    )
+    drafts = []
+    for row in rows:
+        gap = int(row["debit_cents"]) - int(row["credit_cents"])
+        if gap != 0 or int(row["lines"]) < 2:
+            row["gap_cents"] = gap
+            drafts.append(row)
+    return drafts
+
+
+def account_ledger(conn: Conn, account_id: int) -> list[dict[str, Any]]:
+    """Posted lines for one account with a running balance.
+
+    The running balance is debit-positive, matching the
+    trial balance sign convention used elsewhere.
+    """
+    get_account(conn, account_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT e.entry_on, e.id AS entry_id, e.memo,
+               l.debit_cents, l.credit_cents
+        FROM journal_lines l
+        JOIN journal_entries e ON e.id = l.entry_id
+        WHERE l.account_id = ? AND e.status IN ('posted', 'reversed')
+        ORDER BY e.entry_on, e.id, l.id
+        """,
+        (account_id,),
+    )
+    balance = 0
+    for row in rows:
+        balance += int(row["debit_cents"]) - int(row["credit_cents"])
+        row["balance_cents"] = balance
+    return rows

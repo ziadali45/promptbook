@@ -6,6 +6,24 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-28
+
+### Added
+
+- Core depth: overlapping runs and close blockers;
+  venue turnarounds and double-performance days; ticket
+  exchanges and complimentary-ticket limits; rehearsal
+  duplication and per-person weekly load; whole-budget
+  approval and contingency status; duplicate-invoice
+  candidates and oldest-first payment allocation;
+  unbalanced drafts and running-balance ledgers;
+  weekly gross and per-performance settlement.
+
+### Changed
+
+- Capacity, refund-rate, ticket-mix, milestone, risk,
+  and scene reports moved beside the core registers.
+
 ## [0.24.0] - 2026-12-28
 
 ### Added

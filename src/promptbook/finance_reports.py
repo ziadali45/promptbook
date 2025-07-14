@@ -268,3 +268,80 @@ def period_comparison(
         "delta_cents": {key: now[key] - before[key] for key in now},
         "delta_bp": {key: share_bp(now[key] - before[key], before[key]) for key in now},
     }
+
+
+def weekly_gross(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Confirmed gross per performance week of a run.
+
+    Weeks anchor on the performance date, not the sale
+    date, so a strong advance does not flatter the
+    opening week twice.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT date(pf.performance_on, 'weekday 0', '-6 days')
+                   AS week_starting,
+               COUNT(DISTINCT pf.id) AS performances,
+               COALESCE(SUM(s.quantity), 0) AS tickets_sold,
+               COALESCE(SUM(s.total_cents), 0) AS gross_cents
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+          AND s.status = 'confirmed'
+        WHERE pf.production_id = ? AND pf.status != 'cancelled'
+        GROUP BY week_starting
+        ORDER BY week_starting
+        """,
+        (production_id,),
+    )
+
+
+def performance_settlement(
+    conn: Conn,
+    performance_id: int,
+    *,
+    royalty_bp: int = 0,
+    venue_hire_cents: int = 0,
+) -> dict[str, Any]:
+    """One performance settled: gross less royalty and hire.
+
+    Refunds are shown but not deducted again — confirmed
+    gross already excludes them, and deducting twice is
+    the classic settlement error.
+    """
+    row = conn.execute(
+        """
+        SELECT pf.production_id, pf.performance_on, pf.status,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS gross_cents,
+               COALESCE(SUM(CASE WHEN s.status = 'refunded'
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS refunded_cents,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity ELSE 0 END), 0)
+                   AS tickets_sold
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.id = ?
+        GROUP BY pf.production_id, pf.performance_on, pf.status
+        """,
+        (performance_id,),
+    ).fetchone()
+    if row is None:
+        raise validation("performance_not_found", "performance not found")
+    gross_cents = int(row[3])
+    royalty_cents = (gross_cents * royalty_bp + 5000) // 10000
+    return {
+        "performance_id": performance_id,
+        "production_id": int(row[0]),
+        "performance_on": row[1],
+        "status": row[2],
+        "gross_cents": gross_cents,
+        "refunded_cents": int(row[4]),
+        "tickets_sold": int(row[5]),
+        "royalty_cents": royalty_cents,
+        "venue_hire_cents": venue_hire_cents,
+        "net_cents": gross_cents - royalty_cents - venue_hire_cents,
+    }
