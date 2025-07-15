@@ -334,3 +334,26 @@ def double_performance_days(conn: Conn, production_id: int) -> list[dict[str, An
         """,
         (production_id,),
     )
+
+
+def dark_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Stretches with no performance inside a production run."""
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT DISTINCT performance_on FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        ORDER BY performance_on
+        """,
+        (production_id,),
+    )
+    played = [parse_date("performance_on", str(row["performance_on"])) for row in rows]
+    stretches = []
+    for earlier, later in pairwise(played):
+        idle = (later - earlier).days - 1
+        if idle > 0:
+            stretches.append(
+                {"after": earlier.isoformat(), "before": later.isoformat(), "dark_days": idle}
+            )
+    return stretches
