@@ -107,3 +107,14 @@ def test_double_performance_days(db: sqlite3.Connection) -> None:
     days = double_performance_days(db, production_id)
     assert len(days) == 1
     assert days[0]["performances"] == 2
+
+
+def test_dark_days(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performances import clone_performance, dark_days
+
+    production_id, performance_id = make_performance(db)
+    act(clone_performance, db, performance_id, performance_on="2027-03-05")
+    assert dark_days(db, production_id) == [
+        {"after": "2027-03-01", "before": "2027-03-05", "dark_days": 3}
+    ]
