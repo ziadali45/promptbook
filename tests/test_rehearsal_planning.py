@@ -110,3 +110,17 @@ def test_person_weekly_load(db: sqlite3.Connection) -> None:
     load = person_weekly_load(db, person.id, since="2027-02-01", until="2027-02-28")
     assert load[0]["minutes"] == 180
     assert load[0]["calls"] == 1
+
+
+def test_absence_followups(db: sqlite3.Connection) -> None:
+    from conftest import make_person
+    from promptbook.rehearsal_calls import create_call, set_call_status
+    from promptbook.rehearsals import absence_followups
+
+    show = make_production(db)
+    person = make_person(db)
+    rehearsal_id = _call(db, show.id, "2027-02-01")
+    call = act(create_call, db, rehearsal_id, person.id)
+    act(set_call_status, db, call.id, status="absent")
+    followups = absence_followups(db, show.id)
+    assert [row["person_code"] for row in followups] == ["PER-ADA"]
