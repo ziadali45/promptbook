@@ -132,3 +132,14 @@ def test_comp_limit_status(db: sqlite3.Connection) -> None:
     assert status["comp_tickets"] == 2
     assert status["allowed_comps"] == 1
     assert status["over_limit"] is True
+
+
+def test_sales_velocity(db: sqlite3.Connection) -> None:
+    from promptbook.ticketing import sales_velocity
+
+    performance_id, type_id = _on_sale(db)
+    act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-05", quantity=4)
+    pace = sales_velocity(db, performance_id, as_of="2027-02-07", days=7)
+    assert pace["seats_sold"] == 4
+    assert pace["remaining_seats"] == 6
+    assert pace["days_to_sell_out"] == 11
