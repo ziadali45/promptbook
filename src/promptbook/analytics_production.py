@@ -8,6 +8,7 @@ from promptbook.analytics_common import as_of_date, share_bp, window
 from promptbook.budget_reports import budget_burn_by_production
 from promptbook.errors import not_found
 from promptbook.production_reports import (
+    action_item_ageing,
     milestone_health,
     readiness_by_production,
     risk_exposure_by_production,
@@ -16,41 +17,13 @@ from promptbook.production_reports import (
 from promptbook.store import Conn, query_dicts
 
 __all__ = [
+    "action_item_ageing",
     "budget_burn_by_production",
     "milestone_health",
     "readiness_by_production",
     "risk_exposure_by_production",
     "scene_progress",
 ]
-
-
-def action_item_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
-    """Open action items per production, split by overdue age band."""
-    ageing_day = as_of_date(as_of)
-    ageing = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title, COUNT(a.id) AS open_items,
-               COALESCE(SUM(a.due_on IS NOT NULL AND a.due_on < ?), 0)
-                   AS overdue,
-               COALESCE(SUM(a.due_on < date(?, '-30 days')), 0) AS stale,
-               COALESCE(SUM(a.priority = 'high'), 0) AS high_priority,
-               COALESCE(SUM(a.owner_id IS NULL), 0) AS unowned
-        FROM productions p
-        LEFT JOIN action_items a
-          ON a.production_id = p.id
-         AND a.status IN ('open', 'in_progress', 'blocked')
-        WHERE p.active = 1 AND p.status != 'closed'
-        GROUP BY p.id, p.title ORDER BY stale DESC, p.title
-        """,
-        (ageing_day, ageing_day),
-    )
-    for ageing_show in ageing:
-        ageing_show["overdue_bp"] = share_bp(
-            int(ageing_show["overdue"]),
-            int(ageing_show["open_items"]),
-        )
-    return ageing
 
 
 def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
