@@ -87,3 +87,12 @@ def test_allocate_customer_payment(db: sqlite3.Connection) -> None:
         {"code": "INV-1", "applied_cents": 10000},
         {"code": "INV-2", "applied_cents": 2000},
     ]
+
+
+def test_invoice_ageing_buckets(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import invoice_ageing_buckets, set_invoice_status
+
+    invoice_id = _invoice(db, "INV-7", "10.00")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    buckets = invoice_ageing_buckets(db, as_of="2027-02-20")
+    assert buckets == [{"bucket": "1-30", "invoices": 1, "outstanding_cents": 1000}]
