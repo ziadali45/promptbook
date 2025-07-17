@@ -77,3 +77,13 @@ def test_performance_settlement(db: sqlite3.Connection) -> None:
     assert settled["gross_cents"] == 10000
     assert settled["royalty_cents"] == 1000
     assert settled["net_cents"] == 6000
+
+
+def test_advance_vs_door(db: sqlite3.Connection) -> None:
+    from promptbook.finance_reports import advance_vs_door
+
+    production_id, _performance_id = _sold_show(db, price="20.00", quantity=3)
+    split = advance_vs_door(db, production_id)
+    assert split["advance_cents"] == 6000
+    assert split["door_cents"] == 0
+    assert split["advance_bp"] == 10000
