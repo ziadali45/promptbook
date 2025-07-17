@@ -345,3 +345,42 @@ def performance_settlement(
         "venue_hire_cents": venue_hire_cents,
         "net_cents": gross_cents - royalty_cents - venue_hire_cents,
     }
+
+
+def advance_vs_door(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Advance sales against door sales for a production.
+
+    A sale on the performance day itself counts as door;
+    anything earlier is advance, however it was bought.
+    """
+    get_production(conn, production_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(CASE WHEN s.sold_on < pf.performance_on
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS advance_cents,
+               COALESCE(SUM(CASE WHEN s.sold_on >= pf.performance_on
+                                 THEN s.total_cents ELSE 0 END), 0)
+                   AS door_cents,
+               COALESCE(SUM(CASE WHEN s.sold_on < pf.performance_on
+                                 THEN s.quantity ELSE 0 END), 0)
+                   AS advance_tickets,
+               COALESCE(SUM(CASE WHEN s.sold_on >= pf.performance_on
+                                 THEN s.quantity ELSE 0 END), 0)
+                   AS door_tickets
+        FROM ticket_sales s
+        JOIN performances pf ON pf.id = s.performance_id
+        WHERE pf.production_id = ? AND s.status = 'confirmed'
+        """,
+        (production_id,),
+    ).fetchone()
+    advance, door = int(row[0]), int(row[1])
+    total = advance + door
+    return {
+        "production_id": production_id,
+        "advance_cents": advance,
+        "door_cents": door,
+        "advance_tickets": int(row[2]),
+        "door_tickets": int(row[3]),
+        "advance_bp": advance * 10000 // total if total else 0,
+    }
