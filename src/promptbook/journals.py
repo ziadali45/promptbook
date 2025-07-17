@@ -376,3 +376,24 @@ def account_ledger(conn: Conn, account_id: int) -> list[dict[str, Any]]:
         balance += int(row["debit_cents"]) - int(row["credit_cents"])
         row["balance_cents"] = balance
     return rows
+
+
+def largest_entries(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Largest posted journal entries by debit value."""
+    if limit <= 0:
+        raise conflict("limit_required", "limit must be positive")
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COUNT(l.id) AS lines
+        FROM journal_entries e
+        JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status IN ('posted', 'reversed')
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY debit_cents DESC, e.entry_on
+        LIMIT ?
+        """,
+        (limit,),
+    )
