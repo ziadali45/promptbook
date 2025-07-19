@@ -9,6 +9,7 @@ from promptbook.budget_reports import budget_burn_by_production
 from promptbook.errors import not_found
 from promptbook.production_reports import (
     action_item_ageing,
+    casting_coverage,
     milestone_health,
     readiness_by_production,
     risk_exposure_by_production,
@@ -19,40 +20,12 @@ from promptbook.store import Conn, query_dicts
 __all__ = [
     "action_item_ageing",
     "budget_burn_by_production",
+    "casting_coverage",
     "milestone_health",
     "readiness_by_production",
     "risk_exposure_by_production",
     "scene_progress",
 ]
-
-
-def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
-    """Principal and supporting role coverage per production."""
-    coverage = query_dicts(
-        conn,
-        """
-        SELECT p.id AS production_id, p.title,
-               COUNT(DISTINCT r.id) AS roles,
-               COUNT(DISTINCT CASE WHEN c.status = 'accepted'
-                                   THEN r.id END) AS cast_roles,
-               COUNT(DISTINCT CASE WHEN r.kind = 'principal'
-                                   THEN r.id END) AS principal_roles,
-               COALESCE(SUM(c.is_cover AND c.status = 'accepted'), 0)
-                   AS accepted_covers
-        FROM productions p
-        LEFT JOIN roles r ON r.production_id = p.id AND r.active = 1
-        LEFT JOIN castings c ON c.role_id = r.id
-        WHERE p.active = 1 AND p.status != 'closed'
-        GROUP BY p.id, p.title ORDER BY p.title
-        """,
-    )
-    for casting_show in coverage:
-        casting_show["cast_bp"] = share_bp(
-            int(casting_show["cast_roles"]),
-            int(casting_show["roles"]),
-        )
-        casting_show["uncast_roles"] = int(casting_show["roles"]) - int(casting_show["cast_roles"])
-    return coverage
 
 
 def decision_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:

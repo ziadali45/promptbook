@@ -143,3 +143,32 @@ def action_item_ageing(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
             int(ageing_show["open_items"]),
         )
     return ageing
+
+
+def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
+    """Principal and supporting role coverage per production."""
+    coverage = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.title,
+               COUNT(DISTINCT r.id) AS roles,
+               COUNT(DISTINCT CASE WHEN c.status = 'accepted'
+                                   THEN r.id END) AS cast_roles,
+               COUNT(DISTINCT CASE WHEN r.kind = 'principal'
+                                   THEN r.id END) AS principal_roles,
+               COALESCE(SUM(c.is_cover AND c.status = 'accepted'), 0)
+                   AS accepted_covers
+        FROM productions p
+        LEFT JOIN roles r ON r.production_id = p.id AND r.active = 1
+        LEFT JOIN castings c ON c.role_id = r.id
+        WHERE p.active = 1 AND p.status != 'closed'
+        GROUP BY p.id, p.title ORDER BY p.title
+        """,
+    )
+    for casting_show in coverage:
+        casting_show["cast_bp"] = share_bp(
+            int(casting_show["cast_roles"]),
+            int(casting_show["roles"]),
+        )
+        casting_show["uncast_roles"] = int(casting_show["roles"]) - int(casting_show["cast_roles"])
+    return coverage
