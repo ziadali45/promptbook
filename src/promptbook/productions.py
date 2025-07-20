@@ -293,3 +293,19 @@ def revival_candidates(conn: Conn, *, min_gross_cents: int = 0) -> list[dict[str
         """,
         (min_gross_cents,),
     )
+
+
+def openings_by_week(conn: Conn) -> list[dict[str, Any]]:
+    """Opening nights grouped by week across the season."""
+    return query_dicts(
+        conn,
+        """
+        SELECT date(opens_on, 'weekday 0', '-6 days') AS week_starting,
+               COUNT(*) AS openings,
+               GROUP_CONCAT(code, ', ') AS production_codes
+        FROM productions
+        WHERE active = 1 AND opens_on IS NOT NULL
+        GROUP BY week_starting
+        ORDER BY week_starting
+        """,
+    )
