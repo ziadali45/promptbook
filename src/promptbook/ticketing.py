@@ -512,3 +512,25 @@ def sales_velocity(conn: Conn, performance_id: int, *, as_of: str, days: int = 7
         "remaining_seats": remaining,
         "days_to_sell_out": (remaining * days + seats - 1) // seats if seats else None,
     }
+
+
+def top_buyers(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Highest-spending identified buyers across the box office."""
+    if limit <= 0:
+        raise conflict("limit_required", "limit must be positive")
+    return query_dicts(
+        conn,
+        """
+        SELECT lower(buyer_email) AS buyer_email,
+               MAX(buyer_name) AS buyer_name,
+               COUNT(*) AS orders,
+               SUM(quantity) AS tickets,
+               SUM(total_cents) AS spent_cents
+        FROM ticket_sales
+        WHERE status = 'confirmed' AND buyer_email != ''
+        GROUP BY lower(buyer_email)
+        ORDER BY spent_cents DESC, buyer_email
+        LIMIT ?
+        """,
+        (limit,),
+    )
