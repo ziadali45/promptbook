@@ -124,3 +124,22 @@ def test_absence_followups(db: sqlite3.Connection) -> None:
     act(set_call_status, db, call.id, status="absent")
     followups = absence_followups(db, show.id)
     assert [row["person_code"] for row in followups] == ["PER-ADA"]
+
+
+def test_focus_summary(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import focus_summary, schedule_rehearsal
+
+    othello = make_production(db, code="PROD-OTHELLO", title="Othello")
+    act(
+        schedule_rehearsal,
+        db,
+        othello.id,
+        rehearsal_on="2027-02-01",
+        starts_at="10:00",
+        ends_at="12:00",
+        called_by="director",
+        focus="Fight call",
+    )
+    summary_rows = focus_summary(db, othello.id)
+    assert summary_rows[0]["focus"] == "Fight call"
+    assert summary_rows[0]["minutes"] == 120
