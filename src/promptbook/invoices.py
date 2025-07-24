@@ -420,3 +420,25 @@ def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day, day),
     )
+
+
+def bill_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Payable bills grouped by how long they have waited."""
+    ageing_day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'not-due'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN 'due-30'
+                 ELSE 'due-over-30'
+               END AS bucket,
+               COUNT(*) AS bills,
+               SUM(amount_cents - paid_cents) AS payable_cents
+        FROM bills
+        WHERE status IN ('received', 'approved', 'part_paid')
+        GROUP BY bucket
+        ORDER BY MIN(due_on)
+        """,
+        (ageing_day, ageing_day),
+    )
