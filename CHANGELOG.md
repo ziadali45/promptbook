@@ -6,6 +6,25 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-28
+
+### Added
+
+- Core depth: revival candidates and openings by week;
+  dark days and run bookends; sales velocity and top
+  buyers; absence follow-ups and focus summaries;
+  draft-line queues and category forecasts; invoice
+  and bill ageing buckets; largest entries and memo
+  search; advance-versus-door split and refund
+  liability for cancelled performances.
+
+### Changed
+
+- Action-ageing and casting-coverage reports moved
+  beside productions; settlement tests share one
+  sold-show fixture; the duplication gate now treats
+  a final DDL column line as schema boilerplate.
+
 ## [0.25.0] - 2026-12-28
 
 ### Added
