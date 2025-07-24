@@ -397,3 +397,25 @@ def largest_entries(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
         """,
         (limit,),
     )
+
+
+def search_entries(conn: Conn, *, text: str) -> list[dict[str, Any]]:
+    """Journal entries whose memo contains the search text.
+
+    LIKE wildcards in the needle are escaped, so a memo
+    search for a literal percent sign stays literal.
+    """
+    needle = text.strip()
+    if not needle:
+        raise conflict("search_text_required", "search text is required")
+    escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS entry_id, entry_on, memo, status, production_id
+        FROM journal_entries
+        WHERE memo LIKE '%' || ? || '%' ESCAPE '\\'
+        ORDER BY entry_on, id
+        """,
+        (escaped,),
+    )

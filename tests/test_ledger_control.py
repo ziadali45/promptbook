@@ -83,3 +83,13 @@ def test_largest_entries(db: sqlite3.Connection) -> None:
     entries = largest_entries(db, limit=5)
     assert entries[0]["debit_cents"] == 8000
     assert entries[0]["memo"] == "Box office"
+
+
+def test_search_entries(db: sqlite3.Connection) -> None:
+    from promptbook.journals import search_entries
+
+    _posted(db)
+    found_entries = search_entries(db, text="box")
+    assert len(found_entries) == 1
+    assert found_entries[0]["memo"] == "Box office"
+    assert search_entries(db, text="rent") == []
