@@ -384,3 +384,22 @@ def advance_vs_door(conn: Conn, production_id: int) -> dict[str, Any]:
         "door_tickets": int(row[3]),
         "advance_bp": advance * 10000 // total if total else 0,
     }
+
+
+def refund_liability(conn: Conn) -> dict[str, Any]:
+    """Money owed back for cancelled performances not yet refunded."""
+    liability_row = conn.execute(
+        """
+        SELECT COUNT(DISTINCT pf.id) AS cancelled_performances,
+               COALESCE(SUM(s.quantity), 0) AS tickets,
+               COALESCE(SUM(s.total_cents), 0) AS liability_cents
+        FROM performances pf
+        JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.status = 'cancelled' AND s.status = 'confirmed'
+        """,
+    ).fetchone()
+    return {
+        "cancelled_performances": int(liability_row[0]),
+        "tickets": int(liability_row[1]),
+        "liability_cents": int(liability_row[2]),
+    }

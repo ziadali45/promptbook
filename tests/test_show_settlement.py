@@ -87,3 +87,13 @@ def test_advance_vs_door(db: sqlite3.Connection) -> None:
     assert split["advance_cents"] == 6000
     assert split["door_cents"] == 0
     assert split["advance_bp"] == 10000
+
+
+def test_refund_liability(db: sqlite3.Connection) -> None:
+    from promptbook.finance_reports import refund_liability
+
+    _hamlet_id, evening_id = _sold_show(db, price="20.00", quantity=2)
+    act(set_performance_status, db, evening_id, status="cancelled")
+    liability = refund_liability(db)
+    assert liability["liability_cents"] == 4000
+    assert liability["tickets"] == 2
