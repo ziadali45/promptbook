@@ -9,6 +9,7 @@ assembles the ordered registry the store applies.
 from __future__ import annotations
 
 from promptbook.migrations_archive import MIGRATION_61, MIGRATION_62
+from promptbook.migrations_core import MIGRATION_63
 from promptbook.migrations_assets import (
     MIGRATION_39,
     MIGRATION_40,
@@ -149,4 +150,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (60, "volunteers and shifts", MIGRATION_60),
     (61, "archive boxes and loans", MIGRATION_61),
     (62, "utility meters and readings", MIGRATION_62),
+    (63, "ticket waitlist", MIGRATION_63),
 )

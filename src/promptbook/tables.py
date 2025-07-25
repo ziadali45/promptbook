@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from promptbook.tables_company import TABLES_COMPANY
+from promptbook.tables_core import TABLES_CORE
 from promptbook.tables_depth import TABLES_DEPTH
 from promptbook.tables_season import TABLES_SEASON
 
@@ -70,4 +71,5 @@ TABLES: dict[str, tuple[str, ...]] = {
 TABLES.update(TABLES_COMPANY)
 TABLES.update(TABLES_DEPTH)
 TABLES.update(TABLES_SEASON)
+TABLES.update(TABLES_CORE)
 # fmt: on
