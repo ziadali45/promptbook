@@ -162,3 +162,28 @@ def test_top_buyers(db: sqlite3.Connection) -> None:
     leaders = top_buyers(db)
     assert leaders[0]["buyer_email"] == "ada@example.org"
     assert leaders[0]["spent_cents"] == 6000
+
+
+def test_join_waitlist(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.waitlist import join_waitlist, list_waitlist
+
+    evening_id, _standard_id = _on_sale(db)
+    entry = act(
+        join_waitlist,
+        db,
+        evening_id,
+        buyer_email="ada@example.org",
+        joined_on="2027-02-10",
+        quantity=2,
+    )
+    assert entry.status == "waiting"
+    assert list_waitlist(db, evening_id, status="waiting").total == 1
+    with raises_code("already_waitlisted"):
+        act(
+            join_waitlist,
+            db,
+            evening_id,
+            buyer_email="ADA@example.org",
+            joined_on="2027-02-11",
+        )
