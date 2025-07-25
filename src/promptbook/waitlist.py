@@ -31,3 +31,48 @@ get_waitlist_entry = _WAITLIST.get
 list_waitlist = _WAITLIST.child_lister(
     get_performance, "performance_id", "joined_on", status_choices=STATUSES
 )
+
+
+def join_waitlist(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    buyer_email: str,
+    joined_on: str,
+    quantity: int = 1,
+    buyer_name: str = "",
+    now: Stamp = None,
+) -> WaitlistEntry:
+    """Join the waitlist for a performance, first come first served."""
+    get_performance(conn, performance_id)
+    email = buyer_email.strip()
+    if not email:
+        raise conflict("buyer_email_required", "an email is required")
+    if quantity <= 0:
+        raise conflict("waitlist_quantity_required", "quantity must be positive")
+    duplicate = conn.execute(
+        """
+        SELECT id FROM ticket_waitlist
+        WHERE performance_id = ? AND lower(buyer_email) = lower(?)
+          AND status IN ('waiting', 'offered')
+        """,
+        (performance_id, email),
+    ).fetchone()
+    if duplicate is not None:
+        raise conflict("already_waitlisted", "buyer is already on this waitlist")
+    return _WAITLIST.create(
+        conn,
+        {
+            "performance_id": performance_id,
+            "buyer_name": buyer_name.strip(),
+            "buyer_email": email,
+            "quantity": quantity,
+            "status": "waiting",
+            "joined_on": parse_date("joined_on", joined_on).isoformat(),
+            "offered_on": None,
+            "notes": "",
+        },
+        actor,
+        now,
+    )
