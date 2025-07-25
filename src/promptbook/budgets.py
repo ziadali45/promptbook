@@ -271,3 +271,43 @@ def contingency_status(
         "contingency_used_cents": max(forecast_cents - planned, 0),
         "within_contingency": forecast_cents <= planned + allowance,
     }
+
+
+def draft_lines_awaiting(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Draft budget lines still awaiting approval, largest first."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS budget_line_id, category, description,
+               planned_cents, committed_cents, actual_cents, updated_at
+        FROM budget_lines
+        WHERE production_id = ? AND status = 'draft'
+        ORDER BY planned_cents DESC, category
+        """,
+        (production_id,),
+    )
+
+
+def category_forecast(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Forecast final spend per budget category."""
+    get_production(conn, production_id)
+    forecast_rows = query_dicts(
+        conn,
+        """
+        SELECT category,
+               SUM(planned_cents) AS planned_cents,
+               SUM(MAX(actual_cents, committed_cents)) AS forecast_cents,
+               SUM(actual_cents) AS actual_cents
+        FROM budget_lines
+        WHERE production_id = ? AND status != 'closed'
+        GROUP BY category
+        ORDER BY category
+        """,
+        (production_id,),
+    )
+    for category_row in forecast_rows:
+        category_row["headroom_cents"] = int(category_row["planned_cents"]) - int(
+            category_row["forecast_cents"]
+        )
+    return forecast_rows

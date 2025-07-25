@@ -109,3 +109,31 @@ def test_contingency_status(db: sqlite3.Connection) -> None:
     assert status["contingency_cents"] == 1000
     assert status["contingency_used_cents"] == 500
     assert status["within_contingency"] is True
+
+
+def test_draft_lines_awaiting(db: sqlite3.Connection) -> None:
+    from promptbook.budgets import draft_lines_awaiting
+
+    show = make_production(db)
+    act(create_line, db, show.id, category="set", planned_cents="10.00")
+    act(create_line, db, show.id, category="venue", planned_cents="90.00")
+    awaiting = draft_lines_awaiting(db, show.id)
+    assert [row["category"] for row in awaiting] == ["venue", "set"]
+
+
+def test_category_forecast(db: sqlite3.Connection) -> None:
+    from promptbook.budgets import category_forecast
+
+    macbeth = make_production(db, code="PROD-MACBETH", title="Macbeth")
+    act(
+        create_line,
+        db,
+        macbeth.id,
+        category="costume",
+        planned_cents="80.00",
+        committed_cents="60.00",
+        actual_cents="20.00",
+    )
+    costume_rows = category_forecast(db, macbeth.id)
+    assert costume_rows[0]["forecast_cents"] == 6000
+    assert costume_rows[0]["headroom_cents"] == 2000

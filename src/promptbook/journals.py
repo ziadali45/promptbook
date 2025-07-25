@@ -376,3 +376,46 @@ def account_ledger(conn: Conn, account_id: int) -> list[dict[str, Any]]:
         balance += int(row["debit_cents"]) - int(row["credit_cents"])
         row["balance_cents"] = balance
     return rows
+
+
+def largest_entries(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Largest posted journal entries by debit value."""
+    if limit <= 0:
+        raise conflict("limit_required", "limit must be positive")
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COUNT(l.id) AS lines
+        FROM journal_entries e
+        JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status IN ('posted', 'reversed')
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY debit_cents DESC, e.entry_on
+        LIMIT ?
+        """,
+        (limit,),
+    )
+
+
+def search_entries(conn: Conn, *, text: str) -> list[dict[str, Any]]:
+    """Journal entries whose memo contains the search text.
+
+    LIKE wildcards in the needle are escaped, so a memo
+    search for a literal percent sign stays literal.
+    """
+    needle = text.strip()
+    if not needle:
+        raise conflict("search_text_required", "search text is required")
+    escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS entry_id, entry_on, memo, status, production_id
+        FROM journal_entries
+        WHERE memo LIKE '%' || ? || '%' ESCAPE '\\'
+        ORDER BY entry_on, id
+        """,
+        (escaped,),
+    )
