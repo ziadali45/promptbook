@@ -37,7 +37,7 @@ def meaningful_lines(path: Path) -> list[str]:
 
 
 _PARAMETER = re.compile(r"^[a-z_][a-z0-9_]*: [A-Za-z_][\w\[\], |]* = .+,$")
-_DDL_COLUMN = re.compile(r"^[a-z_][a-z0-9_]* (TEXT|INTEGER|REAL|BLOB)\b.*,$")
+_DDL_COLUMN = re.compile(r"^[a-z_][a-z0-9_]* (TEXT|INTEGER|REAL|BLOB)\b.*,?$")
 _SPEC_ENTRY = re.compile(r'^"[a-z_][a-z0-9_]*": \("[a-z_]+", .+\)[,]?$')
 
 

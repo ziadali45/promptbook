@@ -288,3 +288,48 @@ def person_weekly_load(
         """,
         (person_id, since, until),
     )
+
+
+def absence_followups(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Absent calls with no reason recorded, oldest first.
+
+    Company management chases these before the next
+    call; an excused absence already carries its reason
+    and never appears here.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT c.id AS call_id, p.code AS person_code, p.name AS person_name,
+               r.rehearsal_on, r.starts_at, r.focus
+        FROM rehearsal_calls c
+        JOIN rehearsals r ON r.id = c.rehearsal_id
+        JOIN people p ON p.id = c.person_id
+        WHERE r.production_id = ? AND c.status = 'absent'
+          AND c.absence_reason = ''
+        ORDER BY r.rehearsal_on, p.name
+        """,
+        (production_id,),
+    )
+
+
+def focus_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Rehearsal minutes grouped by stated focus."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT focus, COUNT(*) AS calls,
+               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
+                   - strftime('%s', rehearsal_on || ' ' || starts_at))
+                   / 60 AS INTEGER)) AS minutes,
+               MIN(rehearsal_on) AS first_called,
+               MAX(rehearsal_on) AS last_called
+        FROM rehearsals
+        WHERE production_id = ?
+        GROUP BY focus
+        ORDER BY minutes DESC, focus
+        """,
+        (production_id,),
+    )

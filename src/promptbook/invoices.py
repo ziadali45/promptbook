@@ -397,3 +397,48 @@ def allocate_customer_payment(
         allocations.append({"code": row["code"], "applied_cents": applied})
         remaining -= applied
     return allocations
+
+
+def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Outstanding invoices grouped into ageing buckets."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'current'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN '1-30'
+                 WHEN julianday(?) - julianday(due_on) <= 60 THEN '31-60'
+                 ELSE 'over-60'
+               END AS bucket,
+               COUNT(*) AS invoices,
+               SUM(amount_cents - paid_cents) AS outstanding_cents
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid')
+        GROUP BY bucket
+        ORDER BY MIN(due_on)
+        """,
+        (day, day, day),
+    )
+
+
+def bill_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Payable bills grouped by how long they have waited."""
+    ageing_day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'not-due'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN 'due-30'
+                 ELSE 'due-over-30'
+               END AS bucket,
+               COUNT(*) AS bills,
+               SUM(amount_cents - paid_cents) AS payable_cents
+        FROM bills
+        WHERE status IN ('received', 'approved', 'part_paid')
+        GROUP BY bucket
+        ORDER BY MIN(due_on)
+        """,
+        (ageing_day, ageing_day),
+    )
