@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_date
 
 STATUSES = ("waiting", "offered", "left", "fulfilled")
@@ -76,3 +75,48 @@ def join_waitlist(
         actor,
         now,
     )
+
+
+def offer_next_waitlist(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    offered_on: str,
+    now: Stamp = None,
+) -> WaitlistEntry | None:
+    """Offer returned seats to the longest-waiting buyer.
+
+    Returns ``None`` when nobody is waiting, so the box
+    office can call it after every refund without first
+    checking the queue depth.
+    """
+    get_performance(conn, performance_id)
+    row = conn.execute(
+        """
+        SELECT id FROM ticket_waitlist
+        WHERE performance_id = ? AND status = 'waiting'
+        ORDER BY joined_on, id LIMIT 1
+        """,
+        (performance_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return _WAITLIST.update(
+        conn,
+        int(row[0]),
+        {
+            "status": "offered",
+            "offered_on": parse_date("offered_on", offered_on).isoformat(),
+        },
+        actor,
+        now,
+    )
+
+
+def leave_waitlist(conn: Conn, entry_id: int, *, actor: str, now: Stamp = None) -> WaitlistEntry:
+    """Remove a buyer from the waitlist at their request."""
+    entry = get_waitlist_entry(conn, entry_id)
+    if entry.status not in ("waiting", "offered"):
+        raise conflict("waitlist_entry_closed", "this waitlist entry is closed")
+    return _WAITLIST.update(conn, entry_id, {"status": "left"}, actor, now)
