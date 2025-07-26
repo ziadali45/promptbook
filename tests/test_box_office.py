@@ -187,3 +187,18 @@ def test_join_waitlist(db: sqlite3.Connection) -> None:
             buyer_email="ADA@example.org",
             joined_on="2027-02-11",
         )
+
+
+def test_offer_and_leave_waitlist(db: sqlite3.Connection) -> None:
+    from promptbook.waitlist import join_waitlist, leave_waitlist, offer_next_waitlist
+
+    evening_id, _standard_id = _on_sale(db)
+    first = act(
+        join_waitlist, db, evening_id, buyer_email="ada@example.org", joined_on="2027-02-10"
+    )
+    act(join_waitlist, db, evening_id, buyer_email="bea@example.org", joined_on="2027-02-11")
+    offered = act(offer_next_waitlist, db, evening_id, offered_on="2027-02-12")
+    assert offered is not None and offered.id == first.id
+    assert offered.status == "offered"
+    left = act(leave_waitlist, db, first.id)
+    assert left.status == "left"
