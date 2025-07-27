@@ -25,3 +25,24 @@ MIGRATION_63 = (
     """,
     "CREATE INDEX waitlist_idx ON ticket_waitlist (performance_id, status, joined_on)",
 )
+
+MIGRATION_64 = (
+    """
+    CREATE TABLE budget_transfers (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        from_line_id INTEGER NOT NULL
+            REFERENCES budget_lines (id),
+        to_line_id INTEGER NOT NULL
+            REFERENCES budget_lines (id),
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT '',
+        transferred_on TEXT NOT NULL,
+        approved_by TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX budget_transfer_idx ON budget_transfers (production_id, transferred_on)",
+)

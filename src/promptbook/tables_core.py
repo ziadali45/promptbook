@@ -8,5 +8,9 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                         "buyer_email", "quantity", "status",
                         "joined_on", "offered_on", "notes",
                         "created_at", "updated_at"),
+    "budget_transfers": ("id", "production_id", "from_line_id",
+                         "to_line_id", "amount_cents", "reason",
+                         "transferred_on", "approved_by", "notes",
+                         "created_at", "updated_at"),
 }
 # fmt: on
