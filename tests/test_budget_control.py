@@ -137,3 +137,25 @@ def test_category_forecast(db: sqlite3.Connection) -> None:
     costume_rows = category_forecast(db, macbeth.id)
     assert costume_rows[0]["forecast_cents"] == 6000
     assert costume_rows[0]["headroom_cents"] == 2000
+
+
+def test_transfer_budget(db: sqlite3.Connection) -> None:
+    from promptbook.budget_transfers import list_transfers, transfer_budget
+    from promptbook.budgets import get_line
+
+    lear = make_production(db, code="PROD-LEAR", title="King Lear")
+    set_line = act(create_line, db, lear.id, category="set", planned_cents="100.00")
+    costume_line = act(create_line, db, lear.id, category="costume", planned_cents="50.00")
+    moved = act(
+        transfer_budget,
+        db,
+        set_line.id,
+        costume_line.id,
+        amount_cents=3000,
+        transferred_on="2027-02-01",
+        reason="Extra fittings",
+    )
+    assert moved.amount_cents == 3000
+    assert get_line(db, set_line.id).planned_cents == 7000
+    assert get_line(db, costume_line.id).planned_cents == 8000
+    assert list_transfers(db, lear.id).total == 1
