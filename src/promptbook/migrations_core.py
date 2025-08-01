@@ -46,3 +46,19 @@ MIGRATION_64 = (
     """,
     "CREATE INDEX budget_transfer_idx ON budget_transfers (production_id, transferred_on)",
 )
+
+MIGRATION_65 = (
+    """
+    CREATE TABLE credit_notes (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT '',
+        issued_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'issued',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX credit_note_idx ON credit_notes (invoice_id, issued_on)",
+)
