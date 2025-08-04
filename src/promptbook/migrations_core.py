@@ -62,3 +62,18 @@ MIGRATION_65 = (
     """,
     "CREATE INDEX credit_note_idx ON credit_notes (invoice_id, issued_on)",
 )
+
+MIGRATION_66 = (
+    """
+    CREATE TABLE period_closes (
+        id INTEGER PRIMARY KEY,
+        period TEXT NOT NULL UNIQUE,
+        closed_by TEXT NOT NULL DEFAULT '',
+        closed_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'closed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX period_close_idx ON period_closes (period, status)",
+)
