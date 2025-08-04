@@ -15,5 +15,7 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "credit_notes": ("id", "invoice_id", "amount_cents",
                      "reason", "issued_on", "status", "notes",
                      "created_at", "updated_at"),
+    "period_closes": ("id", "period", "closed_by", "closed_on",
+                      "status", "notes", "created_at", "updated_at"),
 }
 # fmt: on
