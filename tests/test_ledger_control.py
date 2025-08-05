@@ -93,3 +93,15 @@ def test_search_entries(db: sqlite3.Connection) -> None:
     assert len(found_entries) == 1
     assert found_entries[0]["memo"] == "Box office"
     assert search_entries(db, text="rent") == []
+
+
+def test_close_and_reopen_period(db: sqlite3.Connection) -> None:
+    from promptbook.period_closes import close_period, period_is_closed, reopen_period
+
+    _posted(db)
+    closed = act(close_period, db, period="2027-01", closed_on="2027-02-01")
+    assert closed.status == "closed"
+    assert period_is_closed(db, "2027-01") is True
+    reopened = act(reopen_period, db, "2027-01")
+    assert reopened.status == "reopened"
+    assert period_is_closed(db, "2027-01") is False
