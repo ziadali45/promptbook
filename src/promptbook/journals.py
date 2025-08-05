@@ -8,6 +8,7 @@ from typing import Any
 from promptbook.accounts import get_account
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.period_closes import period_is_closed, period_of
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
@@ -127,6 +128,8 @@ def entry_totals(conn: Conn, entry_id: int) -> dict[str, Any]:
 
 
 def _post_guard(conn: Conn, entry: JournalEntry, status: str, _extra: dict[str, Any]) -> None:
+    if status == "posted" and period_is_closed(conn, period_of(entry.entry_on)):
+        raise conflict("period_closed", "this ledger period is closed")
     if status == "posted" and not entry_totals(conn, entry.id)["balanced"]:
         raise conflict("journal_unbalanced", "debits must equal credits before posting")
 
