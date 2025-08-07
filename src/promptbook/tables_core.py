@@ -1,0 +1,21 @@
+"""Column allowlists for core-depth tables."""
+
+from __future__ import annotations
+
+# fmt: off
+TABLES_CORE: dict[str, tuple[str, ...]] = {
+    "ticket_waitlist": ("id", "performance_id", "buyer_name",
+                        "buyer_email", "quantity", "status",
+                        "joined_on", "offered_on", "notes",
+                        "created_at", "updated_at"),
+    "budget_transfers": ("id", "production_id", "from_line_id",
+                         "to_line_id", "amount_cents", "reason",
+                         "transferred_on", "approved_by", "notes",
+                         "created_at", "updated_at"),
+    "credit_notes": ("id", "invoice_id", "amount_cents",
+                     "reason", "issued_on", "status", "notes",
+                     "created_at", "updated_at"),
+    "period_closes": ("id", "period", "closed_by", "closed_on",
+                      "status", "notes", "created_at", "updated_at"),
+}
+# fmt: on
