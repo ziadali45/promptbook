@@ -112,3 +112,22 @@ def test_bill_ageing_buckets(db: sqlite3.Connection) -> None:
     bill_buckets = bill_ageing_buckets(db, as_of="2027-02-20")
     assert bill_buckets[0]["bucket"] == "due-30"
     assert bill_buckets[0]["payable_cents"] == 4000
+
+
+def test_issue_credit_note(db: sqlite3.Connection) -> None:
+    from promptbook.credit_notes import issue_credit_note, list_credit_notes
+    from promptbook.invoices import get_invoice, set_invoice_status
+
+    invoice_id = _invoice(db, "INV-11", "100.00")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    note = act(
+        issue_credit_note,
+        db,
+        invoice_id,
+        amount_cents=2500,
+        issued_on="2027-02-01",
+        reason="Damaged programme stock",
+    )
+    assert note.amount_cents == 2500
+    assert get_invoice(db, invoice_id).amount_cents == 7500
+    assert list_credit_notes(db, invoice_id).total == 1

@@ -6,6 +6,21 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.27.0] - 2024-12-28
+
+### Added
+
+- Ticket waitlist (migration 63): join with duplicate
+  guard, offer the longest-waiting buyer, leave.
+- Budget transfers (migration 64): move planned money
+  between live lines of one production, capped at the
+  uncommitted plan, with an audit record.
+- Credit notes (migration 65): reduce a sent invoice
+  without rewriting it, status following the balance.
+- Ledger period closes (migration 66): close a month
+  once its drafts clear, reopen for corrections, and
+  refuse posting into a closed period.
+
 ## [0.26.0] - 2024-12-28
 
 ### Added

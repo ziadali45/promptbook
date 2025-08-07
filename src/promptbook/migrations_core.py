@@ -1,0 +1,79 @@
+"""Schema migrations 63+: core depth registers.
+
+Waitlist, budget transfers, credit notes, and ledger
+period closes extend the original production, ticketing,
+and finance tables rather than adding new domains.
+"""
+
+from __future__ import annotations
+
+MIGRATION_63 = (
+    """
+    CREATE TABLE ticket_waitlist (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        buyer_name TEXT NOT NULL DEFAULT '',
+        buyer_email TEXT NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        joined_on TEXT NOT NULL,
+        offered_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX waitlist_idx ON ticket_waitlist (performance_id, status, joined_on)",
+)
+
+MIGRATION_64 = (
+    """
+    CREATE TABLE budget_transfers (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        from_line_id INTEGER NOT NULL
+            REFERENCES budget_lines (id),
+        to_line_id INTEGER NOT NULL
+            REFERENCES budget_lines (id),
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT '',
+        transferred_on TEXT NOT NULL,
+        approved_by TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX budget_transfer_idx ON budget_transfers (production_id, transferred_on)",
+)
+
+MIGRATION_65 = (
+    """
+    CREATE TABLE credit_notes (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT '',
+        issued_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'issued',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX credit_note_idx ON credit_notes (invoice_id, issued_on)",
+)
+
+MIGRATION_66 = (
+    """
+    CREATE TABLE period_closes (
+        id INTEGER PRIMARY KEY,
+        period TEXT NOT NULL UNIQUE,
+        closed_by TEXT NOT NULL DEFAULT '',
+        closed_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'closed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX period_close_idx ON period_closes (period, status)",
+)
