@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from promptbook import waitlist
 from promptbook.cli_core import actor_call, page_handler, record_handler
-from promptbook.cli_specs import Leaf, args_with
+from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
 _PERF = ("performance_id", "int", None)
 WAITLIST_LEAVES: tuple[Leaf, ...] = (
@@ -46,5 +46,21 @@ WAITLIST_LEAVES: tuple[Leaf, ...] = (
             (_PERF, ("limit", "int", None), ("offset", "int", None)),
             required=("performance_id",),
         ),
+    ),
+    (
+        "waitlist-offer",
+        "offer seats to the longest-waiting buyer",
+        record_handler(
+            lambda a, c: actor_call(
+                waitlist.offer_next_waitlist, c, a.performance_id, offered_on=a.offered_on
+            )
+        ),
+        args_with((_PERF, ("offered_on", "text", None)), required=("performance_id", "offered_on")),
+    ),
+    (
+        "waitlist-leave",
+        "remove a buyer from the waitlist",
+        record_handler(lambda a, c: actor_call(waitlist.leave_waitlist, c, a.id)),
+        ID_ARGS,
     ),
 )
