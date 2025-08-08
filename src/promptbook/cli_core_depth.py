@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from promptbook import waitlist
+from promptbook import budget_transfers, credit_notes, period_closes, waitlist
 from promptbook.cli_core import actor_call, page_handler, record_handler
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
@@ -62,5 +62,59 @@ WAITLIST_LEAVES: tuple[Leaf, ...] = (
         "remove a buyer from the waitlist",
         record_handler(lambda a, c: actor_call(waitlist.leave_waitlist, c, a.id)),
         ID_ARGS,
+    ),
+)
+
+BUDGET_TRANSFER_LEAVES: tuple[Leaf, ...] = (
+    (
+        "transfer",
+        "move planned budget between lines",
+        record_handler(
+            lambda a, c: actor_call(
+                budget_transfers.transfer_budget,
+                c,
+                a.from_line_id,
+                a.to_line_id,
+                amount_cents=a.amount_cents,
+                transferred_on=a.transferred_on,
+                reason=a.reason or "",
+            )
+        ),
+        args_with(
+            (
+                ("from_line_id", "int", None),
+                ("to_line_id", "int", None),
+                ("amount_cents", "int", None),
+                ("transferred_on", "text", None),
+                ("reason", "text", None),
+            ),
+            required=("from_line_id", "to_line_id", "amount_cents", "transferred_on"),
+        ),
+    ),
+)
+
+CREDIT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "credit-note",
+        "issue a credit note against an invoice",
+        record_handler(
+            lambda a, c: actor_call(
+                credit_notes.issue_credit_note,
+                c,
+                a.invoice_id,
+                amount_cents=a.amount_cents,
+                issued_on=a.issued_on,
+                reason=a.reason or "",
+            )
+        ),
+        args_with(
+            (
+                ("invoice_id", "int", None),
+                ("amount_cents", "int", None),
+                ("issued_on", "text", None),
+                ("reason", "text", None),
+            ),
+            required=("invoice_id", "amount_cents", "issued_on"),
+        ),
     ),
 )
