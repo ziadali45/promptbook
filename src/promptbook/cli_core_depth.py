@@ -118,3 +118,25 @@ CREDIT_LEAVES: tuple[Leaf, ...] = (
         ),
     ),
 )
+
+PERIOD_LEAVES: tuple[Leaf, ...] = (
+    (
+        "close-period",
+        "close a ledger month",
+        record_handler(
+            lambda a, c: actor_call(
+                period_closes.close_period, c, period=a.period, closed_on=a.closed_on
+            )
+        ),
+        args_with(
+            (("period", "text", None), ("closed_on", "text", None)),
+            required=("period", "closed_on"),
+        ),
+    ),
+    (
+        "reopen-period",
+        "reopen a closed ledger month",
+        record_handler(lambda a, c: actor_call(period_closes.reopen_period, c, a.period)),
+        args_with((("period", "text", None),), required=("period",)),
+    ),
+)
