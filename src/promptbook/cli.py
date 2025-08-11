@@ -35,6 +35,12 @@ from promptbook.cli_company import (
 )
 from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
+from promptbook.cli_core_depth import (
+    BUDGET_TRANSFER_LEAVES,
+    CREDIT_LEAVES,
+    PERIOD_LEAVES,
+    WAITLIST_LEAVES,
+)
 from promptbook.cli_cover import CLAIM_LEAVES, POLICY_LEAVES, VOUCHER_LEAVES
 from promptbook.cli_depth import (
     CHAPERONE_SHIFT_LEAVES,
@@ -168,8 +174,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
         "performance scheduling",
         PERFORMANCE_LEAVES + PERFORMANCE_REPORT_LEAVES,
     ),
-    ("tickets", "ticketing and box office", TICKET_LEAVES + TICKET_REPORT_LEAVES),
-    ("budgets", "production budgets", BUDGET_LEAVES),
+    ("tickets", "ticketing and box office", TICKET_LEAVES + TICKET_REPORT_LEAVES + WAITLIST_LEAVES),
+    ("budgets", "production budgets", BUDGET_LEAVES + BUDGET_TRANSFER_LEAVES),
     ("milestones", "production milestones", MILESTONE_LEAVES),
     ("readiness", "readiness checklist", READINESS_LEAVES),
     ("risks", "risk register", RISK_LEAVES),
@@ -188,9 +194,9 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     ("perdiems", "per diems", PER_DIEM_LEAVES),
     ("freight", "tour freight", FREIGHT_LEAVES),
     ("accounts", "chart of accounts", ACCOUNT_LEAVES),
-    ("journals", "journal entries", ENTRY_LEAVES + ENTRY_REPORT_LEAVES),
+    ("journals", "journal entries", ENTRY_LEAVES + ENTRY_REPORT_LEAVES + PERIOD_LEAVES),
     ("journal-lines", "journal lines", LINE_LEAVES),
-    ("invoices", "invoices", INVOICE_LEAVES + INVOICE_REPORT_LEAVES),
+    ("invoices", "invoices", INVOICE_LEAVES + INVOICE_REPORT_LEAVES + CREDIT_LEAVES),
     ("bills", "bills", BILL_LEAVES + BILL_REPORT_LEAVES),
     ("payments", "payments", PAYMENT_LEAVES),
     ("grants", "grants and funding", GRANT_LEAVES + GRANT_REPORT_LEAVES),
