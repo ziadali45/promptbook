@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import share_bp, window, with_share, with_total_share
+from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
 
 
@@ -126,3 +127,25 @@ def ticket_type_mix(conn: Conn, *, since: str, until: str) -> list[dict[str, Any
     for mix_entry in ticket_mix:
         mix_entry["mix_bp"] = share_bp(int(mix_entry["revenue_cents"]), mix_revenue)
     return ticket_mix
+
+
+def top_buyers(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Highest-spending identified buyers across the box office."""
+    if limit <= 0:
+        raise conflict("limit_required", "limit must be positive")
+    return query_dicts(
+        conn,
+        """
+        SELECT lower(buyer_email) AS buyer_email,
+               MAX(buyer_name) AS buyer_name,
+               COUNT(*) AS orders,
+               SUM(quantity) AS tickets,
+               SUM(total_cents) AS spent_cents
+        FROM ticket_sales
+        WHERE status = 'confirmed' AND buyer_email != ''
+        GROUP BY lower(buyer_email)
+        ORDER BY spent_cents DESC, buyer_email
+        LIMIT ?
+        """,
+        (limit,),
+    )
