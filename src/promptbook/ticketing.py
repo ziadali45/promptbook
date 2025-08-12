@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.box_office_reports import top_buyers
+from promptbook.box_office_reports import sales_velocity, top_buyers
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -21,7 +21,7 @@ from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["top_buyers"]
+__all__ = ["sales_velocity", "top_buyers"]
 
 CHANNELS = ("box_office", "online", "phone", "group", "comp")
 SALE_STATUSES = ("confirmed", "refunded", "exchanged", "cancelled")
@@ -480,38 +480,4 @@ def comp_limit_status(conn: Conn, performance_id: int, *, limit_bp: int = 1000) 
         "allowed_comps": allowed,
         "over_limit": comps > allowed,
         "remaining_comps": max(allowed - comps, 0),
-    }
-
-
-def sales_velocity(conn: Conn, performance_id: int, *, as_of: str, days: int = 7) -> dict[str, Any]:
-    """Recent daily sales pace for one performance.
-
-    Velocity counts confirmed seats sold inside the
-    trailing window ending on ``as_of``; a sold-out
-    forecast divides remaining seats by this pace.
-    """
-    performance = get_performance(conn, performance_id)
-    if days <= 0:
-        raise conflict("velocity_days_required", "days must be positive")
-    row = conn.execute(
-        """
-        SELECT COALESCE(SUM(quantity), 0) AS seats,
-               COALESCE(SUM(total_cents), 0) AS revenue_cents
-        FROM ticket_sales
-        WHERE performance_id = ? AND status = 'confirmed'
-          AND sold_on > date(?, '-' || ? || ' days')
-          AND sold_on <= ?
-        """,
-        (performance_id, as_of, days, as_of),
-    ).fetchone()
-    seats = int(row[0])
-    remaining = performance.capacity - sold_quantity(conn, performance_id)
-    return {
-        "performance_id": performance_id,
-        "window_days": days,
-        "seats_sold": seats,
-        "revenue_cents": int(row[1]),
-        "seats_per_day_bp": seats * 10000 // days,
-        "remaining_seats": remaining,
-        "days_to_sell_out": (remaining * days + seats - 1) // seats if seats else None,
     }
