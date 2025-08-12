@@ -10,6 +10,7 @@ from typing import Any
 
 from promptbook.analytics_common import share_bp, window, with_share, with_total_share
 from promptbook.errors import conflict
+from promptbook.performances import get_performance
 from promptbook.store import Conn, query_dicts
 
 
@@ -149,3 +150,42 @@ def top_buyers(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
         """,
         (limit,),
     )
+
+
+def sales_velocity(conn: Conn, performance_id: int, *, as_of: str, days: int = 7) -> dict[str, Any]:
+    """Recent daily sales pace for one performance.
+
+    Velocity counts confirmed seats sold inside the
+    trailing window ending on ``as_of``; a sold-out
+    forecast divides remaining seats by this pace.
+    """
+    performance = get_performance(conn, performance_id)
+    if days <= 0:
+        raise conflict("velocity_days_required", "days must be positive")
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) AS seats,
+               COALESCE(SUM(total_cents), 0) AS revenue_cents
+        FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+          AND sold_on > date(?, '-' || ? || ' days')
+          AND sold_on <= ?
+        """,
+        (performance_id, as_of, days, as_of),
+    ).fetchone()
+    seats = int(row[0])
+    sold_row = conn.execute(
+        "SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales"
+        " WHERE performance_id = ? AND status = 'confirmed'",
+        (performance_id,),
+    ).fetchone()
+    remaining = performance.capacity - int(sold_row[0])
+    return {
+        "performance_id": performance_id,
+        "window_days": days,
+        "seats_sold": seats,
+        "revenue_cents": int(row[1]),
+        "seats_per_day_bp": seats * 10000 // days,
+        "remaining_seats": remaining,
+        "days_to_sell_out": (remaining * days + seats - 1) // seats if seats else None,
+    }
