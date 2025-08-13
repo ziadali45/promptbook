@@ -12,7 +12,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.box_office_reports import buyer_history, sales_velocity, top_buyers
+from promptbook.box_office_reports import (
+    buyer_history,
+    refund_queue,
+    sales_velocity,
+    top_buyers,
+)
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -21,7 +26,7 @@ from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["buyer_history", "sales_velocity", "top_buyers"]
+__all__ = ["buyer_history", "refund_queue", "sales_velocity", "top_buyers"]
 
 CHANNELS = ("box_office", "online", "phone", "group", "comp")
 SALE_STATUSES = ("confirmed", "refunded", "exchanged", "cancelled")
@@ -286,32 +291,6 @@ def box_office_yield(conn: Conn, performance_id: int) -> dict[str, Any]:
         "revenue_per_seat_cents": (gross // performance.capacity if performance.capacity else 0),
         "occupancy_bp": sold * 10000 // performance.capacity if performance.capacity else 0,
     }
-
-
-def refund_queue(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
-    """Confirmed sales still owed a refund after cancellation.
-
-    Only a cancelled performance has a queue; for any other
-    status the answer is empty rather than an error, so the
-    box office can poll it while a cancellation is decided.
-    """
-    performance = get_performance(conn, performance_id)
-    if performance.status != "cancelled":
-        return []
-    return query_dicts(
-        conn,
-        """
-        SELECT s.id AS sale_id, t.code AS ticket_type_code,
-               s.quantity, s.total_cents, s.channel,
-               s.buyer_name, s.buyer_email, s.sold_on
-        FROM ticket_sales s
-        JOIN ticket_types t ON t.id = s.ticket_type_id
-        WHERE s.performance_id = ? AND s.status = 'confirmed'
-          AND s.total_cents > 0
-        ORDER BY s.sold_on, s.id
-        """,
-        (performance_id,),
-    )
 
 
 def partial_refund(
