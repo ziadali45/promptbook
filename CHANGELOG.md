@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-28
+
+### Added
+
+- CLI leaves for the core-depth registers: waitlist
+  join/list/offer/leave, budget transfer, credit note,
+  and ledger period close/reopen.
+
+### Changed
+
+- Top-buyers and sales-velocity reports moved beside
+  the box-office reports; ticketing re-exports them.
+
 ## [0.27.0] - 2026-12-28
 
 ### Added
