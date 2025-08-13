@@ -202,3 +202,29 @@ def test_offer_and_leave_waitlist(db: sqlite3.Connection) -> None:
     assert offered.status == "offered"
     left = act(leave_waitlist, db, first.id)
     assert left.status == "left"
+
+
+def test_waitlist_depth_and_fulfil(db: sqlite3.Connection) -> None:
+    from promptbook.waitlist import (
+        fulfil_waitlist,
+        join_waitlist,
+        offer_next_waitlist,
+        waitlist_depth,
+    )
+
+    evening_id, _standard_id = _on_sale(db)
+    act(
+        join_waitlist,
+        db,
+        evening_id,
+        buyer_email="ada@example.org",
+        joined_on="2027-02-10",
+        quantity=2,
+    )
+    depth = waitlist_depth(db, evening_id)
+    assert depth["waiting"] == 1 and depth["seats_wanted"] == 2
+    offered = act(offer_next_waitlist, db, evening_id, offered_on="2027-02-12")
+    assert offered is not None
+    done = act(fulfil_waitlist, db, offered.id)
+    assert done.status == "fulfilled"
+    assert waitlist_depth(db, evening_id)["seats_wanted"] == 0
