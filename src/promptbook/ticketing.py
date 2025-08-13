@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.box_office_reports import sales_velocity, top_buyers
+from promptbook.box_office_reports import buyer_history, sales_velocity, top_buyers
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -21,7 +21,7 @@ from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["sales_velocity", "top_buyers"]
+__all__ = ["buyer_history", "sales_velocity", "top_buyers"]
 
 CHANNELS = ("box_office", "online", "phone", "group", "comp")
 SALE_STATUSES = ("confirmed", "refunded", "exchanged", "cancelled")
@@ -286,34 +286,6 @@ def box_office_yield(conn: Conn, performance_id: int) -> dict[str, Any]:
         "revenue_per_seat_cents": (gross // performance.capacity if performance.capacity else 0),
         "occupancy_bp": sold * 10000 // performance.capacity if performance.capacity else 0,
     }
-
-
-def buyer_history(conn: Conn, *, email: str) -> list[dict[str, Any]]:
-    """One buyer's confirmed and refunded sales, newest first.
-
-    Email matching is case-insensitive because box-office
-    staff type addresses by ear; the stored address is
-    returned unchanged so a correction stays visible.
-    """
-    needle = email.strip().lower()
-    if not needle:
-        raise conflict("buyer_email_required", "an email is required")
-    return query_dicts(
-        conn,
-        """
-        SELECT s.id AS sale_id, p.code AS production_code,
-               pf.performance_on, t.code AS ticket_type_code,
-               s.quantity, s.total_cents, s.channel, s.status,
-               s.sold_on, s.buyer_name, s.buyer_email
-        FROM ticket_sales s
-        JOIN performances pf ON pf.id = s.performance_id
-        JOIN productions p ON p.id = pf.production_id
-        JOIN ticket_types t ON t.id = s.ticket_type_id
-        WHERE lower(s.buyer_email) = ?
-        ORDER BY s.sold_on DESC, s.id DESC
-        """,
-        (needle,),
-    )
 
 
 def refund_queue(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
