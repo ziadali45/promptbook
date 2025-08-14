@@ -243,3 +243,28 @@ def refund_queue(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
         """,
         (performance_id,),
     )
+
+
+def door_list(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Will-call list for the door: confirmed buyers by name.
+
+    Grouped per buyer so front of house ticks one line
+    per party, with comp tickets flagged for the house
+    manager rather than hidden.
+    """
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT lower(buyer_email) AS buyer_email,
+               MAX(buyer_name) AS buyer_name,
+               SUM(quantity) AS tickets,
+               SUM(channel = 'comp') AS comp_orders,
+               COUNT(*) AS orders
+        FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+        GROUP BY lower(buyer_email), buyer_name
+        ORDER BY buyer_name, buyer_email
+        """,
+        (performance_id,),
+    )
