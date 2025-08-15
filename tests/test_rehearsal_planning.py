@@ -143,3 +143,13 @@ def test_focus_summary(db: sqlite3.Connection) -> None:
     summary_rows = focus_summary(db, othello.id)
     assert summary_rows[0]["focus"] == "Fight call"
     assert summary_rows[0]["minutes"] == 120
+
+
+def test_room_utilisation(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsals import room_utilisation
+
+    show = make_production(db)
+    _call(db, show.id, "2027-02-01")
+    _call(db, show.id, "2027-02-02")
+    rows = room_utilisation(db, since="2027-02-01", until="2027-02-28")
+    assert rows == [{"room": "Studio A", "rehearsals": 2, "minutes": 360, "productions": 1}]
