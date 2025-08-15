@@ -268,3 +268,32 @@ def door_list(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
         """,
         (performance_id,),
     )
+
+
+def comp_limit_status(conn: Conn, performance_id: int, *, limit_bp: int = 1000) -> dict[str, Any]:
+    """Complimentary seats against the house comp limit.
+
+    The default limit is a tenth of capacity; exceeding
+    it is reported, not blocked here, because press and
+    sponsor comps are sometimes approved beyond policy.
+    """
+    performance = get_performance(conn, performance_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+          AND unit_price_cents = 0
+        """,
+        (performance_id,),
+    ).fetchone()
+    comps = int(row[0])
+    allowed = performance.capacity * limit_bp // 10000
+    return {
+        "performance_id": performance_id,
+        "capacity": performance.capacity,
+        "comp_tickets": comps,
+        "limit_bp": limit_bp,
+        "allowed_comps": allowed,
+        "over_limit": comps > allowed,
+        "remaining_comps": max(allowed - comps, 0),
+    }
