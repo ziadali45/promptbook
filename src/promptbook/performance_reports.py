@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_window
 
@@ -49,4 +50,28 @@ def venue_load_by_month(conn: Conn) -> list[dict[str, Any]]:
         GROUP BY v.code, month
         ORDER BY month, venue_code
         """,
+    )
+
+
+def double_performance_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Days with more than one performance of a production.
+
+    Matinee-plus-evening days drive cast fatigue and
+    front-of-house rotas, so they are listed with the
+    curtain times rather than buried in the calendar.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT performance_on, COUNT(*) AS performances,
+               GROUP_CONCAT(starts_at, ', ') AS curtain_times,
+               SUM(capacity) AS seats_offered
+        FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        GROUP BY performance_on
+        HAVING COUNT(*) > 1
+        ORDER BY performance_on
+        """,
+        (production_id,),
     )
