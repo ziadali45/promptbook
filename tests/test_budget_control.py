@@ -159,3 +159,23 @@ def test_transfer_budget(db: sqlite3.Connection) -> None:
     assert get_line(db, set_line.id).planned_cents == 7000
     assert get_line(db, costume_line.id).planned_cents == 8000
     assert list_transfers(db, lear.id).total == 1
+
+
+def test_transfer_history(db: sqlite3.Connection) -> None:
+    from promptbook.budget_transfers import transfer_budget, transfer_history
+
+    lear = make_production(db, code="PROD-LEAR", title="King Lear")
+    set_line = act(create_line, db, lear.id, category="set", planned_cents="100.00")
+    costume_line = act(create_line, db, lear.id, category="costume", planned_cents="50.00")
+    act(
+        transfer_budget,
+        db,
+        set_line.id,
+        costume_line.id,
+        amount_cents=3000,
+        transferred_on="2027-02-01",
+    )
+    rows = transfer_history(db, lear.id)
+    assert rows[0]["from_category"] == "set"
+    assert rows[0]["to_category"] == "costume"
+    assert rows[0]["amount_cents"] == 3000
