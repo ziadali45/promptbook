@@ -202,3 +202,59 @@ def test_offer_and_leave_waitlist(db: sqlite3.Connection) -> None:
     assert offered.status == "offered"
     left = act(leave_waitlist, db, first.id)
     assert left.status == "left"
+
+
+def test_waitlist_depth_and_fulfil(db: sqlite3.Connection) -> None:
+    from promptbook.waitlist import (
+        fulfil_waitlist,
+        join_waitlist,
+        offer_next_waitlist,
+        waitlist_depth,
+    )
+
+    evening_id, _standard_id = _on_sale(db)
+    act(
+        join_waitlist,
+        db,
+        evening_id,
+        buyer_email="ada@example.org",
+        joined_on="2027-02-10",
+        quantity=2,
+    )
+    depth = waitlist_depth(db, evening_id)
+    assert depth["waiting"] == 1 and depth["seats_wanted"] == 2
+    offered = act(offer_next_waitlist, db, evening_id, offered_on="2027-02-12")
+    assert offered is not None
+    done = act(fulfil_waitlist, db, offered.id)
+    assert done.status == "fulfilled"
+    assert waitlist_depth(db, evening_id)["seats_wanted"] == 0
+
+
+def test_door_list_groups_buyers(db: sqlite3.Connection) -> None:
+    from promptbook.box_office_reports import door_list
+    from promptbook.ticketing import sell_tickets
+
+    evening_id, standard_id = _on_sale(db)
+    act(
+        sell_tickets,
+        db,
+        evening_id,
+        standard_id,
+        buyer_name="Ada Lovelace",
+        buyer_email="ada@example.org",
+        quantity=2,
+        sold_on="2027-02-01",
+    )
+    act(
+        sell_tickets,
+        db,
+        evening_id,
+        standard_id,
+        buyer_name="Ada Lovelace",
+        buyer_email="ADA@example.org",
+        quantity=1,
+        sold_on="2027-02-02",
+    )
+    rows = door_list(db, evening_id)
+    assert len(rows) == 1
+    assert rows[0]["tickets"] == 3 and rows[0]["orders"] == 2

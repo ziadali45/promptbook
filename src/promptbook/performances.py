@@ -13,7 +13,12 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.performance_reports import performances_between, venue_load_by_month
+from promptbook.performance_reports import (
+    dark_days,
+    double_performance_days,
+    performances_between,
+    venue_load_by_month,
+)
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time
@@ -21,7 +26,12 @@ from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 from promptbook.venues import get_venue
 
-__all__ = ["performances_between", "venue_load_by_month"]
+__all__ = [
+    "dark_days",
+    "double_performance_days",
+    "performances_between",
+    "venue_load_by_month",
+]
 
 STATUSES = ("scheduled", "on_sale", "sold_out", "cancelled", "completed")
 TRANSITIONS = {
@@ -310,53 +320,6 @@ def venue_turnarounds(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, A
             }
         )
     return turnarounds
-
-
-def double_performance_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Days with more than one performance of a production.
-
-    Matinee-plus-evening days drive cast fatigue and
-    front-of-house rotas, so they are listed with the
-    curtain times rather than buried in the calendar.
-    """
-    get_production(conn, production_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT performance_on, COUNT(*) AS performances,
-               GROUP_CONCAT(starts_at, ', ') AS curtain_times,
-               SUM(capacity) AS seats_offered
-        FROM performances
-        WHERE production_id = ? AND status != 'cancelled'
-        GROUP BY performance_on
-        HAVING COUNT(*) > 1
-        ORDER BY performance_on
-        """,
-        (production_id,),
-    )
-
-
-def dark_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Stretches with no performance inside a production run."""
-    get_production(conn, production_id)
-    rows = query_dicts(
-        conn,
-        """
-        SELECT DISTINCT performance_on FROM performances
-        WHERE production_id = ? AND status != 'cancelled'
-        ORDER BY performance_on
-        """,
-        (production_id,),
-    )
-    played = [parse_date("performance_on", str(row["performance_on"])) for row in rows]
-    stretches = []
-    for earlier, later in pairwise(played):
-        idle = (later - earlier).days - 1
-        if idle > 0:
-            stretches.append(
-                {"after": earlier.isoformat(), "before": later.isoformat(), "dark_days": idle}
-            )
-    return stretches
 
 
 def run_bookends(conn: Conn, production_id: int) -> dict[str, Any]:

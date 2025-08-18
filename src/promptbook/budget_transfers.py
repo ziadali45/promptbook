@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.budgets import get_line
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation, update_row
+from promptbook.store import Conn, Stamp, mutation, query_dicts, update_row
 from promptbook.timeutil import parse_date
 
 
@@ -82,3 +83,22 @@ def transfer_budget(
             actor,
             now,
         )
+
+
+def transfer_history(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Budget transfers with line categories, newest first."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT t.id AS transfer_id, t.transferred_on,
+               f.category AS from_category, t.amount_cents,
+               d.category AS to_category, t.reason, t.approved_by
+        FROM budget_transfers t
+        JOIN budget_lines f ON f.id = t.from_line_id
+        JOIN budget_lines d ON d.id = t.to_line_id
+        WHERE t.production_id = ?
+        ORDER BY t.transferred_on DESC, t.id DESC
+        """,
+        (production_id,),
+    )
