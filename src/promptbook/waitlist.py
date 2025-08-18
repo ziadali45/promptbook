@@ -120,3 +120,32 @@ def leave_waitlist(conn: Conn, entry_id: int, *, actor: str, now: Stamp = None) 
     if entry.status not in ("waiting", "offered"):
         raise conflict("waitlist_entry_closed", "this waitlist entry is closed")
     return _WAITLIST.update(conn, entry_id, {"status": "left"}, actor, now)
+
+
+def waitlist_depth(conn: Conn, performance_id: int) -> dict[str, int]:
+    """Queue depth and seats wanted for one performance."""
+    get_performance(conn, performance_id)
+    row = conn.execute(
+        """
+        SELECT SUM(status = 'waiting') AS waiting,
+               SUM(status = 'offered') AS offered,
+               COALESCE(SUM(CASE WHEN status IN ('waiting', 'offered')
+                                 THEN quantity END), 0) AS seats_wanted
+        FROM ticket_waitlist WHERE performance_id = ?
+        """,
+        (performance_id,),
+    ).fetchone()
+    return {
+        "performance_id": performance_id,
+        "waiting": int(row[0] or 0),
+        "offered": int(row[1] or 0),
+        "seats_wanted": int(row[2]),
+    }
+
+
+def fulfil_waitlist(conn: Conn, entry_id: int, *, actor: str, now: Stamp = None) -> WaitlistEntry:
+    """Mark an offered waitlist entry as fulfilled by a sale."""
+    entry = get_waitlist_entry(conn, entry_id)
+    if entry.status != "offered":
+        raise conflict("waitlist_not_offered", "only an offered entry can be fulfilled")
+    return _WAITLIST.update(conn, entry_id, {"status": "fulfilled"}, actor, now)

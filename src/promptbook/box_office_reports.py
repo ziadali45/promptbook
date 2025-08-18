@@ -189,3 +189,111 @@ def sales_velocity(conn: Conn, performance_id: int, *, as_of: str, days: int = 7
         "remaining_seats": remaining,
         "days_to_sell_out": (remaining * days + seats - 1) // seats if seats else None,
     }
+
+
+def buyer_history(conn: Conn, *, email: str) -> list[dict[str, Any]]:
+    """One buyer's confirmed and refunded sales, newest first.
+
+    Email matching is case-insensitive because box-office
+    staff type addresses by ear; the stored address is
+    returned unchanged so a correction stays visible.
+    """
+    needle = email.strip().lower()
+    if not needle:
+        raise conflict("buyer_email_required", "an email is required")
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS sale_id, p.code AS production_code,
+               pf.performance_on, t.code AS ticket_type_code,
+               s.quantity, s.total_cents, s.channel, s.status,
+               s.sold_on, s.buyer_name, s.buyer_email
+        FROM ticket_sales s
+        JOIN performances pf ON pf.id = s.performance_id
+        JOIN productions p ON p.id = pf.production_id
+        JOIN ticket_types t ON t.id = s.ticket_type_id
+        WHERE lower(s.buyer_email) = ?
+        ORDER BY s.sold_on DESC, s.id DESC
+        """,
+        (needle,),
+    )
+
+
+def refund_queue(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Confirmed sales still owed a refund after cancellation.
+
+    Only a cancelled performance has a queue; for any other
+    status the answer is empty rather than an error, so the
+    box office can poll it while a cancellation is decided.
+    """
+    performance = get_performance(conn, performance_id)
+    if performance.status != "cancelled":
+        return []
+    return query_dicts(
+        conn,
+        """
+        SELECT s.id AS sale_id, t.code AS ticket_type_code,
+               s.quantity, s.total_cents, s.channel,
+               s.buyer_name, s.buyer_email, s.sold_on
+        FROM ticket_sales s
+        JOIN ticket_types t ON t.id = s.ticket_type_id
+        WHERE s.performance_id = ? AND s.status = 'confirmed'
+          AND s.total_cents > 0
+        ORDER BY s.sold_on, s.id
+        """,
+        (performance_id,),
+    )
+
+
+def door_list(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Will-call list for the door: confirmed buyers by name.
+
+    Grouped per buyer so front of house ticks one line
+    per party, with comp tickets flagged for the house
+    manager rather than hidden.
+    """
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT lower(buyer_email) AS buyer_email,
+               MAX(buyer_name) AS buyer_name,
+               SUM(quantity) AS tickets,
+               SUM(channel = 'comp') AS comp_orders,
+               COUNT(*) AS orders
+        FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+        GROUP BY lower(buyer_email), buyer_name
+        ORDER BY buyer_name, buyer_email
+        """,
+        (performance_id,),
+    )
+
+
+def comp_limit_status(conn: Conn, performance_id: int, *, limit_bp: int = 1000) -> dict[str, Any]:
+    """Complimentary seats against the house comp limit.
+
+    The default limit is a tenth of capacity; exceeding
+    it is reported, not blocked here, because press and
+    sponsor comps are sometimes approved beyond policy.
+    """
+    performance = get_performance(conn, performance_id)
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(quantity), 0) FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+          AND unit_price_cents = 0
+        """,
+        (performance_id,),
+    ).fetchone()
+    comps = int(row[0])
+    allowed = performance.capacity * limit_bp // 10000
+    return {
+        "performance_id": performance_id,
+        "capacity": performance.capacity,
+        "comp_tickets": comps,
+        "limit_bp": limit_bp,
+        "allowed_comps": allowed,
+        "over_limit": comps > allowed,
+        "remaining_comps": max(allowed - comps, 0),
+    }

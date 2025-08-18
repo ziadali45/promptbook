@@ -6,6 +6,21 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.29.0] - 2024-12-28
+
+### Added
+
+- Waitlist depth and fulfilment, front-of-house door
+  list, rehearsal room utilisation, and budget
+  transfer history.
+
+### Changed
+
+- Buyer history, refund queue, and comp-limit reports
+  moved beside the box-office reports; double-day and
+  dark-day reports beside the performance reports.
+  Original modules re-export them.
+
 ## [0.28.0] - 2024-12-28
 
 ### Added

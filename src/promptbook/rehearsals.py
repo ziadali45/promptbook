@@ -333,3 +333,32 @@ def focus_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+def room_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Rehearsal minutes booked per room in a window.
+
+    Rooms are free-text venue names on the rehearsal, so
+    blank venues are reported as unassigned rather than
+    dropped; a room nobody names is still a booking gap.
+    """
+    start = parse_date("since", since).isoformat()
+    end = parse_date("until", until).isoformat()
+    if end < start:
+        raise conflict("window_inverted", "until must not precede since")
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE WHEN venue = '' THEN '(unassigned)' ELSE venue END AS room,
+               COUNT(*) AS rehearsals,
+               CAST(SUM((julianday(rehearsal_on || ' ' || ends_at)
+                         - julianday(rehearsal_on || ' ' || starts_at)) * 1440)
+                    AS INTEGER) AS minutes,
+               COUNT(DISTINCT production_id) AS productions
+        FROM rehearsals
+        WHERE rehearsal_on BETWEEN ? AND ?
+        GROUP BY room
+        ORDER BY minutes DESC, room
+        """,
+        (start, end),
+    )
