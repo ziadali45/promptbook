@@ -88,3 +88,39 @@ def payables_by_supplier(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         (payable_day,),
     )
     return with_share(payables, "overdue_bp", "overdue_cents", "outstanding_cents")
+
+
+def collection_efficiency(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """How much billed money has actually been collected.
+
+    Drafts and cancellations are excluded; the overdue
+    share is of what is still outstanding, so a small
+    old debt cannot hide behind a large fresh book.
+    """
+    day = parse_date("as_of", as_of).isoformat()
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(amount_cents), 0) AS billed_cents,
+               COALESCE(SUM(paid_cents), 0) AS collected_cents,
+               COALESCE(SUM(CASE WHEN due_on < ?
+                                  AND status IN ('sent', 'part_paid')
+                                 THEN amount_cents - paid_cents END), 0)
+                   AS overdue_cents,
+               COUNT(*) AS invoices
+        FROM invoices
+        WHERE status NOT IN ('draft', 'cancelled')
+        """,
+        (day,),
+    ).fetchone()
+    billed, collected, overdue = int(row[0]), int(row[1]), int(row[2])
+    outstanding = billed - collected
+    return {
+        "as_of": day,
+        "invoices": int(row[3]),
+        "billed_cents": billed,
+        "collected_cents": collected,
+        "outstanding_cents": outstanding,
+        "overdue_cents": overdue,
+        "collected_bp": collected * 10000 // billed if billed else 0,
+        "overdue_bp": overdue * 10000 // outstanding if outstanding else 0,
+    }
