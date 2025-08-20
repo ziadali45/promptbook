@@ -99,3 +99,25 @@ def dark_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
                 {"after": earlier.isoformat(), "before": later.isoformat(), "dark_days": idle}
             )
     return stretches
+
+
+def run_bookends(conn: Conn, production_id: int) -> dict[str, Any]:
+    """First and last played performances of a production."""
+    show_record = get_production(conn, production_id)
+    played_rows = query_dicts(
+        conn,
+        """
+        SELECT id AS performance_id, performance_on, starts_at, status
+        FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        ORDER BY performance_on, starts_at
+        """,
+        (production_id,),
+    )
+    return {
+        "production_id": show_record.id,
+        "code": show_record.code,
+        "performances": len(played_rows),
+        "first": played_rows[0] if played_rows else None,
+        "last": played_rows[-1] if played_rows else None,
+    }
