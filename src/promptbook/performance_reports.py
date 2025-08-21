@@ -12,6 +12,7 @@ from typing import Any
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date, parse_window
+from promptbook.venues import get_venue
 
 
 def performances_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -152,3 +153,27 @@ def occupancy_by_performance(conn: Conn, production_id: int) -> list[dict[str, A
         capacity = int(row["capacity"])
         row["occupancy_bp"] = int(row["sold"]) * 10000 // capacity if capacity else 0
     return rows
+
+
+def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any]]:
+    """Every performance at one venue on one day, in order.
+
+    Cancelled shows stay on the sheet marked as such: the
+    stage door still needs to know a company was expected.
+    """
+    get_venue(conn, venue_id)
+    day = parse_date("on", on).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, p.code AS production_code,
+               p.title, pf.starts_at, pf.doors_at,
+               pf.running_minutes, pf.interval_minutes,
+               pf.status, pf.capacity
+        FROM performances pf
+        JOIN productions p ON p.id = pf.production_id
+        WHERE pf.venue_id = ? AND pf.performance_on = ?
+        ORDER BY pf.starts_at, p.code
+        """,
+        (venue_id, day),
+    )
