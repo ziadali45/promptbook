@@ -130,3 +130,14 @@ def test_run_bookends(db: sqlite3.Connection) -> None:
     assert bookends["performances"] == 2
     assert bookends["first"]["performance_on"] == "2027-03-01"
     assert bookends["last"]["performance_on"] == "2027-03-20"
+
+
+def test_occupancy_by_performance(db: sqlite3.Connection) -> None:
+    from promptbook.performance_reports import occupancy_by_performance
+
+    production_id, _performance_id = make_performance(db)
+    rows = occupancy_by_performance(db, production_id)
+    assert len(rows) == 1
+    assert rows[0]["sold"] == 0
+    assert rows[0]["occupancy_bp"] == 0
+    assert rows[0]["capacity"] > 0
