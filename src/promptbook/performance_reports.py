@@ -121,3 +121,34 @@ def run_bookends(conn: Conn, production_id: int) -> dict[str, Any]:
         "first": played_rows[0] if played_rows else None,
         "last": played_rows[-1] if played_rows else None,
     }
+
+
+def occupancy_by_performance(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Seats sold against capacity for every performance.
+
+    Cancelled performances stay listed with their sales
+    so refunds owed are visible next to the house that
+    never happened.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, pf.performance_on,
+               pf.starts_at, pf.status, pf.capacity,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity END), 0) AS sold,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents END), 0) AS gross_cents
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.production_id = ?
+        GROUP BY pf.id
+        ORDER BY pf.performance_on, pf.starts_at
+        """,
+        (production_id,),
+    )
+    for row in rows:
+        capacity = int(row["capacity"])
+        row["occupancy_bp"] = int(row["sold"]) * 10000 // capacity if capacity else 0
+    return rows
