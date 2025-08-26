@@ -17,10 +17,12 @@ from promptbook.performance_reports import (
     dark_days,
     double_performance_days,
     performances_between,
+    run_bookends,
+    venue_day_sheet,
     venue_load_by_month,
 )
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_date, parse_time
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
@@ -30,6 +32,8 @@ __all__ = [
     "dark_days",
     "double_performance_days",
     "performances_between",
+    "run_bookends",
+    "venue_day_sheet",
     "venue_load_by_month",
 ]
 
@@ -165,30 +169,6 @@ def performance_timing(conn: Conn, performance_id: int) -> dict[str, Any]:
     }
 
 
-def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any]]:
-    """Every performance at one venue on one day, in order.
-
-    Cancelled shows stay on the sheet marked as such: the
-    stage door still needs to know a company was expected.
-    """
-    get_venue(conn, venue_id)
-    day = parse_date("on", on).isoformat()
-    return query_dicts(
-        conn,
-        """
-        SELECT pf.id AS performance_id, p.code AS production_code,
-               p.title, pf.starts_at, pf.doors_at,
-               pf.running_minutes, pf.interval_minutes,
-               pf.status, pf.capacity
-        FROM performances pf
-        JOIN productions p ON p.id = pf.production_id
-        WHERE pf.venue_id = ? AND pf.performance_on = ?
-        ORDER BY pf.starts_at, p.code
-        """,
-        (venue_id, day),
-    )
-
-
 def reschedule_performance(
     conn: Conn,
     performance_id: int,
@@ -320,25 +300,3 @@ def venue_turnarounds(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, A
             }
         )
     return turnarounds
-
-
-def run_bookends(conn: Conn, production_id: int) -> dict[str, Any]:
-    """First and last played performances of a production."""
-    show_record = get_production(conn, production_id)
-    played_rows = query_dicts(
-        conn,
-        """
-        SELECT id AS performance_id, performance_on, starts_at, status
-        FROM performances
-        WHERE production_id = ? AND status != 'cancelled'
-        ORDER BY performance_on, starts_at
-        """,
-        (production_id,),
-    )
-    return {
-        "production_id": show_record.id,
-        "code": show_record.code,
-        "performances": len(played_rows),
-        "first": played_rows[0] if played_rows else None,
-        "last": played_rows[-1] if played_rows else None,
-    }

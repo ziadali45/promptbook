@@ -131,3 +131,17 @@ def test_issue_credit_note(db: sqlite3.Connection) -> None:
     assert note.amount_cents == 2500
     assert get_invoice(db, invoice_id).amount_cents == 7500
     assert list_credit_notes(db, invoice_id).total == 1
+
+
+def test_collection_efficiency(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import record_payment, set_invoice_status
+    from promptbook.receivables_reports import collection_efficiency
+
+    invoice_id = _invoice(db, "INV-21", "100.00")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    act(record_payment, db, paid_on="2027-02-01", invoice_id=invoice_id, amount_cents=4000)
+    report = collection_efficiency(db, as_of="2027-03-01")
+    assert report["billed_cents"] == 10000
+    assert report["collected_bp"] == 4000
+    assert report["overdue_cents"] == 6000
+    assert report["overdue_bp"] == 10000

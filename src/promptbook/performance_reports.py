@@ -12,6 +12,7 @@ from typing import Any
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date, parse_window
+from promptbook.venues import get_venue
 
 
 def performances_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -99,3 +100,80 @@ def dark_days(conn: Conn, production_id: int) -> list[dict[str, Any]]:
                 {"after": earlier.isoformat(), "before": later.isoformat(), "dark_days": idle}
             )
     return stretches
+
+
+def run_bookends(conn: Conn, production_id: int) -> dict[str, Any]:
+    """First and last played performances of a production."""
+    show_record = get_production(conn, production_id)
+    played_rows = query_dicts(
+        conn,
+        """
+        SELECT id AS performance_id, performance_on, starts_at, status
+        FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        ORDER BY performance_on, starts_at
+        """,
+        (production_id,),
+    )
+    return {
+        "production_id": show_record.id,
+        "code": show_record.code,
+        "performances": len(played_rows),
+        "first": played_rows[0] if played_rows else None,
+        "last": played_rows[-1] if played_rows else None,
+    }
+
+
+def occupancy_by_performance(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Seats sold against capacity for every performance.
+
+    Cancelled performances stay listed with their sales
+    so refunds owed are visible next to the house that
+    never happened.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, pf.performance_on,
+               pf.starts_at, pf.status, pf.capacity,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity END), 0) AS sold,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents END), 0) AS gross_cents
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.production_id = ?
+        GROUP BY pf.id
+        ORDER BY pf.performance_on, pf.starts_at
+        """,
+        (production_id,),
+    )
+    for row in rows:
+        capacity = int(row["capacity"])
+        row["occupancy_bp"] = int(row["sold"]) * 10000 // capacity if capacity else 0
+    return rows
+
+
+def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any]]:
+    """Every performance at one venue on one day, in order.
+
+    Cancelled shows stay on the sheet marked as such: the
+    stage door still needs to know a company was expected.
+    """
+    get_venue(conn, venue_id)
+    day = parse_date("on", on).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, p.code AS production_code,
+               p.title, pf.starts_at, pf.doors_at,
+               pf.running_minutes, pf.interval_minutes,
+               pf.status, pf.capacity
+        FROM performances pf
+        JOIN productions p ON p.id = pf.production_id
+        WHERE pf.venue_id = ? AND pf.performance_on = ?
+        ORDER BY pf.starts_at, p.code
+        """,
+        (venue_id, day),
+    )
