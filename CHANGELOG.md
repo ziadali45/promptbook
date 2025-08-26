@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-28
+
+### Added
+
+- Collection efficiency report and occupancy by
+  performance report.
+
+### Changed
+
+- Run bookends and venue day sheet moved beside the
+  performance reports; performances re-exports them.
+
 ## [0.29.0] - 2026-12-28
 
 ### Added
