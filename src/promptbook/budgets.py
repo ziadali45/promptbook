@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.budget_reports import budget_totals, budget_variance
+from promptbook.budget_reports import budget_totals, budget_variance, overspend_lines
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
@@ -13,7 +13,7 @@ from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["budget_totals", "budget_variance"]
+__all__ = ["budget_totals", "budget_variance", "overspend_lines"]
 
 CATEGORIES = (
     "venue",
@@ -102,30 +102,6 @@ set_line_status = status_setter(
     TRANSITIONS,
     guard=_approval_guard,
 )
-
-
-def overspend_lines(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Budget lines whose actuals already exceed the plan.
-
-    Only live lines count: a closed line's overspend is
-    history, while an approved or draft line over plan is
-    still a decision somebody has to fund or cut.
-    """
-    get_production(conn, production_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT id AS budget_line_id, category, description,
-               planned_cents, committed_cents, actual_cents,
-               actual_cents - planned_cents AS overspend_cents,
-               status
-        FROM budget_lines
-        WHERE production_id = ? AND status != 'closed'
-          AND actual_cents > planned_cents
-        ORDER BY overspend_cents DESC, category
-        """,
-        (production_id,),
-    )
 
 
 def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
