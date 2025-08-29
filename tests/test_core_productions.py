@@ -123,3 +123,12 @@ def test_openings_by_week(db: sqlite3.Connection) -> None:
     weeks = openings_by_week(db)
     assert weeks[0]["openings"] == 1
     assert weeks[0]["production_codes"] == "PROD-HAMLET"
+
+
+def test_season_load(db: sqlite3.Connection) -> None:
+    from promptbook.production_reports import season_load
+
+    make_production(db)
+    rows = season_load(db, since="2027-01-01", until="2027-12-31")
+    assert rows
+    assert sum(int(row["openings"]) for row in rows) == 1
