@@ -10,6 +10,7 @@
 - [People depth](people-depth.md)
 - [Touring](touring.md)
 - [Finance](finance.md)
+- [Core depth](core-depth.md)
 - [Audience and front of house](audience.md)
 - [Technical and stage management](technical.md)
 - [Marketing](marketing.md)

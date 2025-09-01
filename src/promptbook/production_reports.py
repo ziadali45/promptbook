@@ -172,3 +172,38 @@ def casting_coverage(conn: Conn) -> list[dict[str, Any]]:
         )
         casting_show["uncast_roles"] = int(casting_show["roles"]) - int(casting_show["cast_roles"])
     return coverage
+
+
+def season_load(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Productions, performances, and rehearsals per month.
+
+    A season view for the board: months with two openings
+    and a full rehearsal schedule are where the company
+    breaks, so the three counts sit side by side.
+    """
+    parse_window(since, until)
+    return query_dicts(
+        conn,
+        """
+        SELECT month,
+               SUM(kind = 'opening') AS openings,
+               SUM(kind = 'performance') AS performances,
+               SUM(kind = 'rehearsal') AS rehearsals
+        FROM (
+            SELECT substr(opens_on, 1, 7) AS month, 'opening' AS kind
+            FROM productions
+            WHERE opens_on BETWEEN ? AND ?
+            UNION ALL
+            SELECT substr(performance_on, 1, 7), 'performance'
+            FROM performances
+            WHERE performance_on BETWEEN ? AND ? AND status != 'cancelled'
+            UNION ALL
+            SELECT substr(rehearsal_on, 1, 7), 'rehearsal'
+            FROM rehearsals
+            WHERE rehearsal_on BETWEEN ? AND ?
+        )
+        GROUP BY month
+        ORDER BY month
+        """,
+        (since, until, since, until, since, until),
+    )

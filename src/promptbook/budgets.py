@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.budget_reports import budget_totals, budget_variance
+from promptbook.budget_reports import budget_totals, budget_variance, overspend_lines
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
@@ -13,7 +13,7 @@ from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["budget_totals", "budget_variance"]
+__all__ = ["budget_totals", "budget_variance", "overspend_lines"]
 
 CATEGORIES = (
     "venue",
@@ -102,30 +102,6 @@ set_line_status = status_setter(
     TRANSITIONS,
     guard=_approval_guard,
 )
-
-
-def overspend_lines(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Budget lines whose actuals already exceed the plan.
-
-    Only live lines count: a closed line's overspend is
-    history, while an approved or draft line over plan is
-    still a decision somebody has to fund or cut.
-    """
-    get_production(conn, production_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT id AS budget_line_id, category, description,
-               planned_cents, committed_cents, actual_cents,
-               actual_cents - planned_cents AS overspend_cents,
-               status
-        FROM budget_lines
-        WHERE production_id = ? AND status != 'closed'
-          AND actual_cents > planned_cents
-        ORDER BY overspend_cents DESC, category
-        """,
-        (production_id,),
-    )
 
 
 def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
@@ -311,3 +287,37 @@ def category_forecast(conn: Conn, production_id: int) -> list[dict[str, Any]]:
             category_row["forecast_cents"]
         )
     return forecast_rows
+
+
+def burn_rate(conn: Conn, production_id: int, *, elapsed_bp: int) -> dict[str, Any]:
+    """Spend pace against how far through the run we are.
+
+    ``elapsed_bp`` is the caller's measure of progress
+    (rehearsals done, performances played); burn ahead
+    of it by more than a tenth flags the production.
+    """
+    get_production(conn, production_id)
+    if not 0 <= elapsed_bp <= 10000:
+        raise conflict("elapsed_bp_range", "elapsed_bp must be within 0..10000")
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(planned_cents), 0) AS planned_cents,
+               COALESCE(SUM(committed_cents), 0) AS committed_cents,
+               COALESCE(SUM(actual_cents), 0) AS actual_cents
+        FROM budget_lines
+        WHERE production_id = ? AND status != 'closed'
+        """,
+        (production_id,),
+    ).fetchone()
+    planned, committed, actual = int(row[0]), int(row[1]), int(row[2])
+    spent_bp = actual * 10000 // planned if planned else 0
+    return {
+        "production_id": production_id,
+        "planned_cents": planned,
+        "committed_cents": committed,
+        "actual_cents": actual,
+        "elapsed_bp": elapsed_bp,
+        "spent_bp": spent_bp,
+        "ahead_bp": spent_bp - elapsed_bp,
+        "burning_fast": spent_bp - elapsed_bp > 1000,
+    }

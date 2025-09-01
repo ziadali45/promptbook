@@ -6,6 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-28
+
+### Added
+
+- Budget burn rate against run progress and season
+  load by month.
+- Core-depth documentation for the waitlist, budget
+  transfers, credit notes, and period closes.
+
+### Changed
+
+- Overspend report moved beside the budget reports;
+  budgets re-exports it.
+
 ## [0.30.0] - 2026-12-28
 
 ### Added

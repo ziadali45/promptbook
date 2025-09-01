@@ -68,3 +68,27 @@ def budget_burn_by_production(conn: Conn) -> list[dict[str, Any]]:
         burn["burn_bp"] = share_bp(int(burn["actual_cents"]), int(burn["planned_cents"]))
         burn["remaining_cents"] = int(burn["planned_cents"]) - int(burn["actual_cents"])
     return burns
+
+
+def overspend_lines(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Budget lines whose actuals already exceed the plan.
+
+    Only live lines count: a closed line's overspend is
+    history, while an approved or draft line over plan is
+    still a decision somebody has to fund or cut.
+    """
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS budget_line_id, category, description,
+               planned_cents, committed_cents, actual_cents,
+               actual_cents - planned_cents AS overspend_cents,
+               status
+        FROM budget_lines
+        WHERE production_id = ? AND status != 'closed'
+          AND actual_cents > planned_cents
+        ORDER BY overspend_cents DESC, category
+        """,
+        (production_id,),
+    )

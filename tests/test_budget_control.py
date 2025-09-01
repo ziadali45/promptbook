@@ -179,3 +179,15 @@ def test_transfer_history(db: sqlite3.Connection) -> None:
     assert rows[0]["from_category"] == "set"
     assert rows[0]["to_category"] == "costume"
     assert rows[0]["amount_cents"] == 3000
+
+
+def test_burn_rate(db: sqlite3.Connection) -> None:
+    from promptbook.budgets import burn_rate, record_actual
+
+    show = make_production(db)
+    line = act(create_line, db, show.id, category="set", planned_cents="100.00")
+    act(record_actual, db, line.id, amount_cents=6000)
+    report = burn_rate(db, show.id, elapsed_bp=2500)
+    assert report["spent_bp"] == 6000
+    assert report["ahead_bp"] == 3500
+    assert report["burning_fast"] is True
