@@ -258,3 +258,15 @@ def test_door_list_groups_buyers(db: sqlite3.Connection) -> None:
     rows = door_list(db, evening_id)
     assert len(rows) == 1
     assert rows[0]["tickets"] == 3 and rows[0]["orders"] == 2
+
+
+def test_advance_sales_curve(db: sqlite3.Connection) -> None:
+    from promptbook.box_office_reports import advance_sales_curve
+    from promptbook.ticketing import sell_tickets
+
+    evening_id, standard_id = _on_sale(db)
+    act(sell_tickets, db, evening_id, standard_id, quantity=2, sold_on="2027-02-01")
+    act(sell_tickets, db, evening_id, standard_id, quantity=3, sold_on="2027-02-20")
+    curve = advance_sales_curve(db, evening_id)
+    assert [row["cumulative_seats"] for row in curve] == [2, 5]
+    assert curve[0]["days_before"] > curve[1]["days_before"]

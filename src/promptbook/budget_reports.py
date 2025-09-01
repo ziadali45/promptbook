@@ -92,3 +92,13 @@ def overspend_lines(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Each category's share of the planned budget, in bp."""
+    rows = budget_variance(conn, production_id)
+    planned_total = sum(int(row["planned_cents"]) for row in rows)
+    for row in rows:
+        planned = int(row["planned_cents"])
+        row["share_bp"] = planned * 10000 // planned_total if planned_total else 0
+    return rows

@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.32.0] - 2024-12-28
+
+### Added
+
+- Payment lag by customer and advance sales curve
+  reports.
+
+### Changed
+
+- Category share and box-office yield moved beside
+  their report modules; originals re-export them.
+
 ## [0.31.0] - 2024-12-28
 
 ### Added
