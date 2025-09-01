@@ -145,3 +145,16 @@ def test_collection_efficiency(db: sqlite3.Connection) -> None:
     assert report["collected_bp"] == 4000
     assert report["overdue_cents"] == 6000
     assert report["overdue_bp"] == 10000
+
+
+def test_payment_lag(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import record_payment, set_invoice_status
+    from promptbook.receivables_reports import payment_lag
+
+    invoice_id = _invoice(db, "INV-31", "100.00")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    act(record_payment, db, paid_on="2027-02-04", invoice_id=invoice_id, amount_cents=10000)
+    rows = payment_lag(db)
+    assert rows[0]["customer"] == "Grand Theatre"
+    assert rows[0]["avg_days"] == 30
+    assert rows[0]["paid_cents"] == 10000
