@@ -124,3 +124,34 @@ def collection_efficiency(conn: Conn, *, as_of: str) -> dict[str, Any]:
         "collected_bp": collected * 10000 // billed if billed else 0,
         "overdue_bp": overdue * 10000 // outstanding if outstanding else 0,
     }
+
+
+def payment_lag(conn: Conn) -> list[dict[str, Any]]:
+    """Average days from issue to payment, per customer.
+
+    Only fully paid invoices count, and lag is measured
+    to the last payment, so part-payments do not flatter
+    a slow payer.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT i.customer,
+               COUNT(*) AS paid_invoices,
+               CAST(AVG(julianday(last_paid.paid_on)
+                        - julianday(i.issued_on)) AS INTEGER) AS avg_days,
+               CAST(MAX(julianday(last_paid.paid_on)
+                        - julianday(i.issued_on)) AS INTEGER) AS slowest_days,
+               SUM(i.amount_cents) AS paid_cents
+        FROM invoices i
+        JOIN (
+            SELECT invoice_id, MAX(paid_on) AS paid_on
+            FROM payments
+            WHERE invoice_id IS NOT NULL
+            GROUP BY invoice_id
+        ) last_paid ON last_paid.invoice_id = i.id
+        WHERE i.status = 'paid'
+        GROUP BY i.customer
+        ORDER BY avg_days DESC, i.customer
+        """,
+    )
