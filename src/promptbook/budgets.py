@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.budget_reports import budget_totals, budget_variance, overspend_lines
+from promptbook.budget_reports import (
+    budget_totals,
+    budget_variance,
+    category_share,
+    overspend_lines,
+)
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
@@ -13,7 +18,7 @@ from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["budget_totals", "budget_variance", "overspend_lines"]
+__all__ = ["budget_totals", "budget_variance", "category_share", "overspend_lines"]
 
 CATEGORIES = (
     "venue",
@@ -102,16 +107,6 @@ set_line_status = status_setter(
     TRANSITIONS,
     guard=_approval_guard,
 )
-
-
-def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Each category's share of the planned budget, in bp."""
-    rows = budget_variance(conn, production_id)
-    planned_total = sum(int(row["planned_cents"]) for row in rows)
-    for row in rows:
-        planned = int(row["planned_cents"])
-        row["share_bp"] = planned * 10000 // planned_total if planned_total else 0
-    return rows
 
 
 def forecast_at_completion(conn: Conn, production_id: int) -> dict[str, Any]:
