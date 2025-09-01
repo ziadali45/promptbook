@@ -297,3 +297,35 @@ def comp_limit_status(conn: Conn, performance_id: int, *, limit_bp: int = 1000) 
         "over_limit": comps > allowed,
         "remaining_comps": max(allowed - comps, 0),
     }
+
+
+def advance_sales_curve(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Cumulative confirmed seats by days before curtain.
+
+    Marketing reads the shape, not the total: a curve
+    that only moves in the final week needs a different
+    push from one that sold steadily from on-sale.
+    """
+    performance = get_performance(conn, performance_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT CAST(julianday(?) - julianday(sold_on) AS INTEGER)
+                   AS days_before,
+               SUM(quantity) AS seats,
+               SUM(total_cents) AS gross_cents
+        FROM ticket_sales
+        WHERE performance_id = ? AND status = 'confirmed'
+        GROUP BY days_before
+        ORDER BY days_before DESC
+        """,
+        (performance.performance_on, performance_id),
+    )
+    running_seats = 0
+    running_gross = 0
+    for row in rows:
+        running_seats += int(row["seats"])
+        running_gross += int(row["gross_cents"])
+        row["cumulative_seats"] = running_seats
+        row["cumulative_gross_cents"] = running_gross
+    return rows
