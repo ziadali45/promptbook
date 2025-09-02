@@ -31,3 +31,27 @@ def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, An
     for bucket in journal_activity_rows:
         bucket["balanced"] = int(bucket["debit_cents"]) == int(bucket["credit_cents"])
     return journal_activity_rows
+
+
+def entries_by_month(conn: Conn) -> list[dict[str, Any]]:
+    """Posted volume and draft backlog per ledger month.
+
+    The draft count is the close-readiness signal: a
+    month with drafts cannot close, however old it is.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT substr(e.entry_on, 1, 7) AS month,
+               COUNT(DISTINCT CASE WHEN e.status = 'posted' THEN e.id END)
+                   AS posted_entries,
+               COUNT(DISTINCT CASE WHEN e.status = 'draft' THEN e.id END)
+                   AS draft_entries,
+               COALESCE(SUM(CASE WHEN e.status = 'posted'
+                                 THEN l.debit_cents END), 0) AS posted_cents
+        FROM journal_entries e
+        LEFT JOIN journal_lines l ON l.entry_id = e.id
+        GROUP BY month
+        ORDER BY month
+        """,
+    )
