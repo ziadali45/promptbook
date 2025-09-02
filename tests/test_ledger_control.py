@@ -118,3 +118,18 @@ def test_posting_into_closed_period_refused(db: sqlite3.Connection) -> None:
     late = act(copy_entry, db, original.id, entry_on="2027-01-25")
     with raises_code("period_closed"):
         act(set_entry_status, db, late.id, status="posted")
+
+
+def test_entries_by_month(db: sqlite3.Connection) -> None:
+    from promptbook.ledger_reports import entries_by_month
+
+    _posted(db)
+    rows = entries_by_month(db)
+    assert rows == [
+        {
+            "month": "2027-01",
+            "posted_entries": 1,
+            "draft_entries": 0,
+            "posted_cents": 8000,
+        }
+    ]

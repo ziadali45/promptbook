@@ -9,6 +9,7 @@ from promptbook.budget_reports import (
     budget_totals,
     budget_variance,
     category_share,
+    forecast_at_completion,
     overspend_lines,
 )
 from promptbook.errors import conflict
@@ -18,7 +19,13 @@ from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["budget_totals", "budget_variance", "category_share", "overspend_lines"]
+__all__ = [
+    "budget_totals",
+    "budget_variance",
+    "category_share",
+    "forecast_at_completion",
+    "overspend_lines",
+]
 
 CATEGORIES = (
     "venue",
@@ -107,39 +114,6 @@ set_line_status = status_setter(
     TRANSITIONS,
     guard=_approval_guard,
 )
-
-
-def forecast_at_completion(conn: Conn, production_id: int) -> dict[str, Any]:
-    """Expected final spend: actuals plus unspent commitments.
-
-    A line forecast is the greater of actual and committed,
-    because committed money is already owed even where the
-    invoice has not landed; planned-but-uncommitted money
-    is reported as headroom, not assumed spent.
-    """
-    get_production(conn, production_id)
-    row = conn.execute(
-        """
-        SELECT COALESCE(SUM(planned_cents), 0) AS planned_cents,
-               COALESCE(SUM(MAX(actual_cents, committed_cents)), 0)
-                   AS forecast_cents,
-               COALESCE(SUM(actual_cents), 0) AS actual_cents,
-               COALESCE(SUM(committed_cents), 0) AS committed_cents
-        FROM budget_lines
-        WHERE production_id = ? AND status != 'closed'
-        """,
-        (production_id,),
-    ).fetchone()
-    planned, forecast = int(row[0]), int(row[1])
-    return {
-        "production_id": production_id,
-        "planned_cents": planned,
-        "forecast_cents": forecast,
-        "actual_cents": int(row[2]),
-        "committed_cents": int(row[3]),
-        "headroom_cents": planned - forecast,
-        "over_plan": forecast > planned,
-    }
 
 
 def commit_spend(
