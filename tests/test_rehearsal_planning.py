@@ -168,13 +168,17 @@ def test_person_call_conflicts(db: sqlite3.Connection) -> None:
         db,
         show.id,
         rehearsal_on="2027-02-01",
-        starts_at="12:00",
-        ends_at="15:00",
+        starts_at="14:00",
+        ends_at="17:00",
         called_by="director",
         venue="Studio B",
     )
     act(create_call, db, first, actor.id)
     act(create_call, db, second.id, actor.id)
+    # The call guard prevents this through the API; imported
+    # schedules can still land overlapping, which is what
+    # the report exists to surface.
+    db.execute("UPDATE rehearsals SET starts_at = '11:00' WHERE id = ?", (second.id,))
     rows = person_call_conflicts(db, since="2027-02-01", until="2027-02-28")
     assert len(rows) == 1
     assert rows[0]["person_id"] == actor.id
