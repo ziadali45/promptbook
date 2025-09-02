@@ -362,3 +362,39 @@ def room_utilisation(conn: Conn, *, since: str, until: str) -> list[dict[str, An
         """,
         (start, end),
     )
+
+
+def person_call_conflicts(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """People called to overlapping rehearsals on one day.
+
+    Two productions rehearsing at once is normal; the
+    same person called to both is not. Excused absences
+    are excluded because that call is already resolved.
+    """
+    start = parse_date("since", since).isoformat()
+    end = parse_date("until", until).isoformat()
+    if end < start:
+        raise conflict("window_inverted", "until must not precede since")
+    return query_dicts(
+        conn,
+        """
+        SELECT p.id AS person_id, p.name AS person_name,
+               a.rehearsal_on,
+               a.id AS first_rehearsal_id, b.id AS second_rehearsal_id,
+               a.starts_at AS first_starts, a.ends_at AS first_ends,
+               b.starts_at AS second_starts, b.ends_at AS second_ends
+        FROM rehearsal_calls ca
+        JOIN rehearsals a ON a.id = ca.rehearsal_id
+        JOIN rehearsal_calls cb
+          ON cb.person_id = ca.person_id AND cb.id > ca.id
+        JOIN rehearsals b ON b.id = cb.rehearsal_id
+        JOIN people p ON p.id = ca.person_id
+        WHERE a.rehearsal_on = b.rehearsal_on
+          AND a.rehearsal_on BETWEEN ? AND ?
+          AND a.starts_at < b.ends_at AND b.starts_at < a.ends_at
+          AND ca.status NOT IN ('absent', 'excused')
+          AND cb.status NOT IN ('absent', 'excused')
+        ORDER BY a.rehearsal_on, p.name
+        """,
+        (start, end),
+    )

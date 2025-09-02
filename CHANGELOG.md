@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-28
+
+### Added
+
+- Person call-conflict report and journal entries by
+  month, with draft backlog per month.
+
+### Changed
+
+- Forecast at completion moved beside the budget
+  reports; budgets re-exports it.
+
 ## [0.32.0] - 2026-12-28
 
 ### Added

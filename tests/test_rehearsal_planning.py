@@ -153,3 +153,32 @@ def test_room_utilisation(db: sqlite3.Connection) -> None:
     _call(db, show.id, "2027-02-02")
     rows = room_utilisation(db, since="2027-02-01", until="2027-02-28")
     assert rows == [{"room": "Studio A", "rehearsals": 2, "minutes": 360, "productions": 1}]
+
+
+def test_person_call_conflicts(db: sqlite3.Connection) -> None:
+    from conftest import make_person
+    from promptbook.rehearsal_calls import create_call
+    from promptbook.rehearsals import person_call_conflicts, schedule_rehearsal
+
+    show = make_production(db)
+    actor = make_person(db)
+    first = _call(db, show.id, "2027-02-01")
+    second = act(
+        schedule_rehearsal,
+        db,
+        show.id,
+        rehearsal_on="2027-02-01",
+        starts_at="14:00",
+        ends_at="17:00",
+        called_by="director",
+        venue="Studio B",
+    )
+    act(create_call, db, first, actor.id)
+    act(create_call, db, second.id, actor.id)
+    # The call guard prevents this through the API; imported
+    # schedules can still land overlapping, which is what
+    # the report exists to surface.
+    db.execute("UPDATE rehearsals SET starts_at = '11:00' WHERE id = ?", (second.id,))
+    rows = person_call_conflicts(db, since="2027-02-01", until="2027-02-28")
+    assert len(rows) == 1
+    assert rows[0]["person_id"] == actor.id
