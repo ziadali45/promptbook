@@ -11,6 +11,7 @@ from typing import Any
 from promptbook.analytics_common import share_bp, window, with_share, with_total_share
 from promptbook.errors import conflict
 from promptbook.performances import get_performance
+from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
 
 
@@ -364,3 +365,33 @@ def box_office_yield(conn: Conn, performance_id: int) -> dict[str, Any]:
         "revenue_per_seat_cents": (gross // performance.capacity if performance.capacity else 0),
         "occupancy_bp": sold * 10000 // performance.capacity if performance.capacity else 0,
     }
+
+
+def channel_mix(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Confirmed sales share by channel for a production.
+
+    Online share drives booking-fee negotiations; comp
+    share is shown, not folded into box office, so the
+    paid mix stays honest.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT s.channel,
+               COUNT(*) AS orders,
+               SUM(s.quantity) AS tickets,
+               SUM(s.total_cents) AS gross_cents
+        FROM ticket_sales s
+        JOIN performances pf ON pf.id = s.performance_id
+        WHERE pf.production_id = ? AND s.status = 'confirmed'
+        GROUP BY s.channel
+        ORDER BY gross_cents DESC, s.channel
+        """,
+        (production_id,),
+    )
+    total_tickets = sum(int(row["tickets"]) for row in rows)
+    for row in rows:
+        tickets = int(row["tickets"])
+        row["ticket_share_bp"] = tickets * 10000 // total_tickets if total_tickets else 0
+    return rows
