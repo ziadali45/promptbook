@@ -398,3 +398,36 @@ def person_call_conflicts(conn: Conn, *, since: str, until: str) -> list[dict[st
         """,
         (start, end),
     )
+
+
+def attendance_rate(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Call attendance per person for one production.
+
+    Excused calls leave the denominator; late counts as
+    attended but is shown separately, because a company
+    that is always late has a different problem from one
+    that does not show.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS person_id, p.name AS person_name,
+               COUNT(*) AS calls,
+               SUM(c.status IN ('attended', 'late')) AS attended,
+               SUM(c.status = 'late') AS late,
+               SUM(c.status = 'absent') AS absent,
+               SUM(c.status = 'excused') AS excused
+        FROM rehearsal_calls c
+        JOIN rehearsals r ON r.id = c.rehearsal_id
+        JOIN people p ON p.id = c.person_id
+        WHERE r.production_id = ?
+        GROUP BY p.id
+        ORDER BY p.name
+        """,
+        (production_id,),
+    )
+    for row in rows:
+        counted = int(row["calls"]) - int(row["excused"])
+        row["attendance_bp"] = int(row["attended"]) * 10000 // counted if counted else 0
+    return rows
