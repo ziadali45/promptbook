@@ -182,3 +182,18 @@ def test_person_call_conflicts(db: sqlite3.Connection) -> None:
     rows = person_call_conflicts(db, since="2027-02-01", until="2027-02-28")
     assert len(rows) == 1
     assert rows[0]["person_id"] == actor.id
+
+
+def test_attendance_rate(db: sqlite3.Connection) -> None:
+    from conftest import make_person
+    from promptbook.rehearsal_calls import create_call, set_call_status
+    from promptbook.rehearsals import attendance_rate
+
+    show = make_production(db)
+    actor = make_person(db)
+    rehearsal_id = _call(db, show.id, "2027-02-01")
+    call = act(create_call, db, rehearsal_id, actor.id)
+    act(set_call_status, db, call.id, status="attended")
+    rows = attendance_rate(db, show.id)
+    assert rows[0]["person_id"] == actor.id
+    assert rows[0]["attendance_bp"] == 10000
