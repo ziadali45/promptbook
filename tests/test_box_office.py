@@ -270,3 +270,25 @@ def test_advance_sales_curve(db: sqlite3.Connection) -> None:
     curve = advance_sales_curve(db, evening_id)
     assert [row["cumulative_seats"] for row in curve] == [2, 5]
     assert curve[0]["days_before"] > curve[1]["days_before"]
+
+
+def test_channel_mix(db: sqlite3.Connection) -> None:
+    from promptbook.box_office_reports import channel_mix
+    from promptbook.performances import get_performance
+    from promptbook.ticketing import sell_tickets
+
+    evening_id, standard_id = _on_sale(db)
+    act(sell_tickets, db, evening_id, standard_id, quantity=3, sold_on="2027-02-01")
+    act(
+        sell_tickets,
+        db,
+        evening_id,
+        standard_id,
+        quantity=1,
+        sold_on="2027-02-01",
+        channel="online",
+    )
+    rows = channel_mix(db, get_performance(db, evening_id).production_id)
+    assert rows[0]["channel"] == "box_office"
+    assert rows[0]["ticket_share_bp"] == 7500
+    assert rows[1]["channel"] == "online"
