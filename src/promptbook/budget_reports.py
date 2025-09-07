@@ -135,3 +135,27 @@ def forecast_at_completion(conn: Conn, production_id: int) -> dict[str, Any]:
         "headroom_cents": planned - forecast,
         "over_plan": forecast > planned,
     }
+
+
+def contingency_status(
+    conn: Conn, production_id: int, *, contingency_bp: int = 1000
+) -> dict[str, Any]:
+    """Forecast spend against plan plus contingency allowance.
+
+    Contingency is a slice of the planned total held for
+    the unknown; this reports whether forecast spend has
+    started eating it, and by how much.
+    """
+    forecast = forecast_at_completion(conn, production_id)
+    planned = int(forecast["planned_cents"])
+    allowance = planned * contingency_bp // 10000
+    forecast_cents = int(forecast["forecast_cents"])
+    return {
+        "production_id": production_id,
+        "planned_cents": planned,
+        "contingency_bp": contingency_bp,
+        "contingency_cents": allowance,
+        "forecast_cents": forecast_cents,
+        "contingency_used_cents": max(forecast_cents - planned, 0),
+        "within_contingency": forecast_cents <= planned + allowance,
+    }

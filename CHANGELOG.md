@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-28
+
+### Added
+
+- Channel mix by production and rehearsal attendance
+  rate reports.
+
+### Changed
+
+- Contingency status moved beside the budget reports;
+  budgets re-exports it.
+
 ## [0.33.0] - 2026-12-28
 
 ### Added
