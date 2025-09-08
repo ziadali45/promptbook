@@ -177,3 +177,36 @@ def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any
         """,
         (venue_id, day),
     )
+
+
+def sellout_performances(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Performances at or near capacity, fullest first.
+
+    Near means nine tenths full: those are the nights a
+    waitlist or an added performance would have paid.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, pf.performance_on,
+               pf.starts_at, pf.capacity,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity END), 0) AS sold
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.production_id = ? AND pf.status != 'cancelled'
+          AND pf.capacity > 0
+        GROUP BY pf.id
+        ORDER BY sold * 1.0 / pf.capacity DESC, pf.performance_on
+        """,
+        (production_id,),
+    )
+    full = []
+    for row in rows:
+        occupancy_bp = int(row["sold"]) * 10000 // int(row["capacity"])
+        if occupancy_bp >= 9000:
+            row["occupancy_bp"] = occupancy_bp
+            row["sold_out"] = occupancy_bp >= 10000
+            full.append(row)
+    return full
