@@ -207,3 +207,38 @@ def season_load(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
         """,
         (since, until, since, until, since, until),
     )
+
+
+def company_size(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Cast, covers, and uncast roles for one production.
+
+    A role with only a cover is not cast; the counts
+    keep principals and covers apart so understudy
+    depth is visible rather than inflating the company.
+    """
+    row = conn.execute(
+        """
+        SELECT COUNT(DISTINCT r.id) AS roles,
+               COUNT(DISTINCT CASE WHEN c.is_cover = 0
+                                    AND c.status = 'confirmed'
+                                   THEN c.person_id END) AS principals,
+               COUNT(DISTINCT CASE WHEN c.is_cover = 1
+                                    AND c.status = 'confirmed'
+                                   THEN c.person_id END) AS covers,
+               COUNT(DISTINCT r.id)
+                 - COUNT(DISTINCT CASE WHEN c.is_cover = 0
+                                        AND c.status = 'confirmed'
+                                       THEN r.id END) AS roles_unconfirmed
+        FROM roles r
+        LEFT JOIN castings c ON c.role_id = r.id
+        WHERE r.production_id = ?
+        """,
+        (production_id,),
+    ).fetchone()
+    return {
+        "production_id": production_id,
+        "roles": int(row[0]),
+        "principals": int(row[1]),
+        "covers": int(row[2]),
+        "roles_unconfirmed": int(row[3]),
+    }

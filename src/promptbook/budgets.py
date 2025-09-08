@@ -10,6 +10,7 @@ from promptbook.budget_reports import (
     budget_variance,
     category_share,
     contingency_status,
+    draft_lines_awaiting,
     forecast_at_completion,
     overspend_lines,
 )
@@ -25,6 +26,7 @@ __all__ = [
     "budget_variance",
     "category_share",
     "contingency_status",
+    "draft_lines_awaiting",
     "forecast_at_completion",
     "overspend_lines",
 ]
@@ -194,22 +196,6 @@ def approve_all_lines(
             now=now,
         )
     return len(drafts)
-
-
-def draft_lines_awaiting(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Draft budget lines still awaiting approval, largest first."""
-    get_production(conn, production_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT id AS budget_line_id, category, description,
-               planned_cents, committed_cents, actual_cents, updated_at
-        FROM budget_lines
-        WHERE production_id = ? AND status = 'draft'
-        ORDER BY planned_cents DESC, category
-        """,
-        (production_id,),
-    )
 
 
 def category_forecast(conn: Conn, production_id: int) -> list[dict[str, Any]]:
