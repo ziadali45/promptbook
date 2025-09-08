@@ -55,3 +55,38 @@ def entries_by_month(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY month
         """,
     )
+
+
+def reversal_chain(conn: Conn, entry_id: int) -> list[dict[str, Any]]:
+    """An entry and every reversal that followed it.
+
+    Auditors ask what happened to a posting; the chain
+    walks reversal_of links forward from the original
+    and reports each step with its status.
+    """
+    chain: list[dict[str, Any]] = []
+    current: int | None = entry_id
+    seen: set[int] = set()
+    while current is not None and current not in seen:
+        seen.add(current)
+        row = conn.execute(
+            "SELECT id, entry_on, memo, status, reversal_of FROM journal_entries WHERE id = ?",
+            (current,),
+        ).fetchone()
+        if row is None:
+            break
+        chain.append(
+            {
+                "entry_id": int(row[0]),
+                "entry_on": row[1],
+                "memo": row[2],
+                "status": row[3],
+                "reversal_of": row[4],
+            }
+        )
+        nxt = conn.execute(
+            "SELECT id FROM journal_entries WHERE reversal_of = ? ORDER BY id",
+            (current,),
+        ).fetchone()
+        current = int(nxt[0]) if nxt is not None else None
+    return chain
