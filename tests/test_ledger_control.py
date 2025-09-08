@@ -133,3 +133,16 @@ def test_entries_by_month(db: sqlite3.Connection) -> None:
             "posted_cents": 8000,
         }
     ]
+
+
+def test_reversal_chain(db: sqlite3.Connection) -> None:
+    from promptbook.journals import list_entries, reverse_entry
+    from promptbook.ledger_reports import reversal_chain
+
+    _posted(db)
+    original = list_entries(db).items[0]
+    reversal = act(reverse_entry, db, original.id, entry_on="2027-01-15")
+    chain = reversal_chain(db, original.id)
+    assert [row["entry_id"] for row in chain] == [original.id, reversal.id]
+    assert chain[0]["status"] == "reversed"
+    assert chain[1]["reversal_of"] == original.id
