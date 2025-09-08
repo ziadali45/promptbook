@@ -132,3 +132,13 @@ def test_season_load(db: sqlite3.Connection) -> None:
     rows = season_load(db, since="2027-01-01", until="2027-12-31")
     assert rows
     assert sum(int(row["openings"]) for row in rows) == 1
+
+
+def test_company_size_empty(db: sqlite3.Connection) -> None:
+    from promptbook.production_reports import company_size
+
+    show = make_production(db)
+    size = company_size(db, show.id)
+    assert size["roles"] == 0
+    assert size["principals"] == 0
+    assert size["roles_unconfirmed"] == 0

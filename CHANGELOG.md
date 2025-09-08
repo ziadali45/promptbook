@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-28
+
+### Added
+
+- Company size and journal reversal chain reports.
+
+### Changed
+
+- Draft budget queue moved beside the budget reports;
+  budgets re-exports it.
+
 ## [0.34.0] - 2026-12-28
 
 ### Added
