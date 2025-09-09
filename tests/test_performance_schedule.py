@@ -141,3 +141,10 @@ def test_occupancy_by_performance(db: sqlite3.Connection) -> None:
     assert rows[0]["sold"] == 0
     assert rows[0]["occupancy_bp"] == 0
     assert rows[0]["capacity"] > 0
+
+
+def test_sellout_performances_empty(db: sqlite3.Connection) -> None:
+    from promptbook.performance_reports import sellout_performances
+
+    production_id, _performance_id = make_performance(db)
+    assert sellout_performances(db, production_id) == []
