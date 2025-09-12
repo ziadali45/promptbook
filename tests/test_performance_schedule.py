@@ -148,3 +148,13 @@ def test_sellout_performances_empty(db: sqlite3.Connection) -> None:
 
     production_id, _performance_id = make_performance(db)
     assert sellout_performances(db, production_id) == []
+
+
+def test_curtain_pattern(db: sqlite3.Connection) -> None:
+    from promptbook.performance_reports import curtain_pattern
+
+    production_id, _performance_id = make_performance(db)
+    pattern = curtain_pattern(db, production_id)
+    assert pattern["performances"] == 1
+    assert pattern["evenings"] == 1
+    assert pattern["matinees"] == 0
