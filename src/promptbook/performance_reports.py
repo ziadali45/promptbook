@@ -210,3 +210,33 @@ def sellout_performances(conn: Conn, production_id: int) -> list[dict[str, Any]]
             row["sold_out"] = occupancy_bp >= 10000
             full.append(row)
     return full
+
+
+def curtain_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Matinee and evening split of a production run.
+
+    Scheduling reads this against sales: a run heavy
+    with matinees that sell like evenings is leaving
+    the evening premium uncollected.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT starts_at, performance_on
+        FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        ORDER BY performance_on, starts_at
+        """,
+        (production_id,),
+    )
+    matinees = sum(1 for row in rows if str(row["starts_at"]) < "17:00")
+    evenings = len(rows) - matinees
+    return {
+        "production_id": production_id,
+        "performances": len(rows),
+        "matinees": matinees,
+        "evenings": evenings,
+        "matinee_share_bp": matinees * 10000 // len(rows) if rows else 0,
+        "first_curtain": rows[0]["starts_at"] if rows else None,
+    }
