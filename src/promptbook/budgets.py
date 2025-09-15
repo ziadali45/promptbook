@@ -8,6 +8,7 @@ from typing import Any
 from promptbook.budget_reports import (
     budget_totals,
     budget_variance,
+    category_forecast,
     category_share,
     contingency_status,
     draft_lines_awaiting,
@@ -17,13 +18,14 @@ from promptbook.budget_reports import (
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.store import Conn, Stamp
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 __all__ = [
     "budget_totals",
     "budget_variance",
+    "category_forecast",
     "category_share",
     "contingency_status",
     "draft_lines_awaiting",
@@ -196,30 +198,6 @@ def approve_all_lines(
             now=now,
         )
     return len(drafts)
-
-
-def category_forecast(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Forecast final spend per budget category."""
-    get_production(conn, production_id)
-    forecast_rows = query_dicts(
-        conn,
-        """
-        SELECT category,
-               SUM(planned_cents) AS planned_cents,
-               SUM(MAX(actual_cents, committed_cents)) AS forecast_cents,
-               SUM(actual_cents) AS actual_cents
-        FROM budget_lines
-        WHERE production_id = ? AND status != 'closed'
-        GROUP BY category
-        ORDER BY category
-        """,
-        (production_id,),
-    )
-    for category_row in forecast_rows:
-        category_row["headroom_cents"] = int(category_row["planned_cents"]) - int(
-            category_row["forecast_cents"]
-        )
-    return forecast_rows
 
 
 def burn_rate(conn: Conn, production_id: int, *, elapsed_bp: int) -> dict[str, Any]:

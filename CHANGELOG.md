@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-28
+
+### Added
+
+- Sellout performances, customer concentration, and
+  curtain pattern reports.
+
+### Changed
+
+- Category forecast moved beside the budget reports;
+  budgets re-exports it.
+
 ## [0.35.0] - 2026-12-28
 
 ### Added

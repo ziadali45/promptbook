@@ -177,3 +177,66 @@ def venue_day_sheet(conn: Conn, venue_id: int, *, on: str) -> list[dict[str, Any
         """,
         (venue_id, day),
     )
+
+
+def sellout_performances(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Performances at or near capacity, fullest first.
+
+    Near means nine tenths full: those are the nights a
+    waitlist or an added performance would have paid.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pf.id AS performance_id, pf.performance_on,
+               pf.starts_at, pf.capacity,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity END), 0) AS sold
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.production_id = ? AND pf.status != 'cancelled'
+          AND pf.capacity > 0
+        GROUP BY pf.id
+        ORDER BY sold * 1.0 / pf.capacity DESC, pf.performance_on
+        """,
+        (production_id,),
+    )
+    full = []
+    for row in rows:
+        occupancy_bp = int(row["sold"]) * 10000 // int(row["capacity"])
+        if occupancy_bp >= 9000:
+            row["occupancy_bp"] = occupancy_bp
+            row["sold_out"] = occupancy_bp >= 10000
+            full.append(row)
+    return full
+
+
+def curtain_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Matinee and evening split of a production run.
+
+    Scheduling reads this against sales: a run heavy
+    with matinees that sell like evenings is leaving
+    the evening premium uncollected.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT starts_at, performance_on
+        FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        ORDER BY performance_on, starts_at
+        """,
+        (production_id,),
+    )
+    matinees = sum(1 for row in rows if str(row["starts_at"]) < "17:00")
+    evenings = len(rows) - matinees
+    return {
+        "production_id": production_id,
+        "performances": len(rows),
+        "matinees": matinees,
+        "evenings": evenings,
+        "matinee_share_bp": matinees * 10000 // len(rows) if rows else 0,
+        "first_curtain": rows[0]["starts_at"] if rows else None,
+    }
