@@ -158,3 +158,17 @@ def test_payment_lag(db: sqlite3.Connection) -> None:
     assert rows[0]["customer"] == "Grand Theatre"
     assert rows[0]["avg_days"] == 30
     assert rows[0]["paid_cents"] == 10000
+
+
+def test_customer_concentration(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import set_invoice_status
+    from promptbook.receivables_reports import customer_concentration
+
+    first = _invoice(db, "INV-41", "100.00")
+    second = _invoice(db, "INV-42", "50.00")
+    act(set_invoice_status, db, first, status="sent")
+    act(set_invoice_status, db, second, status="sent")
+    report = customer_concentration(db)
+    assert report["customers"] == 1
+    assert report["largest_share_bp"] == 10000
+    assert report["outstanding_cents"] == 15000

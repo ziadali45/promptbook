@@ -155,3 +155,36 @@ def payment_lag(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY avg_days DESC, i.customer
         """,
     )
+
+
+def customer_concentration(conn: Conn) -> dict[str, Any]:
+    """How much of the receivable book one customer holds.
+
+    A single venue or sponsor dominating outstanding
+    invoices is a credit risk the ageing buckets do not
+    show; this names the largest exposure and its share.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT customer,
+               COUNT(*) AS open_invoices,
+               SUM(amount_cents - paid_cents) AS outstanding_cents
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid')
+        GROUP BY customer
+        ORDER BY outstanding_cents DESC, customer
+        """,
+    )
+    total = sum(int(row["outstanding_cents"]) for row in rows)
+    largest = rows[0] if rows else None
+    return {
+        "customers": len(rows),
+        "outstanding_cents": total,
+        "largest_customer": largest["customer"] if largest else None,
+        "largest_cents": int(largest["outstanding_cents"]) if largest else 0,
+        "largest_share_bp": (
+            int(largest["outstanding_cents"]) * 10000 // total if largest and total else 0
+        ),
+        "by_customer": rows,
+    }
