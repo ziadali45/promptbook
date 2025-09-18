@@ -11,6 +11,7 @@ from typing import Any
 
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_date
 
 
 def absence_followups(conn: Conn, production_id: int) -> list[dict[str, Any]]:
@@ -56,3 +57,31 @@ def focus_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+def rest_day_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Weekday pattern of rehearsal calls for a production.
+
+    Company agreements usually promise a rest day; this
+    counts calls per weekday so a schedule that quietly
+    rehearses seven days is visible at a glance.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        "SELECT rehearsal_on FROM rehearsals WHERE production_id = ?",
+        (production_id,),
+    )
+    names = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    counts = dict.fromkeys(names, 0)
+    for row in rows:
+        day = parse_date("rehearsal_on", str(row["rehearsal_on"]))
+        counts[names[day.weekday()]] += 1
+    quiet = [name for name, total in counts.items() if total == 0]
+    return {
+        "production_id": production_id,
+        "rehearsals": len(rows),
+        "by_weekday": counts,
+        "rest_weekdays": quiet,
+        "has_rest_day": bool(quiet) if rows else False,
+    }
