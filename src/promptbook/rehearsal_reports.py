@@ -35,3 +35,24 @@ def absence_followups(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+def focus_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Rehearsal minutes grouped by stated focus."""
+    get_production(conn, production_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT focus, COUNT(*) AS calls,
+               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
+                   - strftime('%s', rehearsal_on || ' ' || starts_at))
+                   / 60 AS INTEGER)) AS minutes,
+               MIN(rehearsal_on) AS first_called,
+               MAX(rehearsal_on) AS last_called
+        FROM rehearsals
+        WHERE production_id = ?
+        GROUP BY focus
+        ORDER BY minutes DESC, focus
+        """,
+        (production_id,),
+    )
