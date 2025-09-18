@@ -197,3 +197,14 @@ def test_attendance_rate(db: sqlite3.Connection) -> None:
     rows = attendance_rate(db, show.id)
     assert rows[0]["person_id"] == actor.id
     assert rows[0]["attendance_bp"] == 10000
+
+
+def test_rest_day_pattern(db: sqlite3.Connection) -> None:
+    from promptbook.rehearsal_reports import rest_day_pattern
+
+    show = make_production(db)
+    _call(db, show.id, "2027-02-01")
+    pattern = rest_day_pattern(db, show.id)
+    assert pattern["rehearsals"] == 1
+    assert pattern["has_rest_day"] is True
+    assert sum(pattern["by_weekday"].values()) == 1

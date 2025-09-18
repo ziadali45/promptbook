@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-28
+
+### Added
+
+- Rehearsal rest-day pattern report.
+
+### Changed
+
+- Absence follow-ups and focus summary moved to a
+  rehearsal reports module; rehearsals re-exports them.
+
 ## [0.36.0] - 2026-12-28
 
 ### Added
