@@ -9,9 +9,12 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
+from promptbook.rehearsal_reports import absence_followups
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time, parse_window
 from promptbook.validation import FieldSpec, clean_fields, require_present
+
+__all__ = ["absence_followups"]
 
 
 @dataclass(frozen=True)
@@ -287,30 +290,6 @@ def person_weekly_load(
         ORDER BY week_starting
         """,
         (person_id, since, until),
-    )
-
-
-def absence_followups(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Absent calls with no reason recorded, oldest first.
-
-    Company management chases these before the next
-    call; an excused absence already carries its reason
-    and never appears here.
-    """
-    get_production(conn, production_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT c.id AS call_id, p.code AS person_code, p.name AS person_name,
-               r.rehearsal_on, r.starts_at, r.focus
-        FROM rehearsal_calls c
-        JOIN rehearsals r ON r.id = c.rehearsal_id
-        JOIN people p ON p.id = c.person_id
-        WHERE r.production_id = ? AND c.status = 'absent'
-          AND c.absence_reason = ''
-        ORDER BY r.rehearsal_on, p.name
-        """,
-        (production_id,),
     )
 
 
