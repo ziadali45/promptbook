@@ -9,12 +9,12 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.rehearsal_reports import absence_followups
+from promptbook.rehearsal_reports import absence_followups, focus_summary
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date, parse_time, parse_window
 from promptbook.validation import FieldSpec, clean_fields, require_present
 
-__all__ = ["absence_followups"]
+__all__ = ["absence_followups", "focus_summary"]
 
 
 @dataclass(frozen=True)
@@ -290,27 +290,6 @@ def person_weekly_load(
         ORDER BY week_starting
         """,
         (person_id, since, until),
-    )
-
-
-def focus_summary(conn: Conn, production_id: int) -> list[dict[str, Any]]:
-    """Rehearsal minutes grouped by stated focus."""
-    get_production(conn, production_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT focus, COUNT(*) AS calls,
-               SUM(CAST((strftime('%s', rehearsal_on || ' ' || ends_at)
-                   - strftime('%s', rehearsal_on || ' ' || starts_at))
-                   / 60 AS INTEGER)) AS minutes,
-               MIN(rehearsal_on) AS first_called,
-               MAX(rehearsal_on) AS last_called
-        FROM rehearsals
-        WHERE production_id = ?
-        GROUP BY focus
-        ORDER BY minutes DESC, focus
-        """,
-        (production_id,),
     )
 
 
