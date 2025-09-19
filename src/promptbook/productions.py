@@ -13,12 +13,12 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.production_reports import opening_between, status_summary
+from promptbook.production_reports import opening_between, playwright_summary, status_summary
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
-__all__ = ["opening_between", "status_summary"]
+__all__ = ["opening_between", "playwright_summary", "status_summary"]
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
 _TRANSITIONS = {
@@ -184,28 +184,6 @@ def production_timeline(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         ORDER BY on_date, kind, label
         """,
         (production_id, production_id, production_id),
-    )
-
-
-def playwright_summary(conn: Conn) -> list[dict[str, Any]]:
-    """Productions per playwright, with run status mix.
-
-    Blank playwrights group under an empty name rather
-    than disappearing, so devised work is still counted.
-    """
-    return query_dicts(
-        conn,
-        """
-        SELECT playwright, COUNT(*) AS productions,
-               SUM(status = 'running') AS running,
-               SUM(status = 'closed') AS closed,
-               MIN(opens_on) AS first_opening,
-               MAX(closes_on) AS last_closing
-        FROM productions
-        WHERE active = 1
-        GROUP BY playwright
-        ORDER BY productions DESC, playwright
-        """,
     )
 
 
