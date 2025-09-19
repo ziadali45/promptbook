@@ -13,12 +13,22 @@ from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.production_reports import opening_between, playwright_summary, status_summary
+from promptbook.production_reports import (
+    opening_between,
+    overlapping_productions,
+    playwright_summary,
+    status_summary,
+)
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec
 
-__all__ = ["opening_between", "playwright_summary", "status_summary"]
+__all__ = [
+    "opening_between",
+    "overlapping_productions",
+    "playwright_summary",
+    "status_summary",
+]
 
 STATUSES = ("planned", "casting", "rehearsing", "tech", "running", "closed")
 _TRANSITIONS = {
@@ -184,31 +194,6 @@ def production_timeline(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         ORDER BY on_date, kind, label
         """,
         (production_id, production_id, production_id),
-    )
-
-
-def overlapping_productions(conn: Conn) -> list[dict[str, Any]]:
-    """Active productions whose runs overlap in the season.
-
-    Overlap is not an error — repertory companies run
-    shows in rotation — but casting and venue planning
-    need the pairs named explicitly.
-    """
-    return query_dicts(
-        conn,
-        """
-        SELECT a.code AS first_code, b.code AS second_code,
-               a.opens_on AS first_opens, a.closes_on AS first_closes,
-               b.opens_on AS second_opens, b.closes_on AS second_closes
-        FROM productions a
-        JOIN productions b ON b.id > a.id
-          AND a.opens_on IS NOT NULL AND a.closes_on IS NOT NULL
-          AND b.opens_on IS NOT NULL AND b.closes_on IS NOT NULL
-          AND a.opens_on <= b.closes_on AND b.opens_on <= a.closes_on
-        WHERE a.active = 1 AND b.active = 1
-          AND a.status != 'closed' AND b.status != 'closed'
-        ORDER BY a.opens_on, b.opens_on
-        """,
     )
 
 
