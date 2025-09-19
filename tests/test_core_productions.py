@@ -142,3 +142,13 @@ def test_company_size_empty(db: sqlite3.Connection) -> None:
     assert size["roles"] == 0
     assert size["principals"] == 0
     assert size["roles_unconfirmed"] == 0
+
+
+def test_run_length_distribution(db: sqlite3.Connection) -> None:
+    from promptbook.production_reports import run_length_distribution
+
+    make_production(db)
+    report = run_length_distribution(db)
+    assert report["productions"] == 1
+    assert report["buckets"]["2_to_4_weeks"] == 1
+    assert report["median_days"] == report["longest_days"]
