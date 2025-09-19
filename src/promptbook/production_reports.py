@@ -12,7 +12,7 @@ from typing import Any
 from promptbook.analytics_common import as_of_date, share_bp, with_share
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_window
+from promptbook.timeutil import parse_date, parse_window
 
 
 def opening_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -264,3 +264,40 @@ def playwright_summary(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY productions DESC, playwright
         """,
     )
+
+
+def run_length_distribution(conn: Conn) -> dict[str, Any]:
+    """How long productions run, bucketed by weeks.
+
+    Short runs and long runs need different marketing
+    and staffing; the buckets make the season shape
+    explicit instead of averaging it away.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT code, opens_on, closes_on FROM productions
+        WHERE active = 1 AND opens_on IS NOT NULL AND closes_on IS NOT NULL
+        ORDER BY opens_on, code
+        """,
+    )
+    buckets = {"under_2_weeks": 0, "2_to_4_weeks": 0, "over_4_weeks": 0}
+    lengths: list[int] = []
+    for row in rows:
+        opened = parse_date("opens_on", str(row["opens_on"]))
+        closed = parse_date("closes_on", str(row["closes_on"]))
+        days = (closed - opened).days + 1
+        lengths.append(days)
+        if days < 14:
+            buckets["under_2_weeks"] += 1
+        elif days <= 28:
+            buckets["2_to_4_weeks"] += 1
+        else:
+            buckets["over_4_weeks"] += 1
+    return {
+        "productions": len(rows),
+        "buckets": buckets,
+        "shortest_days": min(lengths) if lengths else None,
+        "longest_days": max(lengths) if lengths else None,
+        "median_days": sorted(lengths)[len(lengths) // 2] if lengths else None,
+    }
