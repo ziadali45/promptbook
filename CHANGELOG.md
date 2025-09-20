@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.38.0] - 2024-12-28
+
+### Added
+
+- Run length distribution report.
+
+### Changed
+
+- Playwright summary and overlapping productions moved
+  beside the production reports; productions re-exports
+  them.
+
 ## [0.37.0] - 2024-12-28
 
 ### Added
