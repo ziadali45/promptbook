@@ -12,7 +12,7 @@ from typing import Any
 from promptbook.analytics_common import as_of_date, share_bp, with_share
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_window
+from promptbook.timeutil import parse_date, parse_window
 
 
 def opening_between(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -242,3 +242,87 @@ def company_size(conn: Conn, production_id: int) -> dict[str, Any]:
         "covers": int(row[2]),
         "roles_unconfirmed": int(row[3]),
     }
+
+
+def playwright_summary(conn: Conn) -> list[dict[str, Any]]:
+    """Productions per playwright, with run status mix.
+
+    Blank playwrights group under an empty name rather
+    than disappearing, so devised work is still counted.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT playwright, COUNT(*) AS productions,
+               SUM(status = 'running') AS running,
+               SUM(status = 'closed') AS closed,
+               MIN(opens_on) AS first_opening,
+               MAX(closes_on) AS last_closing
+        FROM productions
+        WHERE active = 1
+        GROUP BY playwright
+        ORDER BY productions DESC, playwright
+        """,
+    )
+
+
+def run_length_distribution(conn: Conn) -> dict[str, Any]:
+    """How long productions run, bucketed by weeks.
+
+    Short runs and long runs need different marketing
+    and staffing; the buckets make the season shape
+    explicit instead of averaging it away.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT code, opens_on, closes_on FROM productions
+        WHERE active = 1 AND opens_on IS NOT NULL AND closes_on IS NOT NULL
+        ORDER BY opens_on, code
+        """,
+    )
+    buckets = {"under_2_weeks": 0, "2_to_4_weeks": 0, "over_4_weeks": 0}
+    lengths: list[int] = []
+    for row in rows:
+        opened = parse_date("opens_on", str(row["opens_on"]))
+        closed = parse_date("closes_on", str(row["closes_on"]))
+        days = (closed - opened).days + 1
+        lengths.append(days)
+        if days < 14:
+            buckets["under_2_weeks"] += 1
+        elif days <= 28:
+            buckets["2_to_4_weeks"] += 1
+        else:
+            buckets["over_4_weeks"] += 1
+    return {
+        "productions": len(rows),
+        "buckets": buckets,
+        "shortest_days": min(lengths) if lengths else None,
+        "longest_days": max(lengths) if lengths else None,
+        "median_days": sorted(lengths)[len(lengths) // 2] if lengths else None,
+    }
+
+
+def overlapping_productions(conn: Conn) -> list[dict[str, Any]]:
+    """Active productions whose runs overlap in the season.
+
+    Overlap is not an error — repertory companies run
+    shows in rotation — but casting and venue planning
+    need the pairs named explicitly.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT a.code AS first_code, b.code AS second_code,
+               a.opens_on AS first_opens, a.closes_on AS first_closes,
+               b.opens_on AS second_opens, b.closes_on AS second_closes
+        FROM productions a
+        JOIN productions b ON b.id > a.id
+          AND a.opens_on IS NOT NULL AND a.closes_on IS NOT NULL
+          AND b.opens_on IS NOT NULL AND b.closes_on IS NOT NULL
+          AND a.opens_on <= b.closes_on AND b.opens_on <= a.closes_on
+        WHERE a.active = 1 AND b.active = 1
+          AND a.status != 'closed' AND b.status != 'closed'
+        ORDER BY a.opens_on, b.opens_on
+        """,
+    )
