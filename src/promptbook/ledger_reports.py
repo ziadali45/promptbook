@@ -11,6 +11,7 @@ from typing import Any
 from promptbook.analytics_common import window
 from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_date
 
 
 def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -112,3 +113,43 @@ def largest_entries(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
         """,
         (limit,),
     )
+
+
+def dormant_accounts(conn: Conn, *, as_of: str, quiet_days: int = 180) -> list[dict[str, Any]]:
+    """Active accounts with no posted lines for a while.
+
+    Dormant accounts are chart-of-accounts clutter and,
+    occasionally, where a forgotten balance hides; the
+    last activity date is reported so the reviewer can
+    tell never-used from merely quiet.
+    """
+    reference = parse_date("as_of", as_of)
+    if quiet_days <= 0:
+        raise conflict("quiet_days_required", "quiet_days must be positive")
+    rows = query_dicts(
+        conn,
+        """
+        SELECT a.id AS account_id, a.code, a.name, a.kind,
+               MAX(e.entry_on) AS last_entry_on,
+               COUNT(l.id) AS posted_lines
+        FROM accounts a
+        LEFT JOIN journal_lines l ON l.account_id = a.id
+        LEFT JOIN journal_entries e
+          ON e.id = l.entry_id AND e.status IN ('posted', 'reversed')
+        WHERE a.active = 1
+        GROUP BY a.id
+        ORDER BY a.code
+        """,
+    )
+    dormant = []
+    for row in rows:
+        last = row["last_entry_on"]
+        if last is None:
+            row["quiet_days"] = None
+            dormant.append(row)
+            continue
+        idle = (reference - parse_date("entry_on", str(last))).days
+        if idle >= quiet_days:
+            row["quiet_days"] = idle
+            dormant.append(row)
+    return dormant
