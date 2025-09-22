@@ -172,3 +172,15 @@ def test_customer_concentration(db: sqlite3.Connection) -> None:
     assert report["customers"] == 1
     assert report["largest_share_bp"] == 10000
     assert report["outstanding_cents"] == 15000
+
+
+def test_due_next_days(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import set_invoice_status
+    from promptbook.receivables_reports import due_next_days
+
+    invoice_id = _invoice(db, "INV-51", "100.00")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    report = due_next_days(db, as_of="2027-01-25", days=14)
+    assert report["invoices_due"] == 1
+    assert report["incoming_cents"] == 10000
+    assert report["net_cents"] == 10000
