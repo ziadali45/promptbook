@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-28
+
+### Added
+
+- Due-next-days cash view for receivables and payables.
+
+### Changed
+
+- Invoice and bill ageing buckets moved beside the
+  receivables reports; invoices re-exports them.
+
 ## [0.38.0] - 2026-12-28
 
 ### Added
