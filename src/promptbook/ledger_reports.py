@@ -9,7 +9,9 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import window
+from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
+from promptbook.timeutil import parse_date
 
 
 def journal_activity(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
@@ -90,3 +92,86 @@ def reversal_chain(conn: Conn, entry_id: int) -> list[dict[str, Any]]:
         ).fetchone()
         current = int(nxt[0]) if nxt is not None else None
     return chain
+
+
+def largest_entries(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Largest posted journal entries by debit value."""
+    if limit <= 0:
+        raise conflict("limit_required", "limit must be positive")
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COUNT(l.id) AS lines
+        FROM journal_entries e
+        JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status IN ('posted', 'reversed')
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY debit_cents DESC, e.entry_on
+        LIMIT ?
+        """,
+        (limit,),
+    )
+
+
+def dormant_accounts(conn: Conn, *, as_of: str, quiet_days: int = 180) -> list[dict[str, Any]]:
+    """Active accounts with no posted lines for a while.
+
+    Dormant accounts are chart-of-accounts clutter and,
+    occasionally, where a forgotten balance hides; the
+    last activity date is reported so the reviewer can
+    tell never-used from merely quiet.
+    """
+    reference = parse_date("as_of", as_of)
+    if quiet_days <= 0:
+        raise conflict("quiet_days_required", "quiet_days must be positive")
+    rows = query_dicts(
+        conn,
+        """
+        SELECT a.id AS account_id, a.code, a.name, a.kind,
+               MAX(e.entry_on) AS last_entry_on,
+               COUNT(l.id) AS posted_lines
+        FROM accounts a
+        LEFT JOIN journal_lines l ON l.account_id = a.id
+        LEFT JOIN journal_entries e
+          ON e.id = l.entry_id AND e.status IN ('posted', 'reversed')
+        WHERE a.active = 1
+        GROUP BY a.id
+        ORDER BY a.code
+        """,
+    )
+    dormant = []
+    for row in rows:
+        last = row["last_entry_on"]
+        if last is None:
+            row["quiet_days"] = None
+            dormant.append(row)
+            continue
+        idle = (reference - parse_date("entry_on", str(last))).days
+        if idle >= quiet_days:
+            row["quiet_days"] = idle
+            dormant.append(row)
+    return dormant
+
+
+def search_entries(conn: Conn, *, text: str) -> list[dict[str, Any]]:
+    """Journal entries whose memo contains the search text.
+
+    LIKE wildcards in the needle are escaped, so a memo
+    search for a literal percent sign stays literal.
+    """
+    needle = text.strip()
+    if not needle:
+        raise conflict("search_text_required", "search text is required")
+    escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return query_dicts(
+        conn,
+        """
+        SELECT id AS entry_id, entry_on, memo, status, production_id
+        FROM journal_entries
+        WHERE memo LIKE '%' || ? || '%' ESCAPE '\\'
+        ORDER BY entry_on, id
+        """,
+        (escaped,),
+    )

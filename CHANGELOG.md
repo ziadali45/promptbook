@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.40.0] - 2024-12-28
+
+### Added
+
+- Dormant accounts report.
+
+### Changed
+
+- Largest entries and memo search moved beside the
+  ledger reports; journals re-exports them.
+
 ## [0.39.0] - 2024-12-28
 
 ### Added
