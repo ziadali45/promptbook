@@ -8,7 +8,7 @@ from typing import Any
 from promptbook.accounts import get_account
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.ledger_reports import largest_entries
+from promptbook.ledger_reports import largest_entries, search_entries
 from promptbook.period_closes import period_is_closed, period_of
 from promptbook.productions import get_production
 from promptbook.store import Conn, Stamp, mutation, query_dicts
@@ -16,7 +16,7 @@ from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
-__all__ = ["largest_entries"]
+__all__ = ["largest_entries", "search_entries"]
 
 STATUSES = ("draft", "posted", "reversed")
 TRANSITIONS = {
@@ -382,25 +382,3 @@ def account_ledger(conn: Conn, account_id: int) -> list[dict[str, Any]]:
         balance += int(row["debit_cents"]) - int(row["credit_cents"])
         row["balance_cents"] = balance
     return rows
-
-
-def search_entries(conn: Conn, *, text: str) -> list[dict[str, Any]]:
-    """Journal entries whose memo contains the search text.
-
-    LIKE wildcards in the needle are escaped, so a memo
-    search for a literal percent sign stays literal.
-    """
-    needle = text.strip()
-    if not needle:
-        raise conflict("search_text_required", "search text is required")
-    escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return query_dicts(
-        conn,
-        """
-        SELECT id AS entry_id, entry_on, memo, status, production_id
-        FROM journal_entries
-        WHERE memo LIKE '%' || ? || '%' ESCAPE '\\'
-        ORDER BY entry_on, id
-        """,
-        (escaped,),
-    )
