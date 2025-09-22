@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import as_of_date, with_share
+from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
 
@@ -211,3 +212,42 @@ def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (day, day, day),
     )
+
+
+def due_next_days(conn: Conn, *, as_of: str, days: int = 14) -> dict[str, Any]:
+    """Receivables and payables falling due in a window.
+
+    The fortnight view a treasurer actually uses: what
+    should arrive, what must leave, and the net if
+    everyone pays on the day.
+    """
+    start = parse_date("as_of", as_of)
+    if days <= 0:
+        raise conflict("days_required", "days must be positive")
+    end = start.fromordinal(start.toordinal() + days)
+    incoming = conn.execute(
+        """
+        SELECT COUNT(*), COALESCE(SUM(amount_cents - paid_cents), 0)
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid') AND due_on BETWEEN ? AND ?
+        """,
+        (start.isoformat(), end.isoformat()),
+    ).fetchone()
+    outgoing = conn.execute(
+        """
+        SELECT COUNT(*), COALESCE(SUM(amount_cents - paid_cents), 0)
+        FROM bills
+        WHERE status IN ('received', 'approved', 'part_paid')
+          AND due_on BETWEEN ? AND ?
+        """,
+        (start.isoformat(), end.isoformat()),
+    ).fetchone()
+    return {
+        "as_of": start.isoformat(),
+        "until": end.isoformat(),
+        "invoices_due": int(incoming[0]),
+        "incoming_cents": int(incoming[1]),
+        "bills_due": int(outgoing[0]),
+        "outgoing_cents": int(outgoing[1]),
+        "net_cents": int(incoming[1]) - int(outgoing[1]),
+    }
