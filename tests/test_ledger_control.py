@@ -146,3 +146,15 @@ def test_reversal_chain(db: sqlite3.Connection) -> None:
     assert [row["entry_id"] for row in chain] == [original.id, reversal.id]
     assert chain[0]["status"] == "reversed"
     assert chain[1]["reversal_of"] == original.id
+
+
+def test_dormant_accounts(db: sqlite3.Connection) -> None:
+    from promptbook.ledger_reports import dormant_accounts
+
+    _posted(db)
+    rows = dormant_accounts(db, as_of="2027-12-31", quiet_days=180)
+    codes = {row["code"] for row in rows}
+    assert codes == {"1000", "4000"}
+    assert all(row["quiet_days"] >= 180 for row in rows)
+    fresh = dormant_accounts(db, as_of="2027-01-20", quiet_days=180)
+    assert fresh == []
