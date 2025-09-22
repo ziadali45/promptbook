@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import window
+from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
 
 
@@ -90,3 +91,24 @@ def reversal_chain(conn: Conn, entry_id: int) -> list[dict[str, Any]]:
         ).fetchone()
         current = int(nxt[0]) if nxt is not None else None
     return chain
+
+
+def largest_entries(conn: Conn, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Largest posted journal entries by debit value."""
+    if limit <= 0:
+        raise conflict("limit_required", "limit must be positive")
+    return query_dicts(
+        conn,
+        """
+        SELECT e.id AS entry_id, e.entry_on, e.memo,
+               COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
+               COUNT(l.id) AS lines
+        FROM journal_entries e
+        JOIN journal_lines l ON l.entry_id = e.id
+        WHERE e.status IN ('posted', 'reversed')
+        GROUP BY e.id, e.entry_on, e.memo
+        ORDER BY debit_cents DESC, e.entry_on
+        LIMIT ?
+        """,
+        (limit,),
+    )
