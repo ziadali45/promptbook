@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import as_of_date, with_share
+from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
 
@@ -188,3 +189,87 @@ def customer_concentration(conn: Conn) -> dict[str, Any]:
         ),
         "by_customer": rows,
     }
+
+
+def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Outstanding invoices grouped into ageing buckets."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'current'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN '1-30'
+                 WHEN julianday(?) - julianday(due_on) <= 60 THEN '31-60'
+                 ELSE 'over-60'
+               END AS bucket,
+               COUNT(*) AS invoices,
+               SUM(amount_cents - paid_cents) AS outstanding_cents
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid')
+        GROUP BY bucket
+        ORDER BY MIN(due_on)
+        """,
+        (day, day, day),
+    )
+
+
+def due_next_days(conn: Conn, *, as_of: str, days: int = 14) -> dict[str, Any]:
+    """Receivables and payables falling due in a window.
+
+    The fortnight view a treasurer actually uses: what
+    should arrive, what must leave, and the net if
+    everyone pays on the day.
+    """
+    start = parse_date("as_of", as_of)
+    if days <= 0:
+        raise conflict("days_required", "days must be positive")
+    end = start.fromordinal(start.toordinal() + days)
+    incoming = conn.execute(
+        """
+        SELECT COUNT(*), COALESCE(SUM(amount_cents - paid_cents), 0)
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid') AND due_on BETWEEN ? AND ?
+        """,
+        (start.isoformat(), end.isoformat()),
+    ).fetchone()
+    outgoing = conn.execute(
+        """
+        SELECT COUNT(*), COALESCE(SUM(amount_cents - paid_cents), 0)
+        FROM bills
+        WHERE status IN ('received', 'approved', 'part_paid')
+          AND due_on BETWEEN ? AND ?
+        """,
+        (start.isoformat(), end.isoformat()),
+    ).fetchone()
+    return {
+        "as_of": start.isoformat(),
+        "until": end.isoformat(),
+        "invoices_due": int(incoming[0]),
+        "incoming_cents": int(incoming[1]),
+        "bills_due": int(outgoing[0]),
+        "outgoing_cents": int(outgoing[1]),
+        "net_cents": int(incoming[1]) - int(outgoing[1]),
+    }
+
+
+def bill_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Payable bills grouped by how long they have waited."""
+    ageing_day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'not-due'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN 'due-30'
+                 ELSE 'due-over-30'
+               END AS bucket,
+               COUNT(*) AS bills,
+               SUM(amount_cents - paid_cents) AS payable_cents
+        FROM bills
+        WHERE status IN ('received', 'approved', 'part_paid')
+        GROUP BY bucket
+        ORDER BY MIN(due_on)
+        """,
+        (ageing_day, ageing_day),
+    )
