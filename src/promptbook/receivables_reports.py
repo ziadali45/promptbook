@@ -188,3 +188,26 @@ def customer_concentration(conn: Conn) -> dict[str, Any]:
         ),
         "by_customer": rows,
     }
+
+
+def invoice_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Outstanding invoices grouped into ageing buckets."""
+    day = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT CASE
+                 WHEN due_on >= ? THEN 'current'
+                 WHEN julianday(?) - julianday(due_on) <= 30 THEN '1-30'
+                 WHEN julianday(?) - julianday(due_on) <= 60 THEN '31-60'
+                 ELSE 'over-60'
+               END AS bucket,
+               COUNT(*) AS invoices,
+               SUM(amount_cents - paid_cents) AS outstanding_cents
+        FROM invoices
+        WHERE status IN ('sent', 'part_paid')
+        GROUP BY bucket
+        ORDER BY MIN(due_on)
+        """,
+        (day, day, day),
+    )
