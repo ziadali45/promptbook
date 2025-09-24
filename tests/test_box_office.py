@@ -292,3 +292,16 @@ def test_channel_mix(db: sqlite3.Connection) -> None:
     assert rows[0]["channel"] == "box_office"
     assert rows[0]["ticket_share_bp"] == 7500
     assert rows[1]["channel"] == "online"
+
+
+def test_refund_rate_by_channel(db: sqlite3.Connection) -> None:
+    from promptbook.box_office_reports import refund_rate_by_channel
+    from promptbook.performances import get_performance
+    from promptbook.ticketing import sell_tickets
+
+    evening_id, standard_id = _on_sale(db)
+    act(sell_tickets, db, evening_id, standard_id, quantity=4, sold_on="2027-02-01")
+    rows = refund_rate_by_channel(db, get_performance(db, evening_id).production_id)
+    assert rows[0]["channel"] == "box_office"
+    assert rows[0]["sold"] == 4
+    assert rows[0]["refund_bp"] == 0
