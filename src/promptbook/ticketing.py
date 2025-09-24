@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from promptbook.box_office_reports import (
+    box_office_summary,
     box_office_yield,
     buyer_history,
     comp_limit_status,
@@ -29,6 +30,7 @@ from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
 
 __all__ = [
+    "box_office_summary",
     "box_office_yield",
     "buyer_history",
     "comp_limit_status",
@@ -220,23 +222,6 @@ def _sell_tickets(
 set_sale_status = status_setter(
     "ticket_sales", "ticket_sale", get_sale, SALE_STATUSES, SALE_TRANSITIONS
 )
-
-
-def box_office_summary(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
-    get_performance(conn, performance_id)
-    return query_dicts(
-        conn,
-        """
-        SELECT s.status, s.channel,
-               COALESCE(SUM(s.quantity), 0) AS tickets,
-               COALESCE(SUM(s.total_cents), 0) AS total_cents
-        FROM ticket_sales s
-        WHERE s.performance_id = ?
-        GROUP BY s.status, s.channel
-        ORDER BY s.status, s.channel
-        """,
-        (performance_id,),
-    )
 
 
 def sales_by_type(conn: Conn, performance_id: int) -> list[dict[str, Any]]:

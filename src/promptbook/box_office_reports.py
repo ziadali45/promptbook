@@ -439,3 +439,21 @@ def refund_rate_by_channel(conn: Conn, production_id: int) -> list[dict[str, Any
             }
         )
     return report
+
+
+def box_office_summary(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Sales by status and channel for one performance."""
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.status, s.channel,
+               COALESCE(SUM(s.quantity), 0) AS tickets,
+               COALESCE(SUM(s.total_cents), 0) AS total_cents
+        FROM ticket_sales s
+        WHERE s.performance_id = ?
+        GROUP BY s.status, s.channel
+        ORDER BY s.status, s.channel
+        """,
+        (performance_id,),
+    )
