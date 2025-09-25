@@ -191,3 +191,14 @@ def test_burn_rate(db: sqlite3.Connection) -> None:
     assert report["spent_bp"] == 6000
     assert report["ahead_bp"] == 3500
     assert report["burning_fast"] is True
+
+
+def test_approval_coverage(db: sqlite3.Connection) -> None:
+    from promptbook.budget_reports import approval_coverage
+
+    show = make_production(db)
+    act(create_line, db, show.id, category="set", planned_cents="100.00")
+    report = approval_coverage(db, show.id)
+    assert report["planned_cents"] == 10000
+    assert report["approved_bp"] == 0
+    assert report["by_status"]["draft"]["lines"] == 1
