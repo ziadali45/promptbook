@@ -85,3 +85,42 @@ def rest_day_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
         "rest_weekdays": quiet,
         "has_rest_day": bool(quiet) if rows else False,
     }
+
+
+def called_hours(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Rehearsal minutes each person was called for.
+
+    Called time, not attended time: contracts and rest
+    rules run on calls, so excused and absent calls
+    still count toward the hours a person was held.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS person_id, p.name AS person_name,
+               r.starts_at, r.ends_at
+        FROM rehearsal_calls c
+        JOIN rehearsals r ON r.id = c.rehearsal_id
+        JOIN people p ON p.id = c.person_id
+        WHERE r.production_id = ?
+        ORDER BY p.name
+        """,
+        (production_id,),
+    )
+    totals: dict[int, dict[str, Any]] = {}
+    for row in rows:
+        entry = totals.setdefault(
+            int(row["person_id"]),
+            {
+                "person_id": int(row["person_id"]),
+                "person_name": row["person_name"],
+                "calls": 0,
+                "minutes": 0,
+            },
+        )
+        start_h, start_m = (int(part) for part in str(row["starts_at"]).split(":"))
+        end_h, end_m = (int(part) for part in str(row["ends_at"]).split(":"))
+        entry["calls"] += 1
+        entry["minutes"] += (end_h * 60 + end_m) - (start_h * 60 + start_m)
+    return sorted(totals.values(), key=lambda item: (-item["minutes"], item["person_name"]))

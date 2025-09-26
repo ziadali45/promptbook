@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.42.0] - 2024-12-28
+
+### Added
+
+- Weekday sales and called-hours reports.
+
+### Changed
+
+- Sales by type moved beside the box-office reports;
+  ticketing re-exports it.
+
 ## [0.41.0] - 2024-12-28
 
 ### Added
