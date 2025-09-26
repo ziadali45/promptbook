@@ -18,13 +18,14 @@ from promptbook.box_office_reports import (
     buyer_history,
     comp_limit_status,
     refund_queue,
+    sales_by_type,
     sales_velocity,
     top_buyers,
 )
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp, mutation, query_dicts
+from promptbook.store import Conn, Stamp, mutation
 from promptbook.timeutil import parse_date
 from promptbook.transitions import status_setter
 from promptbook.validation import FieldSpec, clean_fields
@@ -35,6 +36,7 @@ __all__ = [
     "buyer_history",
     "comp_limit_status",
     "refund_queue",
+    "sales_by_type",
     "sales_velocity",
     "top_buyers",
 ]
@@ -222,34 +224,6 @@ def _sell_tickets(
 set_sale_status = status_setter(
     "ticket_sales", "ticket_sale", get_sale, SALE_STATUSES, SALE_TRANSITIONS
 )
-
-
-def sales_by_type(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
-    performance = get_performance(conn, performance_id)
-    rows = query_dicts(
-        conn,
-        """
-        SELECT t.id AS ticket_type_id, t.code, t.name,
-               t.price_cents, t.allocation,
-               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
-                                 THEN s.quantity ELSE 0 END), 0)
-                   AS sold,
-               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
-                                 THEN s.total_cents ELSE 0 END), 0)
-                   AS total_cents
-        FROM ticket_types t
-        LEFT JOIN ticket_sales s ON s.ticket_type_id = t.id
-        WHERE t.performance_id = ?
-        GROUP BY t.id, t.code, t.name, t.price_cents, t.allocation
-        ORDER BY t.code
-        """,
-        (performance_id,),
-    )
-    remaining = performance.capacity - sold_quantity(conn, performance_id)
-    for row in rows:
-        row["capacity"] = performance.capacity
-        row["remaining"] = remaining
-    return rows
 
 
 def partial_refund(
