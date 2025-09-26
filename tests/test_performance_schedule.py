@@ -158,3 +158,13 @@ def test_curtain_pattern(db: sqlite3.Connection) -> None:
     assert pattern["performances"] == 1
     assert pattern["evenings"] == 1
     assert pattern["matinees"] == 0
+
+
+def test_weekday_sales(db: sqlite3.Connection) -> None:
+    from promptbook.performance_reports import weekday_sales
+
+    production_id, _performance_id = make_performance(db)
+    rows = weekday_sales(db, production_id)
+    assert len(rows) == 1
+    assert rows[0]["performances"] == 1
+    assert rows[0]["sold"] == 0

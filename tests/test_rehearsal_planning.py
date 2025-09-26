@@ -208,3 +208,18 @@ def test_rest_day_pattern(db: sqlite3.Connection) -> None:
     assert pattern["rehearsals"] == 1
     assert pattern["has_rest_day"] is True
     assert sum(pattern["by_weekday"].values()) == 1
+
+
+def test_called_hours(db: sqlite3.Connection) -> None:
+    from conftest import make_person
+    from promptbook.rehearsal_calls import create_call
+    from promptbook.rehearsal_reports import called_hours
+
+    show = make_production(db)
+    actor = make_person(db)
+    rehearsal_id = _call(db, show.id, "2027-02-01")
+    act(create_call, db, rehearsal_id, actor.id)
+    rows = called_hours(db, show.id)
+    assert rows[0]["person_id"] == actor.id
+    assert rows[0]["minutes"] == 180
+    assert rows[0]["calls"] == 1
