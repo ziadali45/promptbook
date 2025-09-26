@@ -240,3 +240,40 @@ def curtain_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
         "matinee_share_bp": matinees * 10000 // len(rows) if rows else 0,
         "first_curtain": rows[0]["starts_at"] if rows else None,
     }
+
+
+def weekday_sales(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Confirmed tickets by performance weekday.
+
+    Friday and Saturday usually carry a run; a weekday
+    that sells like a weekend is where an added
+    performance or a price change belongs.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pf.performance_on, pf.capacity,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.quantity END), 0) AS sold,
+               COALESCE(SUM(CASE WHEN s.status = 'confirmed'
+                                 THEN s.total_cents END), 0) AS gross_cents
+        FROM performances pf
+        LEFT JOIN ticket_sales s ON s.performance_id = pf.id
+        WHERE pf.production_id = ? AND pf.status != 'cancelled'
+        GROUP BY pf.id
+        """,
+        (production_id,),
+    )
+    names = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    totals = {
+        name: {"performances": 0, "sold": 0, "capacity": 0, "gross_cents": 0} for name in names
+    }
+    for row in rows:
+        weekday = names[parse_date("performance_on", str(row["performance_on"])).weekday()]
+        entry = totals[weekday]
+        entry["performances"] += 1
+        entry["sold"] += int(row["sold"])
+        entry["capacity"] += int(row["capacity"])
+        entry["gross_cents"] += int(row["gross_cents"])
+    return [{"weekday": name, **totals[name]} for name in names if totals[name]["performances"]]
