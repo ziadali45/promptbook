@@ -395,3 +395,65 @@ def channel_mix(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         tickets = int(row["tickets"])
         row["ticket_share_bp"] = tickets * 10000 // total_tickets if total_tickets else 0
     return rows
+
+
+def refund_rate_by_channel(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Refunded share of tickets sold, per sales channel.
+
+    A channel with a high refund rate is either selling
+    to the wrong audience or describing the show badly;
+    either way the box office should see it by channel,
+    not blended into one house rate.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT s.channel, s.status, SUM(s.quantity) AS tickets
+        FROM ticket_sales s
+        JOIN performances pf ON pf.id = s.performance_id
+        WHERE pf.production_id = ?
+        GROUP BY s.channel, s.status
+        """,
+        (production_id,),
+    )
+    by_channel: dict[str, dict[str, int]] = {}
+    for row in rows:
+        bucket = by_channel.setdefault(
+            str(row["channel"]), {"sold": 0, "refunded": 0, "exchanged": 0}
+        )
+        if row["status"] == "confirmed":
+            bucket["sold"] += int(row["tickets"])
+        elif row["status"] in ("refunded", "exchanged"):
+            bucket[str(row["status"])] += int(row["tickets"])
+    report = []
+    for channel in sorted(by_channel):
+        counts = by_channel[channel]
+        issued = counts["sold"] + counts["refunded"] + counts["exchanged"]
+        report.append(
+            {
+                "channel": channel,
+                **counts,
+                "issued": issued,
+                "refund_bp": counts["refunded"] * 10000 // issued if issued else 0,
+            }
+        )
+    return report
+
+
+def box_office_summary(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
+    """Sales by status and channel for one performance."""
+    get_performance(conn, performance_id)
+    return query_dicts(
+        conn,
+        """
+        SELECT s.status, s.channel,
+               COALESCE(SUM(s.quantity), 0) AS tickets,
+               COALESCE(SUM(s.total_cents), 0) AS total_cents
+        FROM ticket_sales s
+        WHERE s.performance_id = ?
+        GROUP BY s.status, s.channel
+        ORDER BY s.status, s.channel
+        """,
+        (performance_id,),
+    )

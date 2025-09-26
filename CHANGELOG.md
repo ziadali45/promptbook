@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.41.0] - 2024-12-28
+
+### Added
+
+- Refund rate by channel and budget approval coverage
+  reports.
+
+### Changed
+
+- Box-office summary moved beside the box-office
+  reports; ticketing re-exports it.
+
 ## [0.40.0] - 2024-12-28
 
 ### Added
