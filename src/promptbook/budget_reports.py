@@ -199,3 +199,43 @@ def category_forecast(conn: Conn, production_id: int) -> list[dict[str, Any]]:
             category_row["forecast_cents"]
         )
     return forecast_rows
+
+
+def approval_coverage(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Planned money by approval status for a production.
+
+    A budget that is mostly draft a week before opening
+    is not a budget; coverage by value, not line count,
+    is what the producer needs to chase.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT status, COUNT(*) AS lines, SUM(planned_cents) AS planned_cents
+        FROM budget_lines
+        WHERE production_id = ?
+        GROUP BY status
+        """,
+        (production_id,),
+    )
+    by_status = {
+        str(row["status"]): {
+            "lines": int(row["lines"]),
+            "planned_cents": int(row["planned_cents"]),
+        }
+        for row in rows
+    }
+    total = sum(entry["planned_cents"] for entry in by_status.values())
+    approved = sum(
+        entry["planned_cents"]
+        for status, entry in by_status.items()
+        if status in ("approved", "frozen")
+    )
+    return {
+        "production_id": production_id,
+        "by_status": by_status,
+        "planned_cents": total,
+        "approved_cents": approved,
+        "approved_bp": approved * 10000 // total if total else 0,
+    }
