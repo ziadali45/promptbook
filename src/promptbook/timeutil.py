@@ -6,6 +6,8 @@ from datetime import date, datetime, timezone
 
 from promptbook.errors import validation
 
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
 
 def parse_date(field: str, value: str) -> date:
     if not isinstance(value, str):

@@ -11,7 +11,7 @@ from typing import Any
 
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_date, parse_window
+from promptbook.timeutil import WEEKDAYS, parse_date, parse_window
 from promptbook.venues import get_venue
 
 
@@ -265,15 +265,14 @@ def weekday_sales(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
-    names = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
     totals = {
-        name: {"performances": 0, "sold": 0, "capacity": 0, "gross_cents": 0} for name in names
+        name: {"performances": 0, "sold": 0, "capacity": 0, "gross_cents": 0} for name in WEEKDAYS
     }
     for row in rows:
-        weekday = names[parse_date("performance_on", str(row["performance_on"])).weekday()]
+        weekday = WEEKDAYS[parse_date("performance_on", str(row["performance_on"])).weekday()]
         entry = totals[weekday]
         entry["performances"] += 1
         entry["sold"] += int(row["sold"])
         entry["capacity"] += int(row["capacity"])
         entry["gross_cents"] += int(row["gross_cents"])
-    return [{"weekday": name, **totals[name]} for name in names if totals[name]["performances"]]
+    return [{"weekday": name, **totals[name]} for name in WEEKDAYS if totals[name]["performances"]]
