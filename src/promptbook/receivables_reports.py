@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from promptbook.analytics_common import as_of_date, with_share
+from promptbook.analytics_common import as_of_date, share_bp, with_share
 from promptbook.errors import conflict
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date
@@ -122,8 +122,8 @@ def collection_efficiency(conn: Conn, *, as_of: str) -> dict[str, Any]:
         "collected_cents": collected,
         "outstanding_cents": outstanding,
         "overdue_cents": overdue,
-        "collected_bp": collected * 10000 // billed if billed else 0,
-        "overdue_bp": overdue * 10000 // outstanding if outstanding else 0,
+        "collected_bp": share_bp(collected, billed),
+        "overdue_bp": share_bp(overdue, outstanding),
     }
 
 
@@ -184,9 +184,7 @@ def customer_concentration(conn: Conn) -> dict[str, Any]:
         "outstanding_cents": total,
         "largest_customer": largest["customer"] if largest else None,
         "largest_cents": int(largest["outstanding_cents"]) if largest else 0,
-        "largest_share_bp": (
-            int(largest["outstanding_cents"]) * 10000 // total if largest and total else 0
-        ),
+        "largest_share_bp": share_bp(int(largest["outstanding_cents"]) if largest else 0, total),
         "by_customer": rows,
     }
 

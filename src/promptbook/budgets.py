@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import share_bp
 from promptbook.budget_reports import (
     budget_totals,
     budget_variance,
@@ -221,7 +222,7 @@ def burn_rate(conn: Conn, production_id: int, *, elapsed_bp: int) -> dict[str, A
         (production_id,),
     ).fetchone()
     planned, committed, actual = int(row[0]), int(row[1]), int(row[2])
-    spent_bp = actual * 10000 // planned if planned else 0
+    spent_bp = share_bp(actual, planned)
     return {
         "production_id": production_id,
         "planned_cents": planned,
