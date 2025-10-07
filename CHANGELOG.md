@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.43.0] - 2024-12-28
+
+### Added
+
+- Production cash position report netting refund,
+  payable, and budget claims against gross.
+
+### Changed
+
+- Shared weekday names and basis-point shares; core
+  production tests use a shared show fixture.
+
 ## [0.42.0] - 2024-12-28
 
 ### Added
