@@ -100,7 +100,7 @@ def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
     planned_total = sum(int(row["planned_cents"]) for row in rows)
     for row in rows:
         planned = int(row["planned_cents"])
-        row["share_bp"] = planned * 10000 // planned_total if planned_total else 0
+        row["share_bp"] = share_bp(planned, planned_total)
     return rows
 
 
@@ -237,5 +237,5 @@ def approval_coverage(conn: Conn, production_id: int) -> dict[str, Any]:
         "by_status": by_status,
         "planned_cents": total,
         "approved_cents": approved,
-        "approved_bp": approved * 10000 // total if total else 0,
+        "approved_bp": share_bp(approved, total),
     }

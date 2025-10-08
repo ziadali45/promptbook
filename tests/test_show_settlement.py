@@ -97,3 +97,15 @@ def test_refund_liability(db: sqlite3.Connection) -> None:
     liability = refund_liability(db)
     assert liability["liability_cents"] == 4000
     assert liability["tickets"] == 2
+
+
+def test_production_cash_position(db: sqlite3.Connection) -> None:
+    from promptbook.finance_reports import production_cash_position
+
+    production_id, _performance_id = _sold_show(db, price="25.00", quantity=3)
+    position = production_cash_position(db, production_id)
+    assert position["gross_cents"] > 0
+    assert position["refund_liability_cents"] == 0
+    assert position["net_position_cents"] == (
+        position["gross_cents"] - position["payables_cents"] - position["budget_forecast_cents"]
+    )
