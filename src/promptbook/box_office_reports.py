@@ -363,7 +363,7 @@ def box_office_yield(conn: Conn, performance_id: int) -> dict[str, Any]:
         "gross_cents": gross,
         "average_price_cents": gross // paid if paid else 0,
         "revenue_per_seat_cents": (gross // performance.capacity if performance.capacity else 0),
-        "occupancy_bp": sold * 10000 // performance.capacity if performance.capacity else 0,
+        "occupancy_bp": share_bp(sold, performance.capacity),
     }
 
 
@@ -393,7 +393,7 @@ def channel_mix(conn: Conn, production_id: int) -> list[dict[str, Any]]:
     total_tickets = sum(int(row["tickets"]) for row in rows)
     for row in rows:
         tickets = int(row["tickets"])
-        row["ticket_share_bp"] = tickets * 10000 // total_tickets if total_tickets else 0
+        row["ticket_share_bp"] = share_bp(tickets, total_tickets)
     return rows
 
 
@@ -435,7 +435,7 @@ def refund_rate_by_channel(conn: Conn, production_id: int) -> list[dict[str, Any
                 "channel": channel,
                 **counts,
                 "issued": issued,
-                "refund_bp": counts["refunded"] * 10000 // issued if issued else 0,
+                "refund_bp": share_bp(counts["refunded"], issued),
             }
         )
     return report

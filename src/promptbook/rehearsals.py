@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import Any
 
+from promptbook.analytics_common import share_bp
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
@@ -387,5 +388,5 @@ def attendance_rate(conn: Conn, production_id: int) -> list[dict[str, Any]]:
     )
     for row in rows:
         counted = int(row["calls"]) - int(row["excused"])
-        row["attendance_bp"] = int(row["attended"]) * 10000 // counted if counted else 0
+        row["attendance_bp"] = share_bp(int(row["attended"]), counted)
     return rows

@@ -403,3 +403,57 @@ def refund_liability(conn: Conn) -> dict[str, Any]:
         "tickets": int(liability_row[1]),
         "liability_cents": int(liability_row[2]),
     }
+
+
+def production_cash_position(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Money in, money owed, and money committed per production.
+
+    Box-office gross is not cash available: refunds owed,
+    supplier bills, and budget commitments all claim it
+    first, so the position nets those claims explicitly.
+    """
+    get_production(conn, production_id)
+    gross_row = conn.execute(
+        """
+        SELECT COALESCE(SUM(s.total_cents), 0)
+        FROM ticket_sales s
+        JOIN performances pf ON pf.id = s.performance_id
+        WHERE pf.production_id = ? AND s.status = 'confirmed'
+        """,
+        (production_id,),
+    ).fetchone()
+    refund_row = conn.execute(
+        """
+        SELECT COALESCE(SUM(s.total_cents), 0)
+        FROM ticket_sales s
+        JOIN performances pf ON pf.id = s.performance_id
+        WHERE pf.production_id = ? AND pf.status = 'cancelled'
+          AND s.status = 'confirmed' AND s.total_cents > 0
+        """,
+        (production_id,),
+    ).fetchone()
+    bills_row = conn.execute(
+        """
+        SELECT COALESCE(SUM(amount_cents - paid_cents), 0) FROM bills
+        WHERE production_id = ? AND status IN ('received', 'approved', 'part_paid')
+        """,
+        (production_id,),
+    ).fetchone()
+    budget_row = conn.execute(
+        """
+        SELECT COALESCE(SUM(MAX(actual_cents, committed_cents)), 0)
+        FROM budget_lines
+        WHERE production_id = ? AND status != 'closed'
+        """,
+        (production_id,),
+    ).fetchone()
+    gross = int(gross_row[0])
+    claims = int(refund_row[0]) + int(bills_row[0]) + int(budget_row[0])
+    return {
+        "production_id": production_id,
+        "gross_cents": gross,
+        "refund_liability_cents": int(refund_row[0]),
+        "payables_cents": int(bills_row[0]),
+        "budget_forecast_cents": int(budget_row[0]),
+        "net_position_cents": gross - claims,
+    }

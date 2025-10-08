@@ -9,9 +9,10 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import Any
 
+from promptbook.analytics_common import share_bp
 from promptbook.productions import get_production
 from promptbook.store import Conn, query_dicts
-from promptbook.timeutil import parse_date, parse_window
+from promptbook.timeutil import WEEKDAYS, parse_date, parse_window
 from promptbook.venues import get_venue
 
 
@@ -151,7 +152,7 @@ def occupancy_by_performance(conn: Conn, production_id: int) -> list[dict[str, A
     )
     for row in rows:
         capacity = int(row["capacity"])
-        row["occupancy_bp"] = int(row["sold"]) * 10000 // capacity if capacity else 0
+        row["occupancy_bp"] = share_bp(int(row["sold"]), capacity)
     return rows
 
 
@@ -204,7 +205,7 @@ def sellout_performances(conn: Conn, production_id: int) -> list[dict[str, Any]]
     )
     full = []
     for row in rows:
-        occupancy_bp = int(row["sold"]) * 10000 // int(row["capacity"])
+        occupancy_bp = share_bp(int(row["sold"]), int(row["capacity"]))
         if occupancy_bp >= 9000:
             row["occupancy_bp"] = occupancy_bp
             row["sold_out"] = occupancy_bp >= 10000
@@ -237,7 +238,7 @@ def curtain_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
         "performances": len(rows),
         "matinees": matinees,
         "evenings": evenings,
-        "matinee_share_bp": matinees * 10000 // len(rows) if rows else 0,
+        "matinee_share_bp": share_bp(matinees, len(rows)),
         "first_curtain": rows[0]["starts_at"] if rows else None,
     }
 
@@ -265,15 +266,14 @@ def weekday_sales(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
-    names = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
     totals = {
-        name: {"performances": 0, "sold": 0, "capacity": 0, "gross_cents": 0} for name in names
+        name: {"performances": 0, "sold": 0, "capacity": 0, "gross_cents": 0} for name in WEEKDAYS
     }
     for row in rows:
-        weekday = names[parse_date("performance_on", str(row["performance_on"])).weekday()]
+        weekday = WEEKDAYS[parse_date("performance_on", str(row["performance_on"])).weekday()]
         entry = totals[weekday]
         entry["performances"] += 1
         entry["sold"] += int(row["sold"])
         entry["capacity"] += int(row["capacity"])
         entry["gross_cents"] += int(row["gross_cents"])
-    return [{"weekday": name, **totals[name]} for name in names if totals[name]["performances"]]
+    return [{"weekday": name, **totals[name]} for name in WEEKDAYS if totals[name]["performances"]]

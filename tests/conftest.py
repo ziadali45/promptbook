@@ -32,6 +32,12 @@ def db() -> Iterator[sqlite3.Connection]:
     conn.close()
 
 
+@pytest.fixture()
+def show(db: sqlite3.Connection) -> Production:
+    """One Hamlet production, the common core-test setup."""
+    return make_production(db)
+
+
 def act(fn: Any, conn: sqlite3.Connection, *args: Any, **values: Any) -> Any:
     values.setdefault("actor", ACTOR)
     values.setdefault("now", NOW)
