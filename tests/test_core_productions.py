@@ -140,3 +140,12 @@ def test_run_length_distribution(db: sqlite3.Connection, show: Production) -> No
     assert report["productions"] == 1
     assert report["buckets"]["2_to_4_weeks"] == 1
     assert report["median_days"] == report["longest_days"]
+
+
+def test_production_health(db: sqlite3.Connection, show: Production) -> None:
+    from promptbook.production_reports import production_health
+
+    health = production_health(db, show.id, as_of="2027-02-15")
+    assert health["code"] == "PROD-HAMLET"
+    assert health["signals"]["draft_budget_lines"] == 0
+    assert health["attention_needed"] == sum(1 for value in health["signals"].values() if value > 0)
