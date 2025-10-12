@@ -6,6 +6,12 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.44.0] - 2024-12-28
+
+### Added
+
+- Production health signals and daily takings reports.
+
 ## [0.43.0] - 2024-12-28
 
 ### Added
