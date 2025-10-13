@@ -199,3 +199,41 @@ def test_credit_note_guards(db: sqlite3.Connection) -> None:
         act(issue_credit_note, db, invoice_id, amount_cents=0, issued_on="2027-01-10")
     with raises_code("credit_exceeds_outstanding"):
         act(issue_credit_note, db, invoice_id, amount_cents=999999, issued_on="2027-01-10")
+
+
+def test_payment_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.invoices import (
+        allocate_customer_payment,
+        customer_statement,
+        record_payment,
+        supplier_statement,
+    )
+
+    invoice_id = _invoice(db, "INV-PAY", "100.00")
+    with raises_code("payment_parent_required"):
+        act(record_payment, db, paid_on="2027-01-10", amount_cents=100)
+    with raises_code("payment_amount_required"):
+        act(record_payment, db, paid_on="2027-01-10", invoice_id=invoice_id, amount_cents=0)
+    with raises_code("invoice_not_payable"):
+        act(record_payment, db, paid_on="2027-01-10", invoice_id=invoice_id, amount_cents=100)
+    with raises_code("customer_required"):
+        customer_statement(db, customer="  ")
+    with raises_code("supplier_required"):
+        supplier_statement(db, supplier="  ")
+    with raises_code("payment_amount_required"):
+        act(
+            allocate_customer_payment,
+            db,
+            customer="Grand Theatre",
+            amount_cents=0,
+            paid_on="2027-01-10",
+        )
+    with raises_code("payment_overpays"):
+        act(
+            allocate_customer_payment,
+            db,
+            customer="Grand Theatre",
+            amount_cents=999999,
+            paid_on="2027-01-10",
+        )
