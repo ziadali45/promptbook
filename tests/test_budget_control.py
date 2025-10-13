@@ -6,6 +6,7 @@ import sqlite3
 
 from conftest import act, make_production
 from promptbook.budgets import category_share, create_line, overspend_lines
+from promptbook.productions import Production
 
 
 def test_overspend_and_category_share(db: sqlite3.Connection) -> None:
@@ -249,3 +250,37 @@ def test_transfer_guards(db: sqlite3.Connection) -> None:
             amount_cents=999999,
             transferred_on="2027-02-01",
         )
+
+
+def test_budget_line_guards(db: sqlite3.Connection, show: Production) -> None:
+    from conftest import raises_code
+    from promptbook.budgets import (
+        approve_all_lines,
+        burn_rate,
+        commit_spend,
+        record_actual,
+        set_line_status,
+        update_line,
+    )
+
+    line = act(create_line, db, show.id, category="set", planned_cents="100.00")
+    with raises_code("approved_by_required"):
+        act(set_line_status, db, line.id, status="approved")
+    with raises_code("commitment_amount_required"):
+        act(commit_spend, db, line.id, amount_cents=0)
+    with raises_code("commitment_exceeds_plan"):
+        act(commit_spend, db, line.id, amount_cents=999999)
+    with raises_code("actual_amount_required"):
+        act(record_actual, db, line.id, amount_cents=0)
+    with raises_code("approved_by_required"):
+        act(approve_all_lines, db, show.id, approved_by="  ")
+    with raises_code("elapsed_bp_range"):
+        burn_rate(db, show.id, elapsed_bp=10001)
+    act(set_line_status, db, line.id, status="approved", approved_by="sam")
+    act(set_line_status, db, line.id, status="frozen")
+    with raises_code("budget_line_frozen"):
+        act(update_line, db, line.id, category="props")
+    with raises_code("budget_line_frozen"):
+        act(commit_spend, db, line.id, amount_cents=100)
+    with raises_code("budget_line_frozen"):
+        act(record_actual, db, line.id, amount_cents=100)
