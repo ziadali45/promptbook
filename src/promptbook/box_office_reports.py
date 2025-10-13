@@ -491,3 +491,30 @@ def sales_by_type(conn: Conn, performance_id: int) -> list[dict[str, Any]]:
         row["capacity"] = performance.capacity
         row["remaining"] = remaining
     return rows
+
+
+def daily_takings(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]:
+    """Confirmed takings per selling day across the house.
+
+    Cash reconciliation runs on selling days, not
+    performance days; refunds are shown on the day the
+    sale was made, matching the original receipt.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT sold_on,
+               SUM(status = 'confirmed') AS confirmed_orders,
+               SUM(CASE WHEN status = 'confirmed' THEN quantity ELSE 0 END)
+                   AS tickets,
+               SUM(CASE WHEN status = 'confirmed' THEN total_cents ELSE 0 END)
+                   AS gross_cents,
+               SUM(CASE WHEN status = 'refunded' THEN total_cents ELSE 0 END)
+                   AS refunded_cents
+        FROM ticket_sales
+        WHERE sold_on BETWEEN ? AND ?
+        GROUP BY sold_on
+        ORDER BY sold_on
+        """,
+        window(since, until),
+    )

@@ -305,3 +305,15 @@ def test_refund_rate_by_channel(db: sqlite3.Connection) -> None:
     assert rows[0]["channel"] == "box_office"
     assert rows[0]["sold"] == 4
     assert rows[0]["refund_bp"] == 0
+
+
+def test_daily_takings(db: sqlite3.Connection) -> None:
+    from promptbook.box_office_reports import daily_takings
+    from promptbook.ticketing import sell_tickets
+
+    evening_id, standard_id = _on_sale(db)
+    act(sell_tickets, db, evening_id, standard_id, quantity=2, sold_on="2027-02-01")
+    rows = daily_takings(db, since="2027-02-01", until="2027-02-28")
+    assert rows[0]["sold_on"] == "2027-02-01"
+    assert rows[0]["tickets"] == 2
+    assert rows[0]["gross_cents"] == 4000

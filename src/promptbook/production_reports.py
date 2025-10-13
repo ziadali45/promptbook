@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from promptbook.analytics_common import as_of_date, share_bp, with_share
+from promptbook.errors import not_found
 from promptbook.reporting import grouped_count
 from promptbook.store import Conn, query_dicts
 from promptbook.timeutil import parse_date, parse_window
@@ -326,3 +327,57 @@ def overlapping_productions(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY a.opens_on, b.opens_on
         """,
     )
+
+
+def production_health(conn: Conn, production_id: int, *, as_of: str) -> dict[str, Any]:
+    """One-page health check across the core registers.
+
+    Each signal is a count a producer can act on today:
+    uncast roles, draft budget lines, overdue invoices,
+    absent calls without reasons, and performances not
+    yet on sale inside the next fortnight.
+    """
+    found = conn.execute("SELECT code FROM productions WHERE id = ?", (production_id,)).fetchone()
+    if found is None:
+        raise not_found("production", production_id)
+    reference = parse_date("as_of", as_of)
+    horizon = reference.fromordinal(reference.toordinal() + 14)
+    checks = {
+        "uncast_roles": (
+            "SELECT COUNT(*) FROM roles r WHERE r.production_id = ?"
+            " AND NOT EXISTS (SELECT 1 FROM castings c WHERE c.role_id = r.id"
+            " AND c.is_cover = 0 AND c.status = 'confirmed')",
+            (production_id,),
+        ),
+        "draft_budget_lines": (
+            "SELECT COUNT(*) FROM budget_lines WHERE production_id = ? AND status = 'draft'",
+            (production_id,),
+        ),
+        "overdue_invoices": (
+            "SELECT COUNT(*) FROM invoices WHERE production_id = ?"
+            " AND status IN ('sent', 'part_paid') AND due_on < ?",
+            (production_id, reference.isoformat()),
+        ),
+        "unexplained_absences": (
+            "SELECT COUNT(*) FROM rehearsal_calls c"
+            " JOIN rehearsals r ON r.id = c.rehearsal_id"
+            " WHERE r.production_id = ? AND c.status = 'absent'"
+            " AND c.absence_reason = ''",
+            (production_id,),
+        ),
+        "performances_not_on_sale": (
+            "SELECT COUNT(*) FROM performances WHERE production_id = ?"
+            " AND status = 'scheduled' AND performance_on BETWEEN ? AND ?",
+            (production_id, reference.isoformat(), horizon.isoformat()),
+        ),
+    }
+    signals = {
+        name: int(conn.execute(sql, bound).fetchone()[0]) for name, (sql, bound) in checks.items()
+    }
+    return {
+        "production_id": production_id,
+        "code": found[0],
+        "as_of": reference.isoformat(),
+        "signals": signals,
+        "attention_needed": sum(1 for value in signals.values() if value > 0),
+    }
