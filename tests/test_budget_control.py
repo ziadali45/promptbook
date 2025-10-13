@@ -202,3 +202,50 @@ def test_approval_coverage(db: sqlite3.Connection) -> None:
     assert report["planned_cents"] == 10000
     assert report["approved_bp"] == 0
     assert report["by_status"]["draft"]["lines"] == 1
+
+
+def test_transfer_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.budget_transfers import transfer_budget
+
+    lear = make_production(db, code="PROD-LEAR", title="King Lear")
+    other = make_production(db, code="PROD-OTHELLO", title="Othello")
+    set_line = act(create_line, db, lear.id, category="set", planned_cents="100.00")
+    costume_line = act(create_line, db, lear.id, category="costume", planned_cents="50.00")
+    foreign = act(create_line, db, other.id, category="set", planned_cents="10.00")
+    with raises_code("transfer_cross_production"):
+        act(
+            transfer_budget,
+            db,
+            set_line.id,
+            foreign.id,
+            amount_cents=100,
+            transferred_on="2027-02-01",
+        )
+    with raises_code("transfer_same_line"):
+        act(
+            transfer_budget,
+            db,
+            set_line.id,
+            set_line.id,
+            amount_cents=100,
+            transferred_on="2027-02-01",
+        )
+    with raises_code("transfer_amount_required"):
+        act(
+            transfer_budget,
+            db,
+            set_line.id,
+            costume_line.id,
+            amount_cents=0,
+            transferred_on="2027-02-01",
+        )
+    with raises_code("transfer_exceeds_available"):
+        act(
+            transfer_budget,
+            db,
+            set_line.id,
+            costume_line.id,
+            amount_cents=999999,
+            transferred_on="2027-02-01",
+        )
