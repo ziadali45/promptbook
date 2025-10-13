@@ -49,3 +49,20 @@ explicit act for a correcting entry, and closing again
 reuses the same record.
 
 CLI: `journals close-period`, `journals reopen-period`.
+
+## Core reports
+
+The same registers feed read-only reports a producer
+checks daily: production health signals (uncast roles,
+draft budget lines, overdue invoices, unexplained
+absences, performances not yet on sale), cash position
+netting refund, payable, and budget claims against
+box-office gross, daily takings by selling day, door
+lists, waitlist depth, channel and refund mix, budget
+burn rate and approval coverage, collection efficiency
+and customer concentration, rehearsal cadence and
+called hours, and ledger period activity with dormant
+accounts and reversal chains.
+
+CLI: `productions health`, `productions cash-position`,
+`productions daily-takings`.

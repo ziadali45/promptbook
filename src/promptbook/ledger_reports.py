@@ -175,3 +175,33 @@ def search_entries(conn: Conn, *, text: str) -> list[dict[str, Any]]:
         """,
         (escaped,),
     )
+
+
+def account_kind_totals(conn: Conn) -> list[dict[str, Any]]:
+    """Posted debit and credit totals per account kind.
+
+    The trial balance by kind is the quickest sanity
+    check that income, expense, asset, and liability
+    postings are landing in the right families.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT a.kind,
+               COUNT(DISTINCT a.id) AS accounts,
+               COALESCE(SUM(CASE WHEN e.id IS NOT NULL
+                                 THEN l.debit_cents END), 0) AS debit_cents,
+               COALESCE(SUM(CASE WHEN e.id IS NOT NULL
+                                 THEN l.credit_cents END), 0) AS credit_cents
+        FROM accounts a
+        LEFT JOIN journal_lines l ON l.account_id = a.id
+        LEFT JOIN journal_entries e
+          ON e.id = l.entry_id AND e.status IN ('posted', 'reversed')
+        WHERE a.active = 1
+        GROUP BY a.kind
+        ORDER BY a.kind
+        """,
+    )
+    for row in rows:
+        row["net_cents"] = int(row["debit_cents"]) - int(row["credit_cents"])
+    return rows

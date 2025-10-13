@@ -175,3 +175,28 @@ def test_family_branch_refusals(db: sqlite3.Connection) -> None:
     person = make_person(db)
     updated = updater(db, person.id, actor="sam", name="Ada Byron")
     assert updated.name == "Ada Byron"
+
+
+def test_cli_core_reports(cli: CliRunner) -> None:
+    cli.ok("init")
+    created = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-A",
+        "--title",
+        "A",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    production_id = str(created["id"])
+    health = cli.ok("productions", "health", "--id", production_id, "--as-of", "2027-02-15")
+    assert health["code"] == "PROD-A"
+    position = cli.ok("productions", "cash-position", "--id", production_id)
+    assert position["gross_cents"] == 0
+    takings = cli.ok(
+        "productions", "daily-takings", "--since", "2027-02-01", "--until", "2027-02-28"
+    )
+    assert takings == []
