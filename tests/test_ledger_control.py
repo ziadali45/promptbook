@@ -168,3 +168,22 @@ def test_account_kind_totals(db: sqlite3.Connection) -> None:
     assert rows["asset"]["debit_cents"] == 8000
     assert rows["income"]["credit_cents"] == 8000
     assert rows["asset"]["net_cents"] == 8000
+
+
+def test_period_close_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.journals import copy_entry, list_entries
+    from promptbook.period_closes import close_period, reopen_period
+
+    _posted(db)
+    with raises_code("period_format"):
+        act(close_period, db, period="2027-1", closed_on="2027-02-01")
+    original = list_entries(db).items[0]
+    act(copy_entry, db, original.id, entry_on="2027-01-25")
+    with raises_code("period_has_drafts"):
+        act(close_period, db, period="2027-01", closed_on="2027-02-01")
+    act(close_period, db, period="2027-02", closed_on="2027-03-01")
+    with raises_code("period_already_closed"):
+        act(close_period, db, period="2027-02", closed_on="2027-03-02")
+    with raises_code("period_not_closed"):
+        act(reopen_period, db, "2027-03")
