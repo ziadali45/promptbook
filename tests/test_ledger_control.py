@@ -158,3 +158,13 @@ def test_dormant_accounts(db: sqlite3.Connection) -> None:
     assert all(row["quiet_days"] >= 180 for row in rows)
     fresh = dormant_accounts(db, as_of="2027-01-20", quiet_days=180)
     assert fresh == []
+
+
+def test_account_kind_totals(db: sqlite3.Connection) -> None:
+    from promptbook.ledger_reports import account_kind_totals
+
+    _posted(db)
+    rows = {row["kind"]: row for row in account_kind_totals(db)}
+    assert rows["asset"]["debit_cents"] == 8000
+    assert rows["income"]["credit_cents"] == 8000
+    assert rows["asset"]["net_cents"] == 8000
