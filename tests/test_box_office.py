@@ -347,3 +347,18 @@ def test_waitlist_guards(db: sqlite3.Connection) -> None:
     with raises_code("waitlist_entry_closed"):
         act(leave_waitlist, db, entry.id)
     assert act(offer_next_waitlist, db, evening_id, offered_on="2027-02-02") is None
+
+
+def test_ticketing_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.ticketing import exchange_sale, group_quote, partial_refund, set_sale_status
+
+    evening_id, standard_id = _on_sale(db)
+    sale = act(sell_tickets, db, evening_id, standard_id, quantity=2, sold_on="2027-02-01")
+    with raises_code("quote_quantity_required"):
+        group_quote(db, standard_id, quantity=0)
+    act(set_sale_status, db, sale.id, status="refunded")
+    with raises_code("sale_not_confirmed"):
+        act(partial_refund, db, sale.id, quantity=1)
+    with raises_code("sale_not_confirmed"):
+        act(exchange_sale, db, sale.id, ticket_type_id=standard_id, sold_on="2027-02-02")
