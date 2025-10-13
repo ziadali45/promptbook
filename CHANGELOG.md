@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-28
+
+### Added
+
+- Account kind totals and rehearsal cadence reports;
+  core report CLI leaves for production health, cash
+  position, and daily takings.
+
+### Changed
+
+- Rehearsal planning tests use the shared show fixture.
+
 ## [0.44.0] - 2026-12-28
 
 ### Added
