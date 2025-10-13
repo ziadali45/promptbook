@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import act, make_production
+from promptbook.productions import Production
 from promptbook.rehearsals import rehearsal_load, rehearsal_minutes, schedule_rehearsal
 
 
@@ -223,3 +224,14 @@ def test_called_hours(db: sqlite3.Connection) -> None:
     assert rows[0]["person_id"] == actor.id
     assert rows[0]["minutes"] == 180
     assert rows[0]["calls"] == 1
+
+
+def test_rehearsal_cadence(db: sqlite3.Connection, show: Production) -> None:
+    from promptbook.rehearsal_reports import rehearsal_cadence
+
+    _call(db, show.id, "2027-02-01")
+    _call(db, show.id, "2027-02-08")
+    _call(db, show.id, "2027-02-10")
+    cadence = rehearsal_cadence(db, show.id)
+    assert cadence["gaps_days"] == [7, 2]
+    assert cadence["tightening"] is True
