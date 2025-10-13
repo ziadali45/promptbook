@@ -37,6 +37,7 @@ from promptbook.cli_core import register_group, run
 from promptbook.cli_core import require_conn as _conn
 from promptbook.cli_core_depth import (
     BUDGET_TRANSFER_LEAVES,
+    CORE_REPORT_LEAVES,
     CREDIT_LEAVES,
     PERIOD_LEAVES,
     WAITLIST_LEAVES,
@@ -156,7 +157,7 @@ from promptbook.store import init_db
 # One row per command group: name, help, leaves. The
 # subcommand dest is always ``<name>_command``.
 _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
-    ("productions", "production management", PRODUCTION_LEAVES),
+    ("productions", "production management", PRODUCTION_LEAVES + CORE_REPORT_LEAVES),
     ("people", "people register", PEOPLE_LEAVES),
     ("rehearsals", "rehearsal scheduling", REHEARSAL_LEAVES),
     ("roles", "role register", ROLE_LEAVES),
