@@ -23,8 +23,7 @@ def _call(db: sqlite3.Connection, production_id: int, day: str) -> int:
     return int(rehearsal.id)
 
 
-def test_rehearsal_load_groups_by_week(db: sqlite3.Connection) -> None:
-    show = make_production(db)
+def test_rehearsal_load_groups_by_week(db: sqlite3.Connection, show: Production) -> None:
     first = _call(db, show.id, "2027-02-01")
     _call(db, show.id, "2027-02-03")
     _call(db, show.id, "2027-02-08")
@@ -34,10 +33,9 @@ def test_rehearsal_load_groups_by_week(db: sqlite3.Connection) -> None:
     assert load[0]["days_called"] == 2
 
 
-def test_room_clashes(db: sqlite3.Connection) -> None:
+def test_room_clashes(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsals import room_clashes, schedule_rehearsal
 
-    show = make_production(db)
     _call(db, show.id, "2027-02-01")
     act(
         schedule_rehearsal,
@@ -54,10 +52,9 @@ def test_room_clashes(db: sqlite3.Connection) -> None:
     assert clashes[0]["venue"] == "Studio A"
 
 
-def test_daily_rehearsal_load(db: sqlite3.Connection) -> None:
+def test_daily_rehearsal_load(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsals import daily_rehearsal_load
 
-    show = make_production(db)
     _call(db, show.id, "2027-02-01")
     _call(db, show.id, "2027-02-02")
     days = daily_rehearsal_load(db, show.id, since="2027-02-01", until="2027-02-28")
@@ -66,10 +63,9 @@ def test_daily_rehearsal_load(db: sqlite3.Connection) -> None:
     assert days[0]["last_finish"] == "13:00"
 
 
-def test_longest_rehearsal_streak(db: sqlite3.Connection) -> None:
+def test_longest_rehearsal_streak(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsals import longest_rehearsal_streak
 
-    show = make_production(db)
     for day in ("2027-02-01", "2027-02-02", "2027-02-03", "2027-02-05"):
         _call(db, show.id, day)
     streak = longest_rehearsal_streak(db, show.id)
@@ -78,20 +74,18 @@ def test_longest_rehearsal_streak(db: sqlite3.Connection) -> None:
     assert streak["rehearsal_days"] == 4
 
 
-def test_rehearsal_gaps(db: sqlite3.Connection) -> None:
+def test_rehearsal_gaps(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsals import rehearsal_gaps
 
-    show = make_production(db)
     for day in ("2027-02-01", "2027-02-02", "2027-02-06"):
         _call(db, show.id, day)
     gaps = rehearsal_gaps(db, show.id)
     assert gaps == [{"after": "2027-02-02", "before": "2027-02-06", "dark_days": 3}]
 
 
-def test_duplicate_rehearsal(db: sqlite3.Connection) -> None:
+def test_duplicate_rehearsal(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsals import duplicate_rehearsal
 
-    show = make_production(db)
     first = _call(db, show.id, "2027-02-01")
     repeated = act(duplicate_rehearsal, db, first, rehearsal_on="2027-02-08")
     assert repeated.rehearsal_on == "2027-02-08"
@@ -99,12 +93,11 @@ def test_duplicate_rehearsal(db: sqlite3.Connection) -> None:
     assert repeated.venue == "Studio A"
 
 
-def test_person_weekly_load(db: sqlite3.Connection) -> None:
+def test_person_weekly_load(db: sqlite3.Connection, show: Production) -> None:
     from conftest import make_person
     from promptbook.rehearsal_calls import create_call
     from promptbook.rehearsals import person_weekly_load
 
-    show = make_production(db)
     person = make_person(db)
     rehearsal_id = _call(db, show.id, "2027-02-01")
     act(create_call, db, rehearsal_id, person.id)
@@ -113,12 +106,11 @@ def test_person_weekly_load(db: sqlite3.Connection) -> None:
     assert load[0]["calls"] == 1
 
 
-def test_absence_followups(db: sqlite3.Connection) -> None:
+def test_absence_followups(db: sqlite3.Connection, show: Production) -> None:
     from conftest import make_person
     from promptbook.rehearsal_calls import create_call, set_call_status
     from promptbook.rehearsals import absence_followups
 
-    show = make_production(db)
     person = make_person(db)
     rehearsal_id = _call(db, show.id, "2027-02-01")
     call = act(create_call, db, rehearsal_id, person.id)
@@ -146,22 +138,20 @@ def test_focus_summary(db: sqlite3.Connection) -> None:
     assert summary_rows[0]["minutes"] == 120
 
 
-def test_room_utilisation(db: sqlite3.Connection) -> None:
+def test_room_utilisation(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsals import room_utilisation
 
-    show = make_production(db)
     _call(db, show.id, "2027-02-01")
     _call(db, show.id, "2027-02-02")
     rows = room_utilisation(db, since="2027-02-01", until="2027-02-28")
     assert rows == [{"room": "Studio A", "rehearsals": 2, "minutes": 360, "productions": 1}]
 
 
-def test_person_call_conflicts(db: sqlite3.Connection) -> None:
+def test_person_call_conflicts(db: sqlite3.Connection, show: Production) -> None:
     from conftest import make_person
     from promptbook.rehearsal_calls import create_call
     from promptbook.rehearsals import person_call_conflicts, schedule_rehearsal
 
-    show = make_production(db)
     actor = make_person(db)
     first = _call(db, show.id, "2027-02-01")
     second = act(
@@ -185,12 +175,11 @@ def test_person_call_conflicts(db: sqlite3.Connection) -> None:
     assert rows[0]["person_id"] == actor.id
 
 
-def test_attendance_rate(db: sqlite3.Connection) -> None:
+def test_attendance_rate(db: sqlite3.Connection, show: Production) -> None:
     from conftest import make_person
     from promptbook.rehearsal_calls import create_call, set_call_status
     from promptbook.rehearsals import attendance_rate
 
-    show = make_production(db)
     actor = make_person(db)
     rehearsal_id = _call(db, show.id, "2027-02-01")
     call = act(create_call, db, rehearsal_id, actor.id)
@@ -200,10 +189,9 @@ def test_attendance_rate(db: sqlite3.Connection) -> None:
     assert rows[0]["attendance_bp"] == 10000
 
 
-def test_rest_day_pattern(db: sqlite3.Connection) -> None:
+def test_rest_day_pattern(db: sqlite3.Connection, show: Production) -> None:
     from promptbook.rehearsal_reports import rest_day_pattern
 
-    show = make_production(db)
     _call(db, show.id, "2027-02-01")
     pattern = rest_day_pattern(db, show.id)
     assert pattern["rehearsals"] == 1
@@ -211,12 +199,11 @@ def test_rest_day_pattern(db: sqlite3.Connection) -> None:
     assert sum(pattern["by_weekday"].values()) == 1
 
 
-def test_called_hours(db: sqlite3.Connection) -> None:
+def test_called_hours(db: sqlite3.Connection, show: Production) -> None:
     from conftest import make_person
     from promptbook.rehearsal_calls import create_call
     from promptbook.rehearsal_reports import called_hours
 
-    show = make_production(db)
     actor = make_person(db)
     rehearsal_id = _call(db, show.id, "2027-02-01")
     act(create_call, db, rehearsal_id, actor.id)
