@@ -123,3 +123,37 @@ def called_hours(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         entry["calls"] += 1
         entry["minutes"] += (end_h * 60 + end_m) - (start_h * 60 + start_m)
     return sorted(totals.values(), key=lambda item: (-item["minutes"], item["person_name"]))
+
+
+def rehearsal_cadence(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Spacing between rehearsals as opening approaches.
+
+    Directors tighten cadence near tech week; the gap
+    trend shows whether the schedule is actually doing
+    that or merely hoping to.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT rehearsal_on FROM rehearsals
+        WHERE production_id = ?
+        ORDER BY rehearsal_on, starts_at
+        """,
+        (production_id,),
+    )
+    days = [parse_date("rehearsal_on", str(row["rehearsal_on"])) for row in rows]
+    gaps = [(later - earlier).days for earlier, later in zip(days, days[1:], strict=False)]
+    first_half = gaps[: len(gaps) // 2]
+    second_half = gaps[len(gaps) // 2 :]
+    return {
+        "production_id": production_id,
+        "rehearsals": len(days),
+        "gaps_days": gaps,
+        "average_gap_days": sum(gaps) / len(gaps) if gaps else None,
+        "tightening": bool(
+            first_half
+            and second_half
+            and sum(second_half) / len(second_half) < sum(first_half) / len(first_half)
+        ),
+    }
