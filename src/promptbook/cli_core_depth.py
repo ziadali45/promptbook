@@ -2,8 +2,16 @@
 
 from __future__ import annotations
 
-from promptbook import budget_transfers, credit_notes, period_closes, waitlist
-from promptbook.cli_core import actor_call, page_handler, record_handler
+from promptbook import (
+    box_office_reports,
+    budget_transfers,
+    credit_notes,
+    finance_reports,
+    period_closes,
+    production_reports,
+    waitlist,
+)
+from promptbook.cli_core import actor_call, page_handler, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
 _PERF = ("performance_id", "int", None)
@@ -138,5 +146,40 @@ PERIOD_LEAVES: tuple[Leaf, ...] = (
         "reopen a closed ledger month",
         record_handler(lambda a, c: actor_call(period_closes.reopen_period, c, a.period)),
         args_with((("period", "text", None),), required=("period",)),
+    ),
+)
+
+CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
+    (
+        "health",
+        "production health signals",
+        record_handler(
+            lambda a, c: production_reports.production_health(require_conn(c), a.id, as_of=a.as_of)
+        ),
+        args_with(
+            (("id", "int", None), ("as_of", "text", None)),
+            required=("id", "as_of"),
+        ),
+    ),
+    (
+        "cash-position",
+        "production cash position",
+        record_handler(
+            lambda a, c: finance_reports.production_cash_position(require_conn(c), a.id)
+        ),
+        ID_ARGS,
+    ),
+    (
+        "daily-takings",
+        "takings per selling day",
+        record_handler(
+            lambda a, c: box_office_reports.daily_takings(
+                require_conn(c), since=a.since, until=a.until
+            )
+        ),
+        args_with(
+            (("since", "text", None), ("until", "text", None)),
+            required=("since", "until"),
+        ),
     ),
 )
