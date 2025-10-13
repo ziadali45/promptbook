@@ -184,3 +184,18 @@ def test_due_next_days(db: sqlite3.Connection) -> None:
     assert report["invoices_due"] == 1
     assert report["incoming_cents"] == 10000
     assert report["net_cents"] == 10000
+
+
+def test_credit_note_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.credit_notes import issue_credit_note
+    from promptbook.invoices import set_invoice_status
+
+    invoice_id = _invoice(db, "INV-CREDIT", "100.00")
+    with raises_code("invoice_not_creditable"):
+        act(issue_credit_note, db, invoice_id, amount_cents=100, issued_on="2027-01-10")
+    act(set_invoice_status, db, invoice_id, status="sent")
+    with raises_code("credit_amount_required"):
+        act(issue_credit_note, db, invoice_id, amount_cents=0, issued_on="2027-01-10")
+    with raises_code("credit_exceeds_outstanding"):
+        act(issue_credit_note, db, invoice_id, amount_cents=999999, issued_on="2027-01-10")
