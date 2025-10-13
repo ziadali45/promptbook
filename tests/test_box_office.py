@@ -317,3 +317,33 @@ def test_daily_takings(db: sqlite3.Connection) -> None:
     assert rows[0]["sold_on"] == "2027-02-01"
     assert rows[0]["tickets"] == 2
     assert rows[0]["gross_cents"] == 4000
+
+
+def test_waitlist_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code
+    from promptbook.waitlist import (
+        fulfil_waitlist,
+        join_waitlist,
+        leave_waitlist,
+        offer_next_waitlist,
+    )
+
+    evening_id, _standard_id = _on_sale(db)
+    with raises_code("buyer_email_required"):
+        act(join_waitlist, db, evening_id, buyer_email="  ", joined_on="2027-02-01")
+    with raises_code("waitlist_quantity_required"):
+        act(
+            join_waitlist,
+            db,
+            evening_id,
+            buyer_email="a@x.io",
+            joined_on="2027-02-01",
+            quantity=0,
+        )
+    entry = act(join_waitlist, db, evening_id, buyer_email="a@x.io", joined_on="2027-02-01")
+    with raises_code("waitlist_not_offered"):
+        act(fulfil_waitlist, db, entry.id)
+    act(leave_waitlist, db, entry.id)
+    with raises_code("waitlist_entry_closed"):
+        act(leave_waitlist, db, entry.id)
+    assert act(offer_next_waitlist, db, evening_id, offered_on="2027-02-02") is None
