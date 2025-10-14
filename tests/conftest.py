@@ -51,6 +51,12 @@ def raises_code(code: str) -> Iterator[None]:
     assert caught.value.code == code
 
 
+def refuses(code: str, fn: Any, conn: sqlite3.Connection, *args: Any, **values: Any) -> None:
+    """Assert an actor call is refused with exactly this error code."""
+    with raises_code(code):
+        act(fn, conn, *args, **values)
+
+
 def make_production(conn: sqlite3.Connection, **overrides: object) -> Production:
     values: dict[str, object] = {
         "code": "PROD-HAMLET",
