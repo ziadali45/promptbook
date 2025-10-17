@@ -197,7 +197,7 @@ def test_approval_coverage(db: sqlite3.Connection, show: Production) -> None:
 
 
 def test_transfer_guards(db: sqlite3.Connection) -> None:
-    from conftest import raises_code
+    from conftest import refuses
     from promptbook.budget_transfers import transfer_budget
 
     lear = make_production(db, code="PROD-LEAR", title="King Lear")
@@ -205,46 +205,47 @@ def test_transfer_guards(db: sqlite3.Connection) -> None:
     set_line = act(create_line, db, lear.id, category="set", planned_cents="100.00")
     costume_line = act(create_line, db, lear.id, category="costume", planned_cents="50.00")
     foreign = act(create_line, db, other.id, category="set", planned_cents="10.00")
-    with raises_code("transfer_cross_production"):
-        act(
-            transfer_budget,
-            db,
-            set_line.id,
-            foreign.id,
-            amount_cents=100,
-            transferred_on="2027-02-01",
-        )
-    with raises_code("transfer_same_line"):
-        act(
-            transfer_budget,
-            db,
-            set_line.id,
-            set_line.id,
-            amount_cents=100,
-            transferred_on="2027-02-01",
-        )
-    with raises_code("transfer_amount_required"):
-        act(
-            transfer_budget,
-            db,
-            set_line.id,
-            costume_line.id,
-            amount_cents=0,
-            transferred_on="2027-02-01",
-        )
-    with raises_code("transfer_exceeds_available"):
-        act(
-            transfer_budget,
-            db,
-            set_line.id,
-            costume_line.id,
-            amount_cents=999999,
-            transferred_on="2027-02-01",
-        )
+    day = "2027-02-01"
+    refuses(
+        "transfer_cross_production",
+        transfer_budget,
+        db,
+        set_line.id,
+        foreign.id,
+        amount_cents=100,
+        transferred_on=day,
+    )
+    refuses(
+        "transfer_same_line",
+        transfer_budget,
+        db,
+        set_line.id,
+        set_line.id,
+        amount_cents=100,
+        transferred_on=day,
+    )
+    refuses(
+        "transfer_amount_required",
+        transfer_budget,
+        db,
+        set_line.id,
+        costume_line.id,
+        amount_cents=0,
+        transferred_on=day,
+    )
+    refuses(
+        "transfer_exceeds_available",
+        transfer_budget,
+        db,
+        set_line.id,
+        costume_line.id,
+        amount_cents=999999,
+        transferred_on=day,
+    )
 
 
 def test_budget_line_guards(db: sqlite3.Connection, show: Production) -> None:
-    from conftest import raises_code
+    from conftest import raises_code, refuses
     from promptbook.budgets import (
         approve_all_lines,
         burn_rate,
@@ -255,23 +256,15 @@ def test_budget_line_guards(db: sqlite3.Connection, show: Production) -> None:
     )
 
     line = act(create_line, db, show.id, category="set", planned_cents="100.00")
-    with raises_code("approved_by_required"):
-        act(set_line_status, db, line.id, status="approved")
-    with raises_code("commitment_amount_required"):
-        act(commit_spend, db, line.id, amount_cents=0)
-    with raises_code("commitment_exceeds_plan"):
-        act(commit_spend, db, line.id, amount_cents=999999)
-    with raises_code("actual_amount_required"):
-        act(record_actual, db, line.id, amount_cents=0)
-    with raises_code("approved_by_required"):
-        act(approve_all_lines, db, show.id, approved_by="  ")
+    refuses("approved_by_required", set_line_status, db, line.id, status="approved")
+    refuses("commitment_amount_required", commit_spend, db, line.id, amount_cents=0)
+    refuses("commitment_exceeds_plan", commit_spend, db, line.id, amount_cents=999999)
+    refuses("actual_amount_required", record_actual, db, line.id, amount_cents=0)
+    refuses("approved_by_required", approve_all_lines, db, show.id, approved_by="  ")
     with raises_code("elapsed_bp_range"):
         burn_rate(db, show.id, elapsed_bp=10001)
     act(set_line_status, db, line.id, status="approved", approved_by="sam")
     act(set_line_status, db, line.id, status="frozen")
-    with raises_code("budget_line_frozen"):
-        act(update_line, db, line.id, category="props")
-    with raises_code("budget_line_frozen"):
-        act(commit_spend, db, line.id, amount_cents=100)
-    with raises_code("budget_line_frozen"):
-        act(record_actual, db, line.id, amount_cents=100)
+    refuses("budget_line_frozen", update_line, db, line.id, category="props")
+    refuses("budget_line_frozen", commit_spend, db, line.id, amount_cents=100)
+    refuses("budget_line_frozen", record_actual, db, line.id, amount_cents=100)
