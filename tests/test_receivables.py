@@ -187,22 +187,40 @@ def test_due_next_days(db: sqlite3.Connection) -> None:
 
 
 def test_credit_note_guards(db: sqlite3.Connection) -> None:
-    from conftest import raises_code
+    from conftest import refuses
     from promptbook.credit_notes import issue_credit_note
     from promptbook.invoices import set_invoice_status
 
     invoice_id = _invoice(db, "INV-CREDIT", "100.00")
-    with raises_code("invoice_not_creditable"):
-        act(issue_credit_note, db, invoice_id, amount_cents=100, issued_on="2027-01-10")
+    refuses(
+        "invoice_not_creditable",
+        issue_credit_note,
+        db,
+        invoice_id,
+        amount_cents=100,
+        issued_on="2027-01-10",
+    )
     act(set_invoice_status, db, invoice_id, status="sent")
-    with raises_code("credit_amount_required"):
-        act(issue_credit_note, db, invoice_id, amount_cents=0, issued_on="2027-01-10")
-    with raises_code("credit_exceeds_outstanding"):
-        act(issue_credit_note, db, invoice_id, amount_cents=999999, issued_on="2027-01-10")
+    refuses(
+        "credit_amount_required",
+        issue_credit_note,
+        db,
+        invoice_id,
+        amount_cents=0,
+        issued_on="2027-01-10",
+    )
+    refuses(
+        "credit_exceeds_outstanding",
+        issue_credit_note,
+        db,
+        invoice_id,
+        amount_cents=999999,
+        issued_on="2027-01-10",
+    )
 
 
 def test_payment_guards(db: sqlite3.Connection) -> None:
-    from conftest import raises_code
+    from conftest import raises_code, refuses
     from promptbook.invoices import (
         allocate_customer_payment,
         customer_statement,
@@ -211,29 +229,40 @@ def test_payment_guards(db: sqlite3.Connection) -> None:
     )
 
     invoice_id = _invoice(db, "INV-PAY", "100.00")
-    with raises_code("payment_parent_required"):
-        act(record_payment, db, paid_on="2027-01-10", amount_cents=100)
-    with raises_code("payment_amount_required"):
-        act(record_payment, db, paid_on="2027-01-10", invoice_id=invoice_id, amount_cents=0)
-    with raises_code("invoice_not_payable"):
-        act(record_payment, db, paid_on="2027-01-10", invoice_id=invoice_id, amount_cents=100)
+    refuses("payment_parent_required", record_payment, db, paid_on="2027-01-10", amount_cents=100)
+    refuses(
+        "payment_amount_required",
+        record_payment,
+        db,
+        paid_on="2027-01-10",
+        invoice_id=invoice_id,
+        amount_cents=0,
+    )
+    refuses(
+        "invoice_not_payable",
+        record_payment,
+        db,
+        paid_on="2027-01-10",
+        invoice_id=invoice_id,
+        amount_cents=100,
+    )
     with raises_code("customer_required"):
         customer_statement(db, customer="  ")
     with raises_code("supplier_required"):
         supplier_statement(db, supplier="  ")
-    with raises_code("payment_amount_required"):
-        act(
-            allocate_customer_payment,
-            db,
-            customer="Grand Theatre",
-            amount_cents=0,
-            paid_on="2027-01-10",
-        )
-    with raises_code("payment_overpays"):
-        act(
-            allocate_customer_payment,
-            db,
-            customer="Grand Theatre",
-            amount_cents=999999,
-            paid_on="2027-01-10",
-        )
+    refuses(
+        "payment_amount_required",
+        allocate_customer_payment,
+        db,
+        customer="Grand Theatre",
+        amount_cents=0,
+        paid_on="2027-01-10",
+    )
+    refuses(
+        "payment_overpays",
+        allocate_customer_payment,
+        db,
+        customer="Grand Theatre",
+        amount_cents=999999,
+        paid_on="2027-01-10",
+    )
