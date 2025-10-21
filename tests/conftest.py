@@ -38,6 +38,18 @@ def show(db: sqlite3.Connection) -> Production:
     return make_production(db)
 
 
+@pytest.fixture()
+def production(show: Production) -> Production:
+    """Alias for tests that name the Hamlet fixture production."""
+    return show
+
+
+@pytest.fixture()
+def person(db: sqlite3.Connection) -> Person:
+    """One Ada Lovelace person, the common people-test setup."""
+    return make_person(db)
+
+
 def act(fn: Any, conn: sqlite3.Connection, *args: Any, **values: Any) -> Any:
     values.setdefault("actor", ACTOR)
     values.setdefault("now", NOW)
