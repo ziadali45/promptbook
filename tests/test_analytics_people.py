@@ -21,6 +21,7 @@ from promptbook.analytics_workforce import (
     late_arrival_rate,
     skill_level_mix,
 )
+from promptbook.people import Person
 
 
 def _call(db: sqlite3.Connection, person: int, on: str, status: str) -> None:
@@ -37,8 +38,7 @@ def _call(db: sqlite3.Connection, person: int, on: str, status: str) -> None:
     seed_row(db, "rehearsal_calls", rehearsal_id=rehearsal, person_id=person, status=status)
 
 
-def test_attendance_share(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_attendance_share(db: sqlite3.Connection, person: Person) -> None:
     _call(db, person.id, "2027-03-01", "attended")
     _call(db, person.id, "2027-03-02", "late")
     _call(db, person.id, "2027-03-03", "absent")
@@ -50,8 +50,7 @@ def test_attendance_share(db: sqlite3.Connection) -> None:
         attendance_by_person(db, since="2027-03-01", until="2027-03-31", limit=0)
 
 
-def test_contract_fees_by_person(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_contract_fees_by_person(db: sqlite3.Connection, person: Person) -> None:
     for kind, fee, status in (("session", 5000, "active"), ("weekly", 7000, "signed")):
         seed_row(
             db,
@@ -83,8 +82,7 @@ def test_skills_coverage(db: sqlite3.Connection) -> None:
     assert rows[0]["coverage_bp"] == 10000
 
 
-def test_training_expiry(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_training_expiry(db: sqlite3.Connection, person: Person) -> None:
     for completed, expires in (
         ("2026-01-01", "2027-01-01"),
         ("2027-01-01", "2027-04-01"),
@@ -104,8 +102,7 @@ def test_training_expiry(db: sqlite3.Connection) -> None:
     assert rows[0]["current_records"] == 1
 
 
-def test_availability_pressure(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_availability_pressure(db: sqlite3.Connection, person: Person) -> None:
     seed_row(
         db,
         "availability",
@@ -136,8 +133,7 @@ def test_emergency_contact_coverage(db: sqlite3.Connection) -> None:
     assert coverage[0]["coverage_bp"] == 5000
 
 
-def test_rehearsal_load(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_rehearsal_load(db: sqlite3.Connection, person: Person) -> None:
     _call(db, person.id, "2027-03-01", "attended")
     load = rehearsal_load(db, since="2027-03-01", until="2027-03-31")
     assert load[0]["called_minutes"] == 180
