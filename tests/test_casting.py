@@ -16,6 +16,7 @@ from promptbook.castings import (
     uncast_roles,
     update_casting,
 )
+from promptbook.productions import Production
 from promptbook.roles import (
     get_role,
     list_roles,
@@ -25,8 +26,7 @@ from promptbook.roles import (
 )
 
 
-def test_role_register(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_role_register(db: sqlite3.Connection, production: Production) -> None:
     role = make_role(db, production.id)
     assert get_role(db, role.id).kind == "principal"
     assert list_roles(db, production.id).total == 1
@@ -42,8 +42,7 @@ def test_role_register(db: sqlite3.Connection) -> None:
     assert role_summary(db, production.id) == []
 
 
-def test_casting_offer_and_accept(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_casting_offer_and_accept(db: sqlite3.Connection, production: Production) -> None:
     role = make_role(db, production.id)
     person = make_person(db)
     assert uncast_roles(db, production.id)[0]["code"] == "ROLE-HAMLET"
@@ -69,8 +68,7 @@ def test_casting_offer_and_accept(db: sqlite3.Connection) -> None:
         act(set_casting_status, db, casting.id, status="starred")
 
 
-def test_casting_conflicts_and_covers(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_casting_conflicts_and_covers(db: sqlite3.Connection, production: Production) -> None:
     hamlet = make_role(db, production.id)
     claudius = make_role(
         db,
