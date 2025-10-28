@@ -140,3 +140,24 @@ def test_coproduction_cli_round_trip(cli: CliRunner) -> None:
     assert by_partner["items"][0]["recouped_cents"] == 500000
     recoupment = cli.ok("analytics", "coproduction-recoupment")
     assert recoupment["items"][0]["recouped_bp"] == 5000
+
+
+def test_coproduction_refusals(db: sqlite3.Connection) -> None:
+    from conftest import refuses
+
+    deal = _partner_deal(db)
+    act(update_agreement, db, deal.id, share_bp=0)
+    refuses("coproduction_share_required", set_agreement_status, db, deal.id, status="signed")
+    act(update_agreement, db, deal.id, share_bp=2500)
+    act(set_agreement_status, db, deal.id, status="signed")
+    refuses("settlement_date_required", record_settlement, db, deal.id, gross_cents=1000)
+    settlement = act(record_settlement, db, deal.id, settled_on="2027-04-01", gross_cents=2000000)
+    refuses(
+        "settlement_reverse_via_reverse",
+        set_settlement_status,
+        db,
+        settlement.id,
+        status="reversed",
+    )
+    act(reverse_settlement, db, settlement.id)
+    refuses("settlement_not_counted", reverse_settlement, db, settlement.id)
