@@ -130,3 +130,30 @@ def test_rigging_cli_round_trip(cli: CliRunner) -> None:
     assert by_result["items"][0]["result"] == "passed"
     due = cli.ok("analytics", "rigging-due", "--as-of", "2027-12-01")
     assert due["items"][0]["overdue"] == 1
+
+
+def test_rigging_safety_refusals(db: sqlite3.Connection) -> None:
+    from conftest import refuses
+
+    fly_bar = _fly_bar(db)
+    pending = act(
+        schedule_inspection, db, fly_bar.id, inspector="Rita Rigger", inspected_on="2027-05-20"
+    )
+    refuses("inspection_result_required", complete_inspection, db, pending.id)
+    refuses(
+        "rigging_inspections_scheduled", set_system_status, db, fly_bar.id, status="decommissioned"
+    )
+    act(update_inspection, db, pending.id, result="passed", load_tested_kg=900)
+    refuses("rigging_overload_test", complete_inspection, db, pending.id)
+    act(update_inspection, db, pending.id, load_tested_kg=400)
+    act(complete_inspection, db, pending.id)
+    refuses("inspection_not_scheduled", complete_inspection, db, pending.id)
+    act(set_system_status, db, fly_bar.id, status="decommissioned")
+    refuses(
+        "rigging_decommissioned",
+        schedule_inspection,
+        db,
+        fly_bar.id,
+        inspector="Rita Rigger",
+        inspected_on="2027-06-01",
+    )
