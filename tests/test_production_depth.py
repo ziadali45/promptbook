@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_production, raises_code
+from conftest import act, raises_code
 from promptbook.budgets import budget_totals, budget_variance, create_line, set_line_status
 from promptbook.planning import (
     create_milestone,
@@ -13,11 +13,11 @@ from promptbook.planning import (
     set_milestone_status,
     set_readiness_status,
 )
+from promptbook.productions import Production
 from promptbook.risks import create_decision, create_risk, list_decisions, top_risks
 
 
-def test_budget_variance(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_budget_variance(db: sqlite3.Connection, production: Production) -> None:
     line = act(
         create_line,
         db,
@@ -39,8 +39,7 @@ def test_budget_variance(db: sqlite3.Connection) -> None:
     assert approved.approved_by == "Sam"
 
 
-def test_milestones_readiness_risks(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_milestones_readiness_risks(db: sqlite3.Connection, production: Production) -> None:
     milestone = act(create_milestone, db, production.id, name="First dress", due_on="2027-02-20")
     with raises_code("completed_on_required"):
         act(set_milestone_status, db, milestone.id, status="reached")
