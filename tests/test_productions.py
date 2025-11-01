@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import act, make_production, raises_code
 from promptbook.people import (
+    Person,
     get_person,
     kind_summary,
     list_people,
@@ -13,6 +14,7 @@ from promptbook.people import (
     update_person,
 )
 from promptbook.productions import (
+    Production,
     get_production,
     list_productions,
     opening_between,
@@ -25,8 +27,7 @@ from promptbook.rehearsals import list_rehearsals, rehearsals_between, schedule_
 
 
 # fmt: off
-def test_production_flow(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_production_flow(db: sqlite3.Connection, production: Production) -> None:
     assert get_production(db, production.id).status == "planned"
     assert list_productions(db, status="planned").total == 1
     act(update_production, db, production.id, notes="touring")
@@ -55,9 +56,8 @@ def test_production_flow(db: sqlite3.Connection) -> None:
 
 
 # fmt: off
-def test_people_and_rehearsals(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_people_and_rehearsals(
+        db: sqlite3.Connection, production: Production, person: Person) -> None:
     assert get_person(db, person.id).kind == "actor"
     assert list_people(db, kind="actor").total == 1
     act(update_person, db, person.id, email="ada@example.org")
