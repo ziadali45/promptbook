@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import act, make_production, raises_code
 from promptbook.action_items import create_item
 from promptbook.assignments import create_assignment, creative_team, royalty_due
 from promptbook.budgets import create_line, set_line_status, update_line
 from promptbook.contracts import contracts_ending, create_contract, set_contract_status
+from promptbook.people import Person
 from promptbook.people_depth import (
     availability_conflicts,
     create_contact,
@@ -16,15 +17,14 @@ from promptbook.people_depth import (
     training_expiring,
 )
 from promptbook.planning import create_milestone, create_readiness, set_readiness_status
+from promptbook.productions import Production
 from promptbook.rehearsals import schedule_rehearsal
 from promptbook.risks import create_risk, set_risk_status
 from promptbook.scenes import create_scene
 from promptbook.tours import create_tour
 
 
-def test_depth_refusals(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_depth_refusals(db: sqlite3.Connection, production: Production, person: Person) -> None:
     line = act(create_line, db, production.id, category="set", planned_cents=1000)
     act(set_line_status, db, line.id, status="approved", approved_by="Sam")
     act(set_line_status, db, line.id, status="frozen")
@@ -45,10 +45,10 @@ def test_depth_refusals(db: sqlite3.Connection) -> None:
     assert contracts_ending(db, as_of="2027-04-01")[0]["kind"] == "weekly"
 
 
-def test_more_depth_refusals(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_more_depth_refusals(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     other = make_production(db, code="PROD-OTHELLO", title="Othello")
-    person = make_person(db)
     assert availability_conflicts(db, person.id) == []
     with raises_code("emergency_contact_incomplete"):
         act(create_contact, db, person.id, name="Mum")
