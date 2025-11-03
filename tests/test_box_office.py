@@ -317,3 +317,57 @@ def test_daily_takings(db: sqlite3.Connection) -> None:
     assert rows[0]["sold_on"] == "2027-02-01"
     assert rows[0]["tickets"] == 2
     assert rows[0]["gross_cents"] == 4000
+
+
+def test_waitlist_guards(db: sqlite3.Connection) -> None:
+    from conftest import refuses
+    from promptbook.waitlist import (
+        fulfil_waitlist,
+        join_waitlist,
+        leave_waitlist,
+        offer_next_waitlist,
+    )
+
+    evening_id, _standard_id = _on_sale(db)
+    refuses(
+        "buyer_email_required",
+        join_waitlist,
+        db,
+        evening_id,
+        buyer_email="  ",
+        joined_on="2027-02-01",
+    )
+    refuses(
+        "waitlist_quantity_required",
+        join_waitlist,
+        db,
+        evening_id,
+        buyer_email="a@x.io",
+        joined_on="2027-02-01",
+        quantity=0,
+    )
+    entry = act(join_waitlist, db, evening_id, buyer_email="a@x.io", joined_on="2027-02-01")
+    refuses("waitlist_not_offered", fulfil_waitlist, db, entry.id)
+    act(leave_waitlist, db, entry.id)
+    refuses("waitlist_entry_closed", leave_waitlist, db, entry.id)
+    assert act(offer_next_waitlist, db, evening_id, offered_on="2027-02-02") is None
+
+
+def test_ticketing_guards(db: sqlite3.Connection) -> None:
+    from conftest import raises_code, refuses
+    from promptbook.ticketing import exchange_sale, group_quote, partial_refund, set_sale_status
+
+    evening_id, standard_id = _on_sale(db)
+    sale = act(sell_tickets, db, evening_id, standard_id, quantity=2, sold_on="2027-02-01")
+    with raises_code("quote_quantity_required"):
+        group_quote(db, standard_id, quantity=0)
+    act(set_sale_status, db, sale.id, status="refunded")
+    refuses("sale_not_confirmed", partial_refund, db, sale.id, quantity=1)
+    refuses(
+        "sale_not_confirmed",
+        exchange_sale,
+        db,
+        sale.id,
+        ticket_type_id=standard_id,
+        sold_on="2027-02-02",
+    )

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_performance, make_production, seed_row
+from conftest import make_performance, seed_row
 from promptbook.analytics_technical import (
     consumable_reorder_urgency,
     consumable_stock_health,
@@ -18,10 +18,10 @@ from promptbook.analytics_technical import (
     safety_due_by_category,
     set_piece_progress,
 )
+from promptbook.productions import Production
 
 
-def test_cue_readiness_by_kind(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_cue_readiness_by_kind(db: sqlite3.Connection, production: Production) -> None:
     for number, status in (("LX1", "checked"), ("LX2", "checked"), ("LX3", "draft")):
         seed_row(
             db,
@@ -85,8 +85,7 @@ def test_house_counts(db: sqlite3.Connection) -> None:
     assert rows[0]["fullest_house"] == 8
 
 
-def test_set_piece_progress(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_set_piece_progress(db: sqlite3.Connection, production: Production) -> None:
     for code, status in (("SET-1", "ready"), ("SET-2", "building")):
         seed_row(db, "set_pieces", production_id=production.id, code=code, name=code, status=status)
     progress = set_piece_progress(db)

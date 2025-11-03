@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import act, make_person, raises_code
 from promptbook.action_items import create_item, overdue_items, set_item_status
+from promptbook.productions import Production
 from promptbook.scenes import create_scene, scene_breakdown, set_scene_status
 
 
-def test_scene_breakdown_cumulative(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_scene_breakdown_cumulative(db: sqlite3.Connection, production: Production) -> None:
     act(
         create_scene,
         db,
@@ -38,8 +38,7 @@ def test_scene_breakdown_cumulative(db: sqlite3.Connection) -> None:
     assert staged.status == "rehearsing"
 
 
-def test_action_item_lifecycle(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_action_item_lifecycle(db: sqlite3.Connection, production: Production) -> None:
     owner = make_person(db)
     item = act(
         create_item,

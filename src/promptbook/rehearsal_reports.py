@@ -7,6 +7,7 @@ readable.
 
 from __future__ import annotations
 
+from itertools import pairwise
 from typing import Any
 
 from promptbook.productions import get_production
@@ -143,7 +144,7 @@ def rehearsal_cadence(conn: Conn, production_id: int) -> dict[str, Any]:
         (production_id,),
     )
     days = [parse_date("rehearsal_on", str(row["rehearsal_on"])) for row in rows]
-    gaps = [(later - earlier).days for earlier, later in zip(days, days[1:], strict=False)]
+    gaps = [(later - earlier).days for earlier, later in pairwise(days)]
     first_half = gaps[: len(gaps) // 2]
     second_half = gaps[len(gaps) // 2 :]
     return {

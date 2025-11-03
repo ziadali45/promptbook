@@ -40,3 +40,23 @@ def test_pledge_receipt_and_benefit(db: sqlite3.Connection) -> None:
     )
     assert benefit.status == "promised"
     assert len(list_benefits(db, bank.id).items) == 1
+
+
+def test_sponsor_receipt_refusals(db: sqlite3.Connection) -> None:
+    from conftest import refuses
+
+    patron = act(
+        create_sponsor,
+        db,
+        code="SP-ARTS",
+        name="Arts Trust",
+        tier="supporter",
+        pledged_cents=100_000,
+        starts_on="2027-01-01",
+        ends_on="2027-12-31",
+    )
+    refuses("sponsor_amount_invalid", receive_sponsorship, db, patron.id, amount_cents="10.00")
+    refuses("sponsor_amount_required", receive_sponsorship, db, patron.id, amount_cents=0)
+    act(set_sponsor_status, db, patron.id, status="lapsed")
+    refuses("sponsor_closed", receive_sponsorship, db, patron.id, amount_cents=1000)
+    refuses("sponsor_closed", promise_benefit, db, patron.id, benefit="Logo", due_on="2027-03-01")

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import act, make_person, raises_code
+from promptbook.productions import Production
 from promptbook.tour_logistics import (
     create_freight,
     create_leg,
@@ -14,8 +15,7 @@ from promptbook.tour_logistics import (
 from promptbook.tours import create_stop, create_tour, tour_costs, tour_settlement
 
 
-def test_tour_settlement_and_costs(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_tour_settlement_and_costs(db: sqlite3.Connection, production: Production) -> None:
     tour = act(
         create_tour,
         db,
@@ -42,8 +42,7 @@ def test_tour_settlement_and_costs(db: sqlite3.Connection) -> None:
     assert settlement[0]["due_cents"] == 280000
 
 
-def test_tour_costs(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_tour_costs(db: sqlite3.Connection, production: Production) -> None:
     person = make_person(db)
     tour = act(create_tour, db, production.id, code="TOUR-SPRING", name="Spring tour")
     stop = act(
