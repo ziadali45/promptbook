@@ -5,6 +5,8 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import act, make_person, make_production, make_role, raises_code
+from promptbook.people import Person
+from promptbook.productions import Production
 from promptbook.rehearsal_calls import (
     attendance_summary,
     call_sheet,
@@ -29,9 +31,9 @@ def _rehearsal(db: sqlite3.Connection, production_id: int, **overrides: object) 
     return act(schedule_rehearsal, db, production_id, **values).id
 
 
-def test_call_defaults_to_rehearsal_start(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_call_defaults_to_rehearsal_start(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     role = make_role(db, production.id)
     rehearsal_id = _rehearsal(db, production.id)
     call = act(create_call, db, rehearsal_id, person.id, role_id=role.id)
@@ -43,9 +45,9 @@ def test_call_defaults_to_rehearsal_start(db: sqlite3.Connection) -> None:
     assert sheet[0]["role_name"] == "Hamlet"
 
 
-def test_double_booking_refused(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_double_booking_refused(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     first = _rehearsal(db, production.id)
     second = _rehearsal(db, production.id, starts_at="12:00", ends_at="15:00")
     act(create_call, db, first, person.id)
@@ -55,18 +57,17 @@ def test_double_booking_refused(db: sqlite3.Connection) -> None:
     assert act(create_call, db, later, person.id).status == "called"
 
 
-def test_role_from_other_production_refused(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_role_from_other_production_refused(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     other = make_production(db, code="PROD-OTHELLO", title="Othello")
-    person = make_person(db)
     role = make_role(db, other.id)
     rehearsal_id = _rehearsal(db, production.id)
     with raises_code("role_wrong_production"):
         act(create_call, db, rehearsal_id, person.id, role_id=role.id)
 
 
-def test_attendance_and_hours(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_attendance_and_hours(db: sqlite3.Connection, production: Production) -> None:
     ada = make_person(db)
     ben = make_person(db, code="PER-BEN", name="Ben Okri")
     rehearsal_id = _rehearsal(db, production.id)
@@ -82,9 +83,9 @@ def test_attendance_and_hours(db: sqlite3.Connection) -> None:
     assert person_calls(db, ada.id)[0]["production_code"] == "PROD-HAMLET"
 
 
-def test_absence_reason_and_terminal_states(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_absence_reason_and_terminal_states(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     rehearsal_id = _rehearsal(db, production.id)
     call = act(create_call, db, rehearsal_id, person.id)
     with raises_code("arrival_without_attendance"):

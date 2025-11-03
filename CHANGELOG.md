@@ -6,6 +6,21 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-28
+
+### Added
+
+- Doctor diagnostics command and troubleshooting guide;
+  CI publishes a coverage artifact.
+
+### Fixed
+
+- Grade-80 findings: env example secret guard test,
+  branch coverage restored to the 97% gate with guard
+  refusal tests across core and depth registers, and
+  duplication back under the 20% ceiling via shared
+  test fixtures.
+
 ## [0.45.0] - 2026-12-28
 
 ### Added

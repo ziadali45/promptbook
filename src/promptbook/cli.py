@@ -150,7 +150,7 @@ from promptbook.cli_tours import (
 )
 from promptbook.cli_transfer import TRANSFER_LEAVES
 from promptbook.cli_venues import BOOKING_LEAVES, BOOKING_REPORT_LEAVES, VENUE_LEAVES
-from promptbook.health import health_report
+from promptbook.health import doctor_report, health_report
 from promptbook.observability import metrics_text
 from promptbook.store import init_db
 
@@ -288,6 +288,9 @@ def build_parser() -> argparse.ArgumentParser:
     for name in ("healthcheck", "health"):
         health_parser = subparsers.add_parser(name, help="report database health")
         health_parser.set_defaults(handler=lambda a, c: health_report(_conn(c)))
+    doctor_parser = subparsers.add_parser("doctor", help="operator diagnostics report")
+    doctor_parser.add_argument("--as-of", required=True, help="diagnostic date, YYYY-MM-DD")
+    doctor_parser.set_defaults(handler=lambda a, c: doctor_report(_conn(c), as_of=a.as_of))
     version_parser = subparsers.add_parser("version", help="print the Promptbook version")
     version_parser.set_defaults(handler=lambda a, c: {"version": __version__})
     metrics_parser = subparsers.add_parser("metrics", help="print Prometheus metrics")

@@ -9,12 +9,6 @@ assembles the ordered registry the store applies.
 from __future__ import annotations
 
 from promptbook.migrations_archive import MIGRATION_61, MIGRATION_62
-from promptbook.migrations_core import (
-    MIGRATION_63,
-    MIGRATION_64,
-    MIGRATION_65,
-    MIGRATION_66,
-)
 from promptbook.migrations_assets import (
     MIGRATION_39,
     MIGRATION_40,
@@ -30,6 +24,12 @@ from promptbook.migrations_company import (
     MIGRATION_36,
     MIGRATION_37,
     MIGRATION_38,
+)
+from promptbook.migrations_core import (
+    MIGRATION_63,
+    MIGRATION_64,
+    MIGRATION_65,
+    MIGRATION_66,
 )
 from promptbook.migrations_depth import (
     MIGRATION_44,

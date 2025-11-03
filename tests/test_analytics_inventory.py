@@ -16,10 +16,10 @@ from promptbook.analytics_inventory import (
     prop_shortage_by_production,
     prop_utilisation,
 )
+from promptbook.productions import Production
 
 
-def test_prop_utilisation(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_prop_utilisation(db: sqlite3.Connection, production: Production) -> None:
     chairs = seed_row(
         db, "props", code="PROP-CHAIR", name="Chair", category="furniture", quantity=10
     )
@@ -55,8 +55,7 @@ def test_costume_cleaning_pipeline(db: sqlite3.Connection) -> None:
     assert rows[0]["value_cents"] == 2000
 
 
-def test_fitting_pipeline(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_fitting_pipeline(db: sqlite3.Connection, production: Production) -> None:
     person = make_person(db)
     costume = seed_row(db, "costumes", code="COS-FIT", name="Coat")
     seed_row(
@@ -98,8 +97,7 @@ def test_costume_value_by_period(db: sqlite3.Connection) -> None:
     assert values[0]["value_share_bp"] == 7500
 
 
-def test_prop_shortage(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_prop_shortage(db: sqlite3.Connection, production: Production) -> None:
     prop = seed_row(db, "props", code="PROP-LAMP", name="Lamp", quantity=2)
     seed_row(
         db,

@@ -38,6 +38,18 @@ def show(db: sqlite3.Connection) -> Production:
     return make_production(db)
 
 
+@pytest.fixture()
+def production(show: Production) -> Production:
+    """Alias for tests that name the Hamlet fixture production."""
+    return show
+
+
+@pytest.fixture()
+def person(db: sqlite3.Connection) -> Person:
+    """One Ada Lovelace person, the common people-test setup."""
+    return make_person(db)
+
+
 def act(fn: Any, conn: sqlite3.Connection, *args: Any, **values: Any) -> Any:
     values.setdefault("actor", ACTOR)
     values.setdefault("now", NOW)
@@ -49,6 +61,12 @@ def raises_code(code: str) -> Iterator[None]:
     with pytest.raises(PromptbookError) as caught:
         yield
     assert caught.value.code == code
+
+
+def refuses(code: str, fn: Any, conn: sqlite3.Connection, *args: Any, **values: Any) -> None:
+    """Assert an actor call is refused with exactly this error code."""
+    with raises_code(code):
+        act(fn, conn, *args, **values)
 
 
 def make_production(conn: sqlite3.Connection, **overrides: object) -> Production:

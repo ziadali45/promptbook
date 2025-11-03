@@ -200,3 +200,12 @@ def test_cli_core_reports(cli: CliRunner) -> None:
         "productions", "daily-takings", "--since", "2027-02-01", "--until", "2027-02-28"
     )
     assert takings == []
+
+
+def test_doctor_report_clean_database(cli: CliRunner) -> None:
+    cli.ok("init")
+    report = cli.ok("doctor", "--as-of", "2027-02-15")
+    assert report["healthy"] is True
+    assert report["attention_needed"] == 0
+    assert report["findings"]["foreign_key_violations"] == 0
+    assert report["findings"]["overdue_cents"] == 0

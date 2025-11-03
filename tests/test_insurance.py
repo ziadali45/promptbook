@@ -93,3 +93,44 @@ def test_settle_claim_and_expiring(db: sqlite3.Connection) -> None:
     soon = expiring_policies(db, as_of="2027-12-01", within_days=60)
     assert [row["code"] for row in soon] == ["INS-PL"]
     assert expiring_policies(db, as_of="2027-01-01", within_days=30) == []
+
+
+def test_claim_settlement_refusals(db: sqlite3.Connection) -> None:
+    from conftest import refuses
+
+    policy_id = _policy(db)
+    refuses(
+        "claim_amount_required",
+        open_claim,
+        db,
+        policy_id,
+        claimed_on="2027-06-10",
+        incident_on="2027-06-01",
+        amount_cents=0,
+    )
+    refuses(
+        "claim_before_incident",
+        open_claim,
+        db,
+        policy_id,
+        claimed_on="2027-05-01",
+        incident_on="2027-06-01",
+        amount_cents=1000,
+    )
+    claim = act(
+        open_claim,
+        db,
+        policy_id,
+        claimed_on="2027-06-10",
+        incident_on="2027-06-01",
+        amount_cents=5000,
+    )
+    refuses("claim_settlement_invalid", settle_claim, db, claim.id, settled_cents="5.00")
+    refuses("claim_settlement_invalid", settle_claim, db, claim.id, settled_cents=-1)
+    refuses("claim_oversettled", settle_claim, db, claim.id, settled_cents=6000)
+    act(settle_claim, db, claim.id, settled_cents=5000)
+    refuses("claim_not_settleable", settle_claim, db, claim.id, settled_cents=100)
+    with raises_code("horizon_invalid"):
+        expiring_policies(db, as_of="2027-06-01", within_days="30")
+    with raises_code("horizon_invalid"):
+        expiring_policies(db, as_of="2027-06-01", within_days=731)

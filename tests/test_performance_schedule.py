@@ -168,3 +168,25 @@ def test_weekday_sales(db: sqlite3.Connection) -> None:
     assert len(rows) == 1
     assert rows[0]["performances"] == 1
     assert rows[0]["sold"] == 0
+
+
+def test_performance_guards(db: sqlite3.Connection) -> None:
+    from conftest import act, refuses
+    from promptbook.performances import (
+        change_capacity,
+        reschedule_performance,
+        set_performance_status,
+    )
+
+    _production_id, performance_id = make_performance(db)
+    refuses("capacity_negative", change_capacity, db, performance_id, capacity=-1)
+    act(set_performance_status, db, performance_id, status="cancelled")
+    refuses(
+        "performance_finished",
+        reschedule_performance,
+        db,
+        performance_id,
+        performance_on="2027-03-05",
+        starts_at="19:30",
+    )
+    refuses("performance_finished", change_capacity, db, performance_id, capacity=5)

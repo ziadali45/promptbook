@@ -28,6 +28,7 @@
 - [Utility meters](utilities.md)
 - [Import, export, and backup](transfer.md)
 - [Analytics](analytics.md)
+- [Troubleshooting](troubleshooting.md)
 - [Error codes](errors.md)
 - [Architecture](architecture.md)
 - [Security](../SECURITY.md)
