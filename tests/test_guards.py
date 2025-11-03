@@ -8,14 +8,14 @@ from conftest import (
     ACTOR,
     NOW,
     act,
-    make_person,
-    make_production,
     make_role,
     raises_code,
 )
 from promptbook.castings import create_casting
 from promptbook.costumes import create_costume, schedule_fitting
+from promptbook.people import Person
 from promptbook.performances import schedule_performance
+from promptbook.productions import Production
 from promptbook.props import assign_prop, create_prop
 from promptbook.roles import create_role
 from promptbook.store import insert_row, update_row
@@ -24,9 +24,9 @@ from promptbook.venue_bookings import book_venue
 from promptbook.venues import create_venue, set_venue_active
 
 
-def test_inactive_and_closed_guards(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_inactive_and_closed_guards(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     role = make_role(db, production.id)
     venue = create_venue(db, actor=ACTOR, now=NOW, code="VEN-A", name="A", capacity=5)
     act(set_venue_active, db, venue.id, active=False)
@@ -60,10 +60,9 @@ def test_inactive_and_closed_guards(db: sqlite3.Connection) -> None:
         act(create_casting, db, role.id, person.id)
 
 
-def test_closed_production_guards(db: sqlite3.Connection) -> None:
+def test_closed_production_guards(db: sqlite3.Connection, production: Production) -> None:
     from promptbook.productions import set_production_status
 
-    production = make_production(db)
     venue = create_venue(db, actor=ACTOR, now=NOW, code="VEN-B", name="B", capacity=5)
     for status in ("casting", "rehearsing", "tech", "running", "closed"):
         act(set_production_status, db, production.id, status=status)
@@ -80,8 +79,7 @@ def test_closed_production_guards(db: sqlite3.Connection) -> None:
         )
 
 
-def test_performance_clash_and_doors(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_performance_clash_and_doors(db: sqlite3.Connection, production: Production) -> None:
     venue = create_venue(db, actor=ACTOR, now=NOW, code="VEN-C", name="C", capacity=5)
     act(
         schedule_performance,
@@ -112,9 +110,9 @@ def test_performance_clash_and_doors(db: sqlite3.Connection) -> None:
         )
 
 
-def test_inventory_unavailable_guards(db: sqlite3.Connection) -> None:
-    production = make_production(db)
-    person = make_person(db)
+def test_inventory_unavailable_guards(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     prop = create_prop(
         db,
         actor=ACTOR,
@@ -157,11 +155,10 @@ def test_store_row_guards(db: sqlite3.Connection) -> None:
         update_row(db, "people", 1, {"id": 2})
 
 
-def test_ticket_type_guards(db: sqlite3.Connection) -> None:
+def test_ticket_type_guards(db: sqlite3.Connection, production: Production) -> None:
     from promptbook.performances import set_performance_status
     from promptbook.ticketing import set_ticket_type_active
 
-    production = make_production(db)
     venue = create_venue(db, actor=ACTOR, now=NOW, code="VEN-D", name="D", capacity=5)
     first = act(
         schedule_performance,
