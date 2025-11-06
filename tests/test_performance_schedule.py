@@ -190,3 +190,26 @@ def test_performance_guards(db: sqlite3.Connection) -> None:
         starts_at="19:30",
     )
     refuses("performance_finished", change_capacity, db, performance_id, capacity=5)
+
+
+def test_matinee_evening_split(db: sqlite3.Connection) -> None:
+    from conftest import act
+    from promptbook.performance_reports import matinee_evening_split
+    from promptbook.performances import get_performance, schedule_performance
+
+    production_id, performance_id = make_performance(db)
+    venue_id = get_performance(db, performance_id).venue_id
+    act(
+        schedule_performance,
+        db,
+        production_id,
+        venue_id,
+        performance_on="2027-03-02",
+        starts_at="14:00",
+        capacity=10,
+    )
+    split = matinee_evening_split(db, production_id)
+    assert split["performances"] == 2
+    assert split["matinees"] == 1
+    assert split["evenings"] == 1
+    assert split["matinee_share_bp"] == 5000
