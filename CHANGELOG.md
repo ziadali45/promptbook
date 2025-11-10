@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-28
+
+### Added
+
+- Matinee/evening split report for productions.
+
+### Fixed
+
+- Company size and production health counted castings
+  as `confirmed`; the register status is `accepted`.
+
 ## [0.45.1] - 2026-12-28
 
 ### Added
