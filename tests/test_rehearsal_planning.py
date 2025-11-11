@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from conftest import act, make_production
+from promptbook.people import Person
 from promptbook.productions import Production
 from promptbook.rehearsals import rehearsal_load, rehearsal_minutes, schedule_rehearsal
 
@@ -93,12 +94,10 @@ def test_duplicate_rehearsal(db: sqlite3.Connection, show: Production) -> None:
     assert repeated.venue == "Studio A"
 
 
-def test_person_weekly_load(db: sqlite3.Connection, show: Production) -> None:
-    from conftest import make_person
+def test_person_weekly_load(db: sqlite3.Connection, show: Production, person: Person) -> None:
     from promptbook.rehearsal_calls import create_call
     from promptbook.rehearsals import person_weekly_load
 
-    person = make_person(db)
     rehearsal_id = _call(db, show.id, "2027-02-01")
     act(create_call, db, rehearsal_id, person.id)
     load = person_weekly_load(db, person.id, since="2027-02-01", until="2027-02-28")
@@ -106,12 +105,10 @@ def test_person_weekly_load(db: sqlite3.Connection, show: Production) -> None:
     assert load[0]["calls"] == 1
 
 
-def test_absence_followups(db: sqlite3.Connection, show: Production) -> None:
-    from conftest import make_person
+def test_absence_followups(db: sqlite3.Connection, show: Production, person: Person) -> None:
     from promptbook.rehearsal_calls import create_call, set_call_status
     from promptbook.rehearsals import absence_followups
 
-    person = make_person(db)
     rehearsal_id = _call(db, show.id, "2027-02-01")
     call = act(create_call, db, rehearsal_id, person.id)
     act(set_call_status, db, call.id, status="absent")

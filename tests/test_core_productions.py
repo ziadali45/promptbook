@@ -149,3 +149,19 @@ def test_production_health(db: sqlite3.Connection, show: Production) -> None:
     assert health["code"] == "PROD-HAMLET"
     assert health["signals"]["draft_budget_lines"] == 0
     assert health["attention_needed"] == sum(1 for value in health["signals"].values() if value > 0)
+
+
+def test_company_size_counts_accepted_castings(db: sqlite3.Connection, show: Production) -> None:
+    from conftest import act, make_person, make_role
+    from promptbook.castings import create_casting, set_casting_status
+    from promptbook.production_reports import company_size, production_health
+
+    role = make_role(db, show.id)
+    actor = make_person(db)
+    offer = act(create_casting, db, role.id, actor.id)
+    act(set_casting_status, db, offer.id, status="accepted")
+    size = company_size(db, show.id)
+    assert size["principals"] == 1
+    assert size["roles_unconfirmed"] == 0
+    health = production_health(db, show.id, as_of="2027-02-01")
+    assert health["signals"]["uncast_roles"] == 0

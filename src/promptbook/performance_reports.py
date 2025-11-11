@@ -277,3 +277,36 @@ def weekday_sales(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         entry["capacity"] += int(row["capacity"])
         entry["gross_cents"] += int(row["gross_cents"])
     return [{"weekday": name, **totals[name]} for name in WEEKDAYS if totals[name]["performances"]]
+
+
+def matinee_evening_split(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Matinee versus evening balance for one production.
+
+    Matinees carry different audiences and staffing;
+    a run that drifts all-evening loses schools and
+    older patrons the matinee exists for.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT starts_at, capacity FROM performances
+        WHERE production_id = ? AND status != 'cancelled'
+        """,
+        (production_id,),
+    )
+    buckets = {"matinee": [0, 0], "evening": [0, 0]}
+    for row in rows:
+        slot = "matinee" if str(row["starts_at"]) < "17:00" else "evening"
+        buckets[slot][0] += 1
+        buckets[slot][1] += int(row["capacity"])
+    total = sum(count for count, _seats in buckets.values())
+    return {
+        "production_id": production_id,
+        "performances": total,
+        "matinees": buckets["matinee"][0],
+        "evenings": buckets["evening"][0],
+        "matinee_seats": buckets["matinee"][1],
+        "evening_seats": buckets["evening"][1],
+        "matinee_share_bp": share_bp(buckets["matinee"][0], total),
+    }
