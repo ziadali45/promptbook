@@ -518,3 +518,33 @@ def daily_takings(conn: Conn, *, since: str, until: str) -> list[dict[str, Any]]
         """,
         window(since, until),
     )
+
+
+def buyer_repeat_rate(conn: Conn, *, since: str, until: str) -> dict[str, Any]:
+    """How many buyers in a window had bought before it.
+
+    Repeat buyers are the cheapest audience to keep;
+    the rate separates a loyal house from one refilling
+    from scratch every production.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT lower(buyer_email) AS email, MIN(sold_on) AS first_on,
+               MAX(sold_on) AS last_on, COUNT(*) AS orders
+        FROM ticket_sales
+        WHERE status = 'confirmed' AND buyer_email != ''
+        GROUP BY lower(buyer_email)
+        """,
+    )
+    start, end = window(since, until)
+    active = [row for row in rows if start <= str(row["last_on"]) <= end]
+    repeat = [row for row in active if str(row["first_on"]) < start]
+    return {
+        "since": start,
+        "until": end,
+        "buyers": len(active),
+        "repeat_buyers": len(repeat),
+        "repeat_rate_bp": share_bp(len(repeat), len(active)),
+        "orders": sum(int(row["orders"]) for row in active),
+    }
