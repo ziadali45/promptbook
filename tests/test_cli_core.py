@@ -6,11 +6,12 @@ import sqlite3
 
 import pytest
 
-from conftest import CliRunner, act, make_person, make_production, raises_code
+from conftest import CliRunner, act, raises_code
 from promptbook.cli_core import require_conn
 from promptbook.errors import PromptbookError
 from promptbook.family import Family
 from promptbook.people import Person
+from promptbook.productions import Production
 from promptbook.record import filtered_page, get_record
 from promptbook.reporting import grouped_count
 
@@ -57,8 +58,7 @@ def test_require_conn() -> None:
     assert caught.value.code == "database_required"
 
 
-def test_record_primitives(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_record_primitives(db: sqlite3.Connection, person: Person) -> None:
     found = get_record(db, "people", Person, "person", "PER-ADA", column="code")
     assert found.id == person.id
     with raises_code("unknown_column"):
@@ -81,8 +81,7 @@ def test_record_primitives(db: sqlite3.Connection) -> None:
     assert page.total == 1
 
 
-def test_family_active_and_update_noop(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_family_active_and_update_noop(db: sqlite3.Connection, production: Production) -> None:
     family = Family("productions", type(production), "production")
     same = family.active(db, production.id, "sam", True)
     assert same.active == 1
@@ -152,11 +151,11 @@ def test_run_without_handler_and_unhealthy(
     assert "boom" in capsys.readouterr().err
 
 
-def test_family_branch_refusals(db: sqlite3.Connection) -> None:
-    from promptbook.people import Person
+def test_family_branch_refusals(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     from promptbook.roles import create_role, list_roles
 
-    production = make_production(db)
     role = act(create_role, db, production.id, code="ROLE-X", name="X")
     assert role.kind == "supporting"
     assert role.billing_order == 100
@@ -172,7 +171,6 @@ def test_family_branch_refusals(db: sqlite3.Connection) -> None:
         {"name": ("text", 120), "notes": ("optional_text", 100)},
         drop=("notes",),
     )
-    person = make_person(db)
     updated = updater(db, person.id, actor="sam", name="Ada Byron")
     assert updated.name == "Ada Byron"
 

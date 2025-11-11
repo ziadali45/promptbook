@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_person, make_production, raises_code
+from conftest import act, raises_code
 from promptbook.contracts import create_contract, production_contracts, set_contract_status
+from promptbook.people import Person
 from promptbook.people_depth import (
     create_availability,
     create_contact,
@@ -16,10 +17,10 @@ from promptbook.people_depth import (
     training_expiring,
     unavailable_on,
 )
+from promptbook.productions import Production
 
 
-def test_availability_and_skills(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_availability_and_skills(db: sqlite3.Connection, person: Person) -> None:
     act(
         create_availability,
         db,
@@ -43,9 +44,9 @@ def test_availability_and_skills(db: sqlite3.Connection) -> None:
     assert people_with_skill(db, skill="stage combat")[0]["level"] == "expert"
 
 
-def test_contacts_training_contracts(db: sqlite3.Connection) -> None:
-    person = make_person(db)
-    production = make_production(db)
+def test_contacts_training_contracts(
+    db: sqlite3.Connection, person: Person, production: Production
+) -> None:
     first = act(create_contact, db, person.id, name="Mum", phone="555-1", is_primary=True)
     second = act(create_contact, db, person.id, name="Dad", phone="555-2", is_primary=True)
     contacts = {c.id: c for c in list_contacts(db, person.id).items}

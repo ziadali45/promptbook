@@ -221,14 +221,14 @@ def company_size(conn: Conn, production_id: int) -> dict[str, Any]:
         """
         SELECT COUNT(DISTINCT r.id) AS roles,
                COUNT(DISTINCT CASE WHEN c.is_cover = 0
-                                    AND c.status = 'confirmed'
+                                    AND c.status = 'accepted'
                                    THEN c.person_id END) AS principals,
                COUNT(DISTINCT CASE WHEN c.is_cover = 1
-                                    AND c.status = 'confirmed'
+                                    AND c.status = 'accepted'
                                    THEN c.person_id END) AS covers,
                COUNT(DISTINCT r.id)
                  - COUNT(DISTINCT CASE WHEN c.is_cover = 0
-                                        AND c.status = 'confirmed'
+                                        AND c.status = 'accepted'
                                        THEN r.id END) AS roles_unconfirmed
         FROM roles r
         LEFT JOIN castings c ON c.role_id = r.id
@@ -346,7 +346,7 @@ def production_health(conn: Conn, production_id: int, *, as_of: str) -> dict[str
         "uncast_roles": (
             "SELECT COUNT(*) FROM roles r WHERE r.production_id = ?"
             " AND NOT EXISTS (SELECT 1 FROM castings c WHERE c.role_id = r.id"
-            " AND c.is_cover = 0 AND c.status = 'confirmed')",
+            " AND c.is_cover = 0 AND c.status = 'accepted')",
             (production_id,),
         ),
         "draft_budget_lines": (
