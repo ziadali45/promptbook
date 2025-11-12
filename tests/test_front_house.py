@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import CliRunner, act, make_performance, make_person, raises_code
+from conftest import CliRunner, act, make_performance, raises_code
 from promptbook.front_house import (
     create_incident,
     create_lost_property,
@@ -20,12 +20,11 @@ from promptbook.merchandise import (
     sell_merchandise,
     set_merchandise_active,
 )
-from promptbook.people import set_person_active
+from promptbook.people import Person, set_person_active
 
 
-def test_usher_shift_overlap(db: sqlite3.Connection) -> None:
+def test_usher_shift_overlap(db: sqlite3.Connection, person: Person) -> None:
     _production_id, performance_id = make_performance(db)
-    person = make_person(db)
     act(
         create_shift,
         db,
@@ -135,9 +134,8 @@ def test_merchandise_stock_and_cli(db: sqlite3.Connection, cli: CliRunner) -> No
     assert cli.ok("merchandise", "summary")["items"][0]["units_sold"] == 2
 
 
-def test_front_house_guards(db: sqlite3.Connection) -> None:
+def test_front_house_guards(db: sqlite3.Connection, person: Person) -> None:
     _production_id, performance_id = make_performance(db)
-    person = make_person(db)
     act(set_person_active, db, person.id, active=False)
     with raises_code("person_inactive"):
         act(
