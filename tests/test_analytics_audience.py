@@ -22,6 +22,7 @@ from promptbook.analytics_patrons import (
     survey_recommend_share,
     usher_no_show_rate,
 )
+from promptbook.productions import Production
 
 
 def _member(db: sqlite3.Connection, code: str, tier: str, ends: str, fee: int) -> None:
@@ -51,8 +52,7 @@ def test_membership_tiers_and_expiry(db: sqlite3.Connection) -> None:
     assert membership_by_tier(db, as_of="2026-01-01") == []
 
 
-def test_survey_by_production(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_survey_by_production(db: sqlite3.Connection, production: Production) -> None:
     for rating, recommend in ((5, 1), (4, 1), (2, 0)):
         seed_row(
             db,
