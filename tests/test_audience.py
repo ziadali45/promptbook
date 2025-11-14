@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import CliRunner, act, make_performance, make_production, raises_code
+from conftest import CliRunner, act, make_performance, raises_code
 from promptbook.access_bookings import create_access_booking
 from promptbook.audience import (
     create_group_booking,
@@ -21,6 +21,7 @@ from promptbook.mailing import (
     create_survey,
     survey_summary,
 )
+from promptbook.productions import Production
 
 
 def test_patron_consent_mailing(db: sqlite3.Connection) -> None:
@@ -147,8 +148,7 @@ def test_audience_cli(cli: CliRunner) -> None:
     assert expiring["total"] == 1
 
 
-def test_survey_and_subscription(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_survey_and_subscription(db: sqlite3.Connection, production: Production) -> None:
     patron = act(create_patron, db, code="PAT-ADA", name="Ada", consent_email=True)
     act(
         create_survey,
