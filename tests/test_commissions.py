@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import CliRunner, act, make_production, raises_code
+from conftest import CliRunner, act, raises_code
 from promptbook.commissions import (
     Commission,
     commission_pipeline,
@@ -18,6 +18,7 @@ from promptbook.commissions import (
     set_commission_status,
     set_instalment_status,
 )
+from promptbook.productions import Production
 
 
 def _brief(conn: sqlite3.Connection, **overrides: object) -> Commission:
@@ -33,8 +34,7 @@ def _brief(conn: sqlite3.Connection, **overrides: object) -> Commission:
     return act(create_commission, conn, **values)
 
 
-def test_brief_window_and_production_link(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_brief_window_and_production_link(db: sqlite3.Connection, production: Production) -> None:
     orchard = _brief(db, production_id=production.id)
     assert orchard.status == "briefed"
     assert orchard.unpaid_cents == 120000
