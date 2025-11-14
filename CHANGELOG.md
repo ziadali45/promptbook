@@ -6,6 +6,12 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-28
+
+### Added
+
+- Buyer repeat-rate report for the box office.
+
 ## [0.46.0] - 2026-12-28
 
 ### Added

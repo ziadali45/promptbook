@@ -371,3 +371,40 @@ def test_ticketing_guards(db: sqlite3.Connection) -> None:
         ticket_type_id=standard_id,
         sold_on="2027-02-02",
     )
+
+
+def test_buyer_repeat_rate(db: sqlite3.Connection) -> None:
+    from promptbook.box_office_reports import buyer_repeat_rate
+
+    evening_id, standard_id = _on_sale(db)
+    act(
+        sell_tickets,
+        db,
+        evening_id,
+        standard_id,
+        quantity=1,
+        sold_on="2027-01-10",
+        buyer_email="ada@x.io",
+    )
+    act(
+        sell_tickets,
+        db,
+        evening_id,
+        standard_id,
+        quantity=1,
+        sold_on="2027-02-10",
+        buyer_email="Ada@x.io",
+    )
+    act(
+        sell_tickets,
+        db,
+        evening_id,
+        standard_id,
+        quantity=1,
+        sold_on="2027-02-11",
+        buyer_email="ben@x.io",
+    )
+    rate = buyer_repeat_rate(db, since="2027-02-01", until="2027-02-28")
+    assert rate["buyers"] == 2
+    assert rate["repeat_buyers"] == 1
+    assert rate["repeat_rate_bp"] == 5000
