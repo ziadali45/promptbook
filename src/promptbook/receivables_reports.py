@@ -271,3 +271,35 @@ def bill_ageing_buckets(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (ageing_day, ageing_day),
     )
+
+
+def invoice_size_bands(conn: Conn) -> list[dict[str, Any]]:
+    """Open invoices grouped by outstanding size band.
+
+    A few large debts need a phone call; many small
+    ones need a mail merge. The bands keep the chase
+    strategy honest about which problem it has.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT amount_cents - paid_cents AS outstanding_cents
+        FROM invoices WHERE status IN ('sent', 'part_paid')
+        """,
+    )
+    bands = {"under_100": [0, 0], "100_to_1000": [0, 0], "over_1000": [0, 0]}
+    for row in rows:
+        owed = int(row["outstanding_cents"])
+        label = "under_100" if owed < 10000 else "100_to_1000" if owed <= 100000 else "over_1000"
+        bands[label][0] += 1
+        bands[label][1] += owed
+    total_owed = sum(owed for _count, owed in bands.values())
+    return [
+        {
+            "band": label,
+            "invoices": count,
+            "outstanding_cents": owed,
+            "share_bp": share_bp(owed, total_owed),
+        }
+        for label, (count, owed) in bands.items()
+    ]
