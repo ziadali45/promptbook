@@ -266,3 +266,17 @@ def test_payment_guards(db: sqlite3.Connection) -> None:
         amount_cents=999999,
         paid_on="2027-01-10",
     )
+
+
+def test_invoice_size_bands(db: sqlite3.Connection) -> None:
+    from promptbook.invoices import set_invoice_status
+    from promptbook.receivables_reports import invoice_size_bands
+
+    small = _invoice(db, "INV-SMALL", "50.00")
+    large = _invoice(db, "INV-LARGE", "2500.00")
+    act(set_invoice_status, db, small, status="sent")
+    act(set_invoice_status, db, large, status="sent")
+    bands = {row["band"]: row for row in invoice_size_bands(db)}
+    assert bands["under_100"]["invoices"] == 1
+    assert bands["over_1000"]["outstanding_cents"] == 250000
+    assert bands["100_to_1000"]["invoices"] == 0
