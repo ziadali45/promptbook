@@ -219,3 +219,26 @@ def test_rehearsal_cadence(db: sqlite3.Connection, show: Production) -> None:
     cadence = rehearsal_cadence(db, show.id)
     assert cadence["gaps_days"] == [7, 2]
     assert cadence["tightening"] is True
+
+
+def test_call_time_pattern(db: sqlite3.Connection, show: Production) -> None:
+    from promptbook.rehearsal_reports import call_time_pattern
+    from promptbook.rehearsals import schedule_rehearsal
+
+    _call(db, show.id, "2027-02-01")
+    _call(db, show.id, "2027-02-02")
+    act(
+        schedule_rehearsal,
+        db,
+        show.id,
+        rehearsal_on="2027-02-03",
+        starts_at="18:00",
+        ends_at="21:00",
+        called_by="director",
+        venue="Studio A",
+    )
+    pattern = call_time_pattern(db, show.id)
+    assert pattern["modal_start"] == "10:00"
+    assert pattern["modal_calls"] == 2
+    assert pattern["latest_start"] == "18:00"
+    assert pattern["distinct_starts"] == 2
