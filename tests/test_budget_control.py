@@ -268,3 +268,16 @@ def test_budget_line_guards(db: sqlite3.Connection, show: Production) -> None:
     refuses("budget_line_frozen", update_line, db, line.id, category="props")
     refuses("budget_line_frozen", commit_spend, db, line.id, amount_cents=100)
     refuses("budget_line_frozen", record_actual, db, line.id, amount_cents=100)
+
+
+def test_category_concentration(db: sqlite3.Connection, show: Production) -> None:
+    from promptbook.budget_reports import category_concentration
+
+    act(create_line, db, show.id, category="set", planned_cents="600.00")
+    act(create_line, db, show.id, category="cast", planned_cents="300.00")
+    act(create_line, db, show.id, category="venue", planned_cents="100.00")
+    report = category_concentration(db, show.id)
+    assert report["largest_category"] == "set"
+    assert report["largest_share_bp"] == 6000
+    assert report["top_three_share_bp"] == 10000
+    assert report["concentrated"] is True
