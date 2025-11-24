@@ -158,3 +158,35 @@ def rehearsal_cadence(conn: Conn, production_id: int) -> dict[str, Any]:
             and sum(second_half) / len(second_half) < sum(first_half) / len(first_half)
         ),
     }
+
+
+def call_time_pattern(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Earliest, latest, and modal rehearsal start times.
+
+    A company called at shifting hours cannot plan
+    childcare or second jobs; the pattern shows whether
+    the schedule respects a routine.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT starts_at FROM rehearsals WHERE production_id = ?
+        ORDER BY starts_at
+        """,
+        (production_id,),
+    )
+    starts = [str(row["starts_at"]) for row in rows]
+    tally: dict[str, int] = {}
+    for start in starts:
+        tally[start] = tally.get(start, 0) + 1
+    modal = max(tally.items(), key=lambda item: (item[1], item[0])) if tally else (None, 0)
+    return {
+        "production_id": production_id,
+        "rehearsals": len(starts),
+        "earliest_start": starts[0] if starts else None,
+        "latest_start": starts[-1] if starts else None,
+        "modal_start": modal[0],
+        "modal_calls": modal[1],
+        "distinct_starts": len(tally),
+    }

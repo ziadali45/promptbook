@@ -239,3 +239,34 @@ def approval_coverage(conn: Conn, production_id: int) -> dict[str, Any]:
         "approved_cents": approved,
         "approved_bp": share_bp(approved, total),
     }
+
+
+def category_concentration(conn: Conn, production_id: int) -> dict[str, Any]:
+    """How much of the plan sits in the largest category.
+
+    A budget dominated by one category is a single
+    negotiation away from trouble; concentration makes
+    that exposure a number instead of a feeling.
+    """
+    get_production(conn, production_id)
+    rows = query_dicts(
+        conn,
+        """
+        SELECT category, SUM(planned_cents) AS planned_cents
+        FROM budget_lines WHERE production_id = ?
+        GROUP BY category ORDER BY planned_cents DESC, category
+        """,
+        (production_id,),
+    )
+    planned_total = sum(int(row["planned_cents"]) for row in rows)
+    largest = rows[0] if rows else {"category": None, "planned_cents": 0}
+    top_three = sum(int(row["planned_cents"]) for row in rows[:3])
+    return {
+        "production_id": production_id,
+        "categories": len(rows),
+        "planned_cents": planned_total,
+        "largest_category": largest["category"],
+        "largest_share_bp": share_bp(int(largest["planned_cents"]), planned_total),
+        "top_three_share_bp": share_bp(top_three, planned_total),
+        "concentrated": share_bp(int(largest["planned_cents"]), planned_total) >= 5000,
+    }
