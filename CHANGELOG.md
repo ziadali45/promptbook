@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-28
+
+### Added
+
+- Invoice size bands, budget category concentration,
+  rehearsal call-time pattern, and ledger posting
+  weekday pattern reports.
+
 ## [0.47.0] - 2026-12-28
 
 ### Added

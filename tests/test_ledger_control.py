@@ -183,3 +183,13 @@ def test_period_close_guards(db: sqlite3.Connection) -> None:
     act(close_period, db, period="2027-02", closed_on="2027-03-01")
     refuses("period_already_closed", close_period, db, period="2027-02", closed_on="2027-03-02")
     refuses("period_not_closed", reopen_period, db, "2027-03")
+
+
+def test_posting_weekday_pattern(db: sqlite3.Connection) -> None:
+    from promptbook.ledger_reports import posting_weekday_pattern
+
+    _posted(db)
+    pattern = {row["weekday"]: row for row in posting_weekday_pattern(db)}
+    assert sum(row["entries"] for row in pattern.values()) == 1
+    assert pattern["Saturday"]["weekend"] is True
+    assert pattern["Monday"]["weekend"] is False
