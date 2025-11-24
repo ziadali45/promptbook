@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import ACTOR, NOW, act, make_production, raises_code
+from conftest import ACTOR, NOW, act, raises_code
+from promptbook.productions import Production
 from promptbook.venue_bookings import (
     add_blackout,
     book_venue,
@@ -56,9 +57,8 @@ def test_venue_register(db: sqlite3.Connection) -> None:
     assert capacity_summary(db) == []
 
 
-def test_venue_bookings_and_blackouts(db: sqlite3.Connection) -> None:
+def test_venue_bookings_and_blackouts(db: sqlite3.Connection, production: Production) -> None:
     venue = make_venue(db)
-    production = make_production(db)
     booking = act(
         book_venue,
         db,
