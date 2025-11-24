@@ -205,3 +205,33 @@ def account_kind_totals(conn: Conn) -> list[dict[str, Any]]:
     for row in rows:
         row["net_cents"] = int(row["debit_cents"]) - int(row["credit_cents"])
     return rows
+
+
+def posting_weekday_pattern(conn: Conn) -> list[dict[str, Any]]:
+    """Posted journal entries by weekday of entry date.
+
+    Weekend postings usually mean someone is catching
+    up unpaid; the pattern is a workload signal as much
+    as a finance one.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT entry_on FROM journal_entries
+        WHERE status IN ('posted', 'reversed')
+        """,
+    )
+    names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    counts = [0] * 7
+    for row in rows:
+        counts[parse_date("entry_on", str(row["entry_on"])).weekday()] += 1
+    total = sum(counts)
+    return [
+        {
+            "weekday": names[index],
+            "entries": counts[index],
+            "share_bp": int(counts[index] * 10000 / total) if total else 0,
+            "weekend": index >= 5,
+        }
+        for index in range(7)
+    ]
