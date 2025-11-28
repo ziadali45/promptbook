@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from promptbook import (
     box_office_reports,
+    budget_reports,
     budget_transfers,
     credit_notes,
     finance_reports,
+    ledger_reports,
+    performance_reports,
     period_closes,
     production_reports,
+    receivables_reports,
+    rehearsal_reports,
     waitlist,
 )
 from promptbook.cli_core import actor_call, page_handler, record_handler, require_conn
@@ -181,5 +186,50 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
             (("since", "text", None), ("until", "text", None)),
             required=("since", "until"),
         ),
+    ),
+    (
+        "matinee-split",
+        "matinee versus evening balance",
+        record_handler(
+            lambda a, c: performance_reports.matinee_evening_split(require_conn(c), a.id)
+        ),
+        ID_ARGS,
+    ),
+    (
+        "concentration",
+        "budget category concentration",
+        record_handler(lambda a, c: budget_reports.category_concentration(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "call-times",
+        "rehearsal call time pattern",
+        record_handler(lambda a, c: rehearsal_reports.call_time_pattern(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "repeat-rate",
+        "buyer repeat rate in a window",
+        record_handler(
+            lambda a, c: box_office_reports.buyer_repeat_rate(
+                require_conn(c), since=a.since, until=a.until
+            )
+        ),
+        args_with(
+            (("since", "text", None), ("until", "text", None)),
+            required=("since", "until"),
+        ),
+    ),
+    (
+        "invoice-bands",
+        "open invoices by size band",
+        record_handler(lambda a, c: receivables_reports.invoice_size_bands(require_conn(c))),
+        args_with(()),
+    ),
+    (
+        "posting-weekdays",
+        "journal postings by weekday",
+        record_handler(lambda a, c: ledger_reports.posting_weekday_pattern(require_conn(c))),
+        args_with(()),
     ),
 )
