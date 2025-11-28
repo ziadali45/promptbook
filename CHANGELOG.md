@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.49.0] - 2024-12-28
+
+### Added
+
+- Pattern report CLI leaves and production margin
+  ranking across the season.
+
 ## [0.48.0] - 2024-12-28
 
 ### Added
