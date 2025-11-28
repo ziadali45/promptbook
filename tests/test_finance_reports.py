@@ -54,3 +54,17 @@ def test_reports_cli(cli: CliRunner) -> None:
     assert pnl["title"] == "Hamlet"
     flow = cli.ok("reports", "cashflow", "--as-of", "2027-03-08", "--weeks", "2")
     assert flow["total"] == 2
+
+
+def test_production_margin_ranking(db: sqlite3.Connection, production: Production) -> None:
+    from promptbook.budgets import create_line
+    from promptbook.finance_reports import production_margin_ranking
+
+    act(
+        create_line, db, production.id, category="set", planned_cents="100.00", actual_cents="80.00"
+    )
+    ranking = production_margin_ranking(db)
+    assert ranking[0]["code"] == "PROD-HAMLET"
+    assert ranking[0]["actual_cents"] == 8000
+    assert ranking[0]["margin_cents"] == -8000
+    assert ranking[0]["rank"] == 1

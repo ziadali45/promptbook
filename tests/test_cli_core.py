@@ -207,3 +207,32 @@ def test_doctor_report_clean_database(cli: CliRunner) -> None:
     assert report["attention_needed"] == 0
     assert report["findings"]["foreign_key_violations"] == 0
     assert report["findings"]["overdue_cents"] == 0
+
+
+def test_cli_pattern_reports(cli: CliRunner) -> None:
+    cli.ok("init")
+    created = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-B",
+        "--title",
+        "B",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    production_id = str(created["id"])
+    split = cli.ok("productions", "matinee-split", "--id", production_id)
+    assert split["performances"] == 0
+    concentration = cli.ok("productions", "concentration", "--id", production_id)
+    assert concentration["categories"] == 0
+    call_times = cli.ok("productions", "call-times", "--id", production_id)
+    assert call_times["rehearsals"] == 0
+    repeat = cli.ok("productions", "repeat-rate", "--since", "2027-02-01", "--until", "2027-02-28")
+    assert repeat["buyers"] == 0
+    bands = cli.ok("productions", "invoice-bands")
+    assert bands[0]["band"] == "under_100"
+    weekdays = cli.ok("productions", "posting-weekdays")
+    assert weekdays[0]["weekday"] == "Monday"

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import make_person, make_production, make_role, seed_row
+from conftest import make_production, make_role, seed_row
 from promptbook.analytics_planning import (
     budget_category_burn,
     rehearsal_focus_mix,
@@ -22,6 +22,7 @@ from promptbook.analytics_production import (
     risk_exposure_by_production,
     scene_progress,
 )
+from promptbook.people import Person
 
 
 def test_readiness_share_and_blocked(db: sqlite3.Connection) -> None:
@@ -147,11 +148,10 @@ def test_action_item_ageing(db: sqlite3.Connection) -> None:
     assert ageing[0]["unowned"] == 1
 
 
-def test_casting_coverage(db: sqlite3.Connection) -> None:
+def test_casting_coverage(db: sqlite3.Connection, person: Person) -> None:
     production = make_production(db, code="PROD-COVER", title="Casting Cover")
     role = make_role(db, production.id)
     make_role(db, production.id, code="ROLE-OPHELIA", name="Ophelia", kind="supporting")
-    person = make_person(db)
     seed_row(db, "castings", role_id=role.id, person_id=person.id, status="accepted")
     coverage = casting_coverage(db)
     assert coverage[0]["roles"] == 2

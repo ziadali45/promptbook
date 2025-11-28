@@ -457,3 +457,33 @@ def production_cash_position(conn: Conn, production_id: int) -> dict[str, Any]:
         "budget_forecast_cents": int(budget_row[0]),
         "net_position_cents": gross - claims,
     }
+
+
+def production_margin_ranking(conn: Conn) -> list[dict[str, Any]]:
+    """Productions ranked by box-office gross minus budget actual.
+
+    The ranking is deliberately crude — gross against
+    recorded spend — because its job is to start the
+    conversation about which shows carry the season.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT p.id AS production_id, p.code, p.title,
+               COALESCE((SELECT SUM(s.total_cents) FROM ticket_sales s
+                         JOIN performances pf ON pf.id = s.performance_id
+                         WHERE pf.production_id = p.id
+                           AND s.status = 'confirmed'), 0) AS gross_cents,
+               COALESCE((SELECT SUM(b.actual_cents) FROM budget_lines b
+                         WHERE b.production_id = p.id), 0) AS actual_cents
+        FROM productions p WHERE p.active = 1
+        """,
+    )
+    ranked = []
+    for row in rows:
+        margin = int(row["gross_cents"]) - int(row["actual_cents"])
+        ranked.append({**row, "margin_cents": margin})
+    ranked.sort(key=lambda item: (-int(item["margin_cents"]), str(item["code"])))
+    for position, row in enumerate(ranked, start=1):
+        row["rank"] = position
+    return ranked
