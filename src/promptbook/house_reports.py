@@ -9,9 +9,13 @@ otherwise keeps only in anecdotes.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp, query_dicts
+from promptbook.timeutil import parse_date
 
 STATUSES = ("filed", "amended")
 
@@ -34,3 +38,45 @@ list_house_reports = _REPORTS.child_lister(
     get_performance, "performance_id", "reported_on", status_choices=STATUSES
 )
 
+
+def file_house_report(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    house_count: int,
+    reported_on: str,
+    curtain_delay_minutes: int = 0,
+    incidents: str = "",
+    reported_by: str = "",
+    now: Stamp = None,
+) -> HouseReport:
+    """File the house report for one performance, once."""
+    performance = get_performance(conn, performance_id)
+    if house_count < 0:
+        raise conflict("house_count_negative", "house count cannot be negative")
+    if curtain_delay_minutes < 0:
+        raise conflict("curtain_delay_negative", "curtain delay cannot be negative")
+    if performance.capacity and house_count > performance.capacity:
+        raise conflict("house_over_capacity", "house count exceeds capacity")
+    existing = conn.execute(
+        "SELECT id FROM house_reports WHERE performance_id = ?",
+        (performance_id,),
+    ).fetchone()
+    if existing is not None:
+        raise conflict("house_report_exists", "this performance already has a house report")
+    return _REPORTS.create(
+        conn,
+        {
+            "performance_id": performance_id,
+            "house_count": house_count,
+            "curtain_delay_minutes": curtain_delay_minutes,
+            "incidents": incidents.strip(),
+            "reported_by": reported_by.strip() or actor,
+            "reported_on": parse_date("reported_on", reported_on).isoformat(),
+            "status": "filed",
+            "notes": "",
+        },
+        actor,
+        now,
+    )
