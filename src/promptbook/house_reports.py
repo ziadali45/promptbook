@@ -80,3 +80,26 @@ def file_house_report(
         actor,
         now,
     )
+
+
+def curtain_delay_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Curtain delays across a production's filed reports."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT h.curtain_delay_minutes, h.house_count
+        FROM house_reports h
+        JOIN performances p ON p.id = h.performance_id
+        WHERE p.production_id = ?
+        """,
+        (production_id,),
+    )
+    delays = [int(row["curtain_delay_minutes"]) for row in rows]
+    return {
+        "production_id": production_id,
+        "reports": len(rows),
+        "late_curtains": sum(1 for delay in delays if delay > 0),
+        "worst_delay_minutes": max(delays) if delays else 0,
+        "average_delay_minutes": sum(delays) / len(delays) if delays else 0,
+        "total_house": sum(int(row["house_count"]) for row in rows),
+    }
