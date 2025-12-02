@@ -32,3 +32,40 @@ def test_file_house_report(db: sqlite3.Connection) -> None:
     assert summary["worst_delay_minutes"] == 5
     assert summary["total_house"] == 8
 
+
+def test_house_report_guards(db: sqlite3.Connection) -> None:
+    _production_id, performance_id = make_performance(db)
+    refuses(
+        "house_count_negative",
+        file_house_report,
+        db,
+        performance_id,
+        house_count=-1,
+        reported_on="2027-03-01",
+    )
+    refuses(
+        "curtain_delay_negative",
+        file_house_report,
+        db,
+        performance_id,
+        house_count=5,
+        reported_on="2027-03-01",
+        curtain_delay_minutes=-2,
+    )
+    refuses(
+        "house_over_capacity",
+        file_house_report,
+        db,
+        performance_id,
+        house_count=999,
+        reported_on="2027-03-01",
+    )
+    act(file_house_report, db, performance_id, house_count=5, reported_on="2027-03-01")
+    refuses(
+        "house_report_exists",
+        file_house_report,
+        db,
+        performance_id,
+        house_count=5,
+        reported_on="2027-03-02",
+    )
