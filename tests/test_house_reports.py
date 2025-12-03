@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from conftest import act, make_performance, refuses
+from conftest import CliRunner, act, make_performance, refuses
 from promptbook.house_reports import (
     curtain_delay_summary,
     file_house_report,
@@ -69,3 +69,21 @@ def test_house_report_guards(db: sqlite3.Connection) -> None:
         house_count=5,
         reported_on="2027-03-02",
     )
+
+
+def test_house_report_cli(cli: CliRunner) -> None:
+    cli.ok("init")
+    created = cli.ok(
+        "productions",
+        "add",
+        "--code",
+        "PROD-H",
+        "--title",
+        "H",
+        "--opens-on",
+        "2027-03-01",
+        "--closes-on",
+        "2027-03-20",
+    )
+    delays = cli.ok("productions", "curtain-delays", "--id", str(created["id"]))
+    assert delays["reports"] == 0
