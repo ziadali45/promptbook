@@ -8,7 +8,6 @@ from conftest import (
     ACTOR,
     NOW,
     act,
-    make_person,
     make_role,
     raises_code,
 )
@@ -23,6 +22,7 @@ from promptbook.costumes import (
     schedule_fitting,
     set_fitting_status,
 )
+from promptbook.people import Person
 from promptbook.productions import Production
 from promptbook.props import (
     assign_prop,
@@ -80,8 +80,9 @@ def test_prop_register_and_assignment(db: sqlite3.Connection, production: Produc
         act(set_assignment_status, db, assignment.id, status="checked_out")
 
 
-def test_costume_register_and_fitting(db: sqlite3.Connection, production: Production) -> None:
-    person = make_person(db)
+def test_costume_register_and_fitting(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     role = make_role(db, production.id)
     costume = create_costume(
         db,
