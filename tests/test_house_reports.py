@@ -87,3 +87,25 @@ def test_house_report_cli(cli: CliRunner) -> None:
     )
     delays = cli.ok("productions", "curtain-delays", "--id", str(created["id"]))
     assert delays["reports"] == 0
+
+
+def test_amend_house_report(db: sqlite3.Connection) -> None:
+    from promptbook.house_reports import amend_house_report
+
+    _production_id, performance_id = make_performance(db)
+    filed = act(
+        file_house_report,
+        db,
+        performance_id,
+        house_count=5,
+        reported_on="2027-03-01",
+        curtain_delay_minutes=2,
+    )
+    amended = act(
+        amend_house_report, db, filed.id, house_count=7, incidents="Recounted at interval"
+    )
+    assert amended.status == "amended"
+    assert amended.house_count == 7
+    assert amended.curtain_delay_minutes == 2
+    refuses("house_over_capacity", amend_house_report, db, filed.id, house_count=999)
+    refuses("curtain_delay_negative", amend_house_report, db, filed.id, curtain_delay_minutes=-1)
