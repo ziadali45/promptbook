@@ -137,3 +137,26 @@ def amend_house_report(
     if incidents is not None:
         changes["incidents"] = incidents.strip()
     return _REPORTS.update(conn, report_id, changes, actor, now)
+
+
+def missing_house_reports(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
+    """Past performances with no house report filed.
+
+    The gap list is the house manager's inbox: every
+    row is a night nobody wrote down while it was fresh.
+    """
+    cutoff = parse_date("as_of", as_of).isoformat()
+    return query_dicts(
+        conn,
+        """
+        SELECT p.id AS performance_id, p.performance_on, p.starts_at,
+               pr.code AS production_code, pr.title
+        FROM performances p
+        JOIN productions pr ON pr.id = p.production_id
+        LEFT JOIN house_reports h ON h.performance_id = p.id
+        WHERE p.performance_on < ? AND p.status != 'cancelled'
+          AND h.id IS NULL
+        ORDER BY p.performance_on, p.starts_at
+        """,
+        (cutoff,),
+    )
