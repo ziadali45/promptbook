@@ -109,3 +109,14 @@ def test_amend_house_report(db: sqlite3.Connection) -> None:
     assert amended.curtain_delay_minutes == 2
     refuses("house_over_capacity", amend_house_report, db, filed.id, house_count=999)
     refuses("curtain_delay_negative", amend_house_report, db, filed.id, curtain_delay_minutes=-1)
+
+
+def test_missing_house_reports(db: sqlite3.Connection) -> None:
+    from promptbook.house_reports import missing_house_reports
+
+    _production_id, performance_id = make_performance(db)
+    gaps = missing_house_reports(db, as_of="2027-03-02")
+    assert [row["performance_id"] for row in gaps] == [performance_id]
+    assert gaps[0]["production_code"] == "PROD-HAMLET"
+    act(file_house_report, db, performance_id, house_count=6, reported_on="2027-03-01")
+    assert missing_house_reports(db, as_of="2027-03-02") == []
