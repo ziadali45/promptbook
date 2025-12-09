@@ -103,3 +103,37 @@ def curtain_delay_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "average_delay_minutes": sum(delays) / len(delays) if delays else 0,
         "total_house": sum(int(row["house_count"]) for row in rows),
     }
+
+
+def amend_house_report(
+    conn: Conn,
+    report_id: int,
+    *,
+    actor: str,
+    house_count: int | None = None,
+    curtain_delay_minutes: int | None = None,
+    incidents: str | None = None,
+    now: Stamp = None,
+) -> HouseReport:
+    """Correct a filed house report, marking it amended.
+
+    Counts get revised when the box office reconciles;
+    the status keeps the correction visible instead of
+    quietly rewriting the night.
+    """
+    report = get_house_report(conn, report_id)
+    changes: dict[str, Any] = {"status": "amended"}
+    if house_count is not None:
+        if house_count < 0:
+            raise conflict("house_count_negative", "house count cannot be negative")
+        performance = get_performance(conn, report.performance_id)
+        if performance.capacity and house_count > performance.capacity:
+            raise conflict("house_over_capacity", "house count exceeds capacity")
+        changes["house_count"] = house_count
+    if curtain_delay_minutes is not None:
+        if curtain_delay_minutes < 0:
+            raise conflict("curtain_delay_negative", "curtain delay cannot be negative")
+        changes["curtain_delay_minutes"] = curtain_delay_minutes
+    if incidents is not None:
+        changes["incidents"] = incidents.strip()
+    return _REPORTS.update(conn, report_id, changes, actor, now)
