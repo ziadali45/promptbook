@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from promptbook import (
     analytics_archive,
     analytics_depth,
     analytics_season,
 )
 from promptbook.cli_report_leaves import (
+    ReportRow,
     as_of_report_leaf,
     plain_report_leaf,
+    report_leaves,
     window_report_leaf,
 )
 from promptbook.cli_specs import Leaf
 
-_ROWS: tuple[tuple[Any, str, str, Any, tuple[str, ...]], ...] = (
+_ROWS: tuple[ReportRow, ...] = (
     (
         plain_report_leaf,
         "asset-book",
@@ -138,6 +138,4 @@ _ROWS: tuple[tuple[Any, str, str, Any, tuple[str, ...]], ...] = (
     ),
 )
 
-DEPTH_LEAVES: tuple[Leaf, ...] = tuple(
-    builder(name, help_text, fn, fields) for builder, name, help_text, fn, fields in _ROWS
-)
+DEPTH_LEAVES: tuple[Leaf, ...] = report_leaves(_ROWS)
