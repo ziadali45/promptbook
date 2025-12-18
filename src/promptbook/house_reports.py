@@ -160,3 +160,29 @@ def missing_house_reports(conn: Conn, *, as_of: str) -> list[dict[str, Any]]:
         """,
         (cutoff,),
     )
+
+
+def house_fill_by_venue(conn: Conn) -> list[dict[str, Any]]:
+    """Filed house counts against capacity, grouped by venue.
+
+    Fill by venue separates a room that is too big for
+    the work from a production that is not selling.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT v.code AS venue_code, v.name AS venue_name,
+               COUNT(h.id) AS reports,
+               SUM(h.house_count) AS house_total,
+               SUM(p.capacity) AS capacity_total
+        FROM house_reports h
+        JOIN performances p ON p.id = h.performance_id
+        JOIN venues v ON v.id = p.venue_id
+        GROUP BY v.id, v.code, v.name
+        ORDER BY v.code
+        """,
+    )
+    for row in rows:
+        capacity = int(row["capacity_total"] or 0)
+        row["fill_bp"] = int(int(row["house_total"]) * 10000 / capacity) if capacity else 0
+    return rows
