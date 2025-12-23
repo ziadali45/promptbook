@@ -120,3 +120,14 @@ def test_missing_house_reports(db: sqlite3.Connection) -> None:
     assert gaps[0]["production_code"] == "PROD-HAMLET"
     act(file_house_report, db, performance_id, house_count=6, reported_on="2027-03-01")
     assert missing_house_reports(db, as_of="2027-03-02") == []
+
+
+def test_house_fill_by_venue(db: sqlite3.Connection) -> None:
+    from promptbook.house_reports import house_fill_by_venue
+
+    _production_id, performance_id = make_performance(db)
+    act(file_house_report, db, performance_id, house_count=5, reported_on="2027-03-01")
+    rows = house_fill_by_venue(db)
+    assert rows[0]["reports"] == 1
+    assert rows[0]["house_total"] == 5
+    assert rows[0]["fill_bp"] == 5000
