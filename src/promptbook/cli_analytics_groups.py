@@ -53,44 +53,28 @@ SALES_LEAVES: tuple[Leaf, ...] = report_leaves((
 ))
 # fmt: on
 
-PRODUCTION_LEAVES: tuple[Leaf, ...] = (
-    plain_report_leaf(
-        "contract-fees",
-        "contract fee exposure by person",
-        analytics_people.contract_fees_by_person,
-        ("person_id", "name", "contracts", "fees_cents", "fee_share_bp"),
-    ),
-    plain_report_leaf(
-        "tour-stops",
-        "guarantee versus box office per tour stop",
-        analytics_touring.tour_stop_economics,
-        ("tour_code", "city", "guarantee_cents", "box_office_cents", "company_share_cents"),
-    ),
-    plain_report_leaf(
-        "props",
-        "prop utilisation by category",
-        analytics_inventory.prop_utilisation,
-        ("category", "owned", "committed", "free", "utilisation_bp"),
-    ),
-    plain_report_leaf(
-        "campaigns",
-        "campaign spend versus attributed revenue",
-        analytics_marketing.campaign_return,
-        ("code", "budget_cents", "spent_cents", "attributed_cents", "return_bp"),
-    ),
-    plain_report_leaf(
-        "budget-burn",
-        "budget burn by production",
-        analytics_production.budget_burn_by_production,
-        ("production_id", "title", "planned_cents", "actual_cents", "burn_bp"),
-    ),
-    plain_report_leaf(
-        "risk-exposure",
-        "open risk exposure by production",
-        analytics_production.risk_exposure_by_production,
-        ("production_id", "title", "open_risks", "exposure", "worst_score", "unowned"),
-    ),
-)
+# fmt: off
+PRODUCTION_LEAVES: tuple[Leaf, ...] = report_leaves((
+    (plain_report_leaf, "contract-fees", "contract fee exposure by person",
+     analytics_people.contract_fees_by_person,
+     ("person_id", "name", "contracts", "fees_cents", "fee_share_bp")),
+    (plain_report_leaf, "tour-stops", "guarantee versus box office per tour stop",
+     analytics_touring.tour_stop_economics,
+     ("tour_code", "city", "guarantee_cents", "box_office_cents", "company_share_cents")),
+    (plain_report_leaf, "props", "prop utilisation by category",
+     analytics_inventory.prop_utilisation,
+     ("category", "owned", "committed", "free", "utilisation_bp")),
+    (plain_report_leaf, "campaigns", "campaign spend versus attributed revenue",
+     analytics_marketing.campaign_return,
+     ("code", "budget_cents", "spent_cents", "attributed_cents", "return_bp")),
+    (plain_report_leaf, "budget-burn", "budget burn by production",
+     analytics_production.budget_burn_by_production,
+     ("production_id", "title", "planned_cents", "actual_cents", "burn_bp")),
+    (plain_report_leaf, "risk-exposure", "open risk exposure by production",
+     analytics_production.risk_exposure_by_production,
+     ("production_id", "title", "open_risks", "exposure", "worst_score", "unowned")),
+))
+# fmt: on
 
 
 COMPANY_LEAVES: tuple[Leaf, ...] = (
