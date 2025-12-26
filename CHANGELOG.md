@@ -6,6 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.50.0] - 2024-12-28
+
+### Added
+
+- House reports register (migration 67): filing with
+  capacity and delay guards, amendments, curtain-delay
+  summary, missing-report gap list, house fill by venue,
+  and CLI leaves.
+
+### Changed
+
+- Analytics CLI leaves are table-driven via a shared
+  report-leaves builder.
+
 ## [0.49.0] - 2024-12-28
 
 ### Added
