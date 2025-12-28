@@ -16,6 +16,7 @@ from promptbook.castings import (
     uncast_roles,
     update_casting,
 )
+from promptbook.people import Person
 from promptbook.productions import Production
 from promptbook.roles import (
     get_role,
@@ -42,9 +43,10 @@ def test_role_register(db: sqlite3.Connection, production: Production) -> None:
     assert role_summary(db, production.id) == []
 
 
-def test_casting_offer_and_accept(db: sqlite3.Connection, production: Production) -> None:
+def test_casting_offer_and_accept(
+    db: sqlite3.Connection, production: Production, person: Person
+) -> None:
     role = make_role(db, production.id)
-    person = make_person(db)
     assert uncast_roles(db, production.id)[0]["code"] == "ROLE-HAMLET"
     casting = act(create_casting, db, role.id, person.id, fee_cents="2500.00")
     assert casting.status == "offered"

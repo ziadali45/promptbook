@@ -100,3 +100,13 @@ def status_leaf(
             required=("id", "status"),
         ),
     )
+
+
+ReportRow = tuple[Any, str, str, Any, tuple[str, ...]]
+
+
+def report_leaves(rows: tuple[ReportRow, ...]) -> tuple[Leaf, ...]:
+    """Build report leaves from (builder, name, help, fn, fields) rows."""
+    return tuple(
+        builder(name, help_text, fn, fields) for builder, name, help_text, fn, fields in rows
+    )

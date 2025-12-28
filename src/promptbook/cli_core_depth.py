@@ -8,6 +8,7 @@ from promptbook import (
     budget_transfers,
     credit_notes,
     finance_reports,
+    house_reports,
     ledger_reports,
     performance_reports,
     period_closes,
@@ -231,5 +232,36 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "journal postings by weekday",
         record_handler(lambda a, c: ledger_reports.posting_weekday_pattern(require_conn(c))),
         args_with(()),
+    ),
+    (
+        "house-report",
+        "file a house report for a performance",
+        record_handler(
+            lambda a, c: actor_call(
+                house_reports.file_house_report,
+                c,
+                a.performance_id,
+                house_count=a.house_count,
+                reported_on=a.reported_on,
+                curtain_delay_minutes=a.curtain_delay_minutes or 0,
+                incidents=a.incidents or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("house_count", "int", None),
+                ("reported_on", "text", None),
+                ("curtain_delay_minutes", "int", None),
+                ("incidents", "text", None),
+            ),
+            required=("performance_id", "house_count", "reported_on"),
+        ),
+    ),
+    (
+        "curtain-delays",
+        "curtain delay summary for a production",
+        record_handler(lambda a, c: house_reports.curtain_delay_summary(require_conn(c), a.id)),
+        ID_ARGS,
     ),
 )
