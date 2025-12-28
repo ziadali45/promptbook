@@ -22,6 +22,7 @@ from promptbook.analytics_workforce import (
     skill_level_mix,
 )
 from promptbook.people import Person
+from promptbook.productions import Production
 
 
 def _call(db: sqlite3.Connection, person: int, on: str, status: str) -> None:
@@ -140,8 +141,7 @@ def test_rehearsal_load(db: sqlite3.Connection, person: Person) -> None:
     assert load[0]["called_hours_x10"] == 30
 
 
-def test_assignment_load(db: sqlite3.Connection) -> None:
-    production = make_production(db)
+def test_assignment_load(db: sqlite3.Connection, production: Production) -> None:
     person = make_person(db, kind="director")
     seed_row(
         db,
@@ -158,8 +158,7 @@ def test_assignment_load(db: sqlite3.Connection) -> None:
     assert load[0]["load_bp"] == 10000
 
 
-def test_contract_expiry_horizon(db: sqlite3.Connection) -> None:
-    person = make_person(db)
+def test_contract_expiry_horizon(db: sqlite3.Connection, person: Person) -> None:
     seed_row(
         db,
         "contracts",

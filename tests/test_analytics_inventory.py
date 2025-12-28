@@ -16,6 +16,7 @@ from promptbook.analytics_inventory import (
     prop_shortage_by_production,
     prop_utilisation,
 )
+from promptbook.people import Person
 from promptbook.productions import Production
 
 
@@ -55,8 +56,7 @@ def test_costume_cleaning_pipeline(db: sqlite3.Connection) -> None:
     assert rows[0]["value_cents"] == 2000
 
 
-def test_fitting_pipeline(db: sqlite3.Connection, production: Production) -> None:
-    person = make_person(db)
+def test_fitting_pipeline(db: sqlite3.Connection, production: Production, person: Person) -> None:
     costume = seed_row(db, "costumes", code="COS-FIT", name="Coat")
     seed_row(
         db,

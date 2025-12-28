@@ -77,3 +77,22 @@ MIGRATION_66 = (
     """,
     "CREATE INDEX period_close_idx ON period_closes (period, status)",
 )
+
+MIGRATION_67 = (
+    """
+    CREATE TABLE house_reports (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL UNIQUE
+            REFERENCES performances (id),
+        house_count INTEGER NOT NULL DEFAULT 0,
+        curtain_delay_minutes INTEGER NOT NULL DEFAULT 0,
+        incidents TEXT NOT NULL DEFAULT '',
+        reported_by TEXT NOT NULL DEFAULT '',
+        reported_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'filed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX house_report_idx ON house_reports (reported_on, status)",
+)
