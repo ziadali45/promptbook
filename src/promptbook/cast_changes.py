@@ -10,8 +10,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
 from promptbook.performances import get_performance
+from promptbook.roles import get_role
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_date
 
 STATUSES = ("announced", "played", "withdrawn")
 
@@ -32,3 +37,45 @@ get_cast_change = _CHANGES.get
 list_cast_changes = _CHANGES.child_lister(
     get_performance, "performance_id", "announced_on", status_choices=STATUSES
 )
+
+
+def announce_cast_change(
+    conn: Conn,
+    performance_id: int,
+    role_id: int,
+    person_id: int,
+    *,
+    actor: str,
+    announced_on: str,
+    reason: str = "",
+    now: Stamp = None,
+) -> CastChange:
+    """Announce that a cover goes on for one performance."""
+    performance = get_performance(conn, performance_id)
+    role = get_role(conn, role_id)
+    get_person(conn, person_id)
+    if role.production_id != performance.production_id:
+        raise conflict("role_wrong_production", "role belongs to another production")
+    duplicate = conn.execute(
+        """
+        SELECT id FROM cast_changes
+        WHERE performance_id = ? AND role_id = ? AND status != 'withdrawn'
+        """,
+        (performance_id, role_id),
+    ).fetchone()
+    if duplicate is not None:
+        raise conflict("cast_change_exists", "this role already has a cast change")
+    return _CHANGES.create(
+        conn,
+        {
+            "performance_id": performance_id,
+            "role_id": role_id,
+            "person_id": person_id,
+            "reason": reason.strip(),
+            "announced_on": parse_date("announced_on", announced_on).isoformat(),
+            "status": "announced",
+            "notes": "",
+        },
+        actor,
+        now,
+    )
