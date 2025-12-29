@@ -102,3 +102,28 @@ def cover_appearances(conn: Conn, production_id: int) -> list[dict[str, Any]]:
         """,
         (production_id,),
     )
+
+
+def settle_cast_change(
+    conn: Conn,
+    change_id: int,
+    *,
+    actor: str,
+    played: bool,
+    now: Stamp = None,
+) -> CastChange:
+    """Mark an announced change played or withdrawn.
+
+    Withdrawn changes free the role for a fresh
+    announcement; played ones are the archive record.
+    """
+    change = get_cast_change(conn, change_id)
+    if change.status != "announced":
+        raise conflict("cast_change_settled", "cast change is already settled")
+    return _CHANGES.update(
+        conn,
+        change_id,
+        {"status": "played" if played else "withdrawn"},
+        actor,
+        now,
+    )
