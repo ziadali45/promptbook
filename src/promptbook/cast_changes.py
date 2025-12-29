@@ -9,13 +9,14 @@ both need the true cast, not the printed one.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.performances import get_performance
 from promptbook.roles import get_role
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 
 STATUSES = ("announced", "played", "withdrawn")
@@ -78,4 +79,26 @@ def announce_cast_change(
         },
         actor,
         now,
+    )
+
+
+def cover_appearances(conn: Conn, production_id: int) -> list[dict[str, Any]]:
+    """Go-ons per cover for one production, most first.
+
+    Frequent go-ons mean the cover fee belongs in the
+    budget, not in surprises at settlement.
+    """
+    return query_dicts(
+        conn,
+        """
+        SELECT pe.name, COUNT(*) AS appearances,
+               COUNT(DISTINCT c.role_id) AS roles_covered
+        FROM cast_changes c
+        JOIN performances p ON p.id = c.performance_id
+        JOIN people pe ON pe.id = c.person_id
+        WHERE p.production_id = ? AND c.status != 'withdrawn'
+        GROUP BY pe.id, pe.name
+        ORDER BY appearances DESC, pe.name
+        """,
+        (production_id,),
     )
