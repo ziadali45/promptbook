@@ -40,3 +40,31 @@ def test_announce_and_cover_summary(db: sqlite3.Connection) -> None:
         cover.id,
         announced_on="2027-03-01",
     )
+
+
+def test_settle_withdrawn_frees_role(db: sqlite3.Connection) -> None:
+    from promptbook.cast_changes import settle_cast_change
+
+    production_id, performance_id = make_performance(db)
+    role = make_role(db, production_id)
+    cover = make_person(db, code="PER-COVER", name="Cover Actor")
+    change = act(
+        announce_cast_change,
+        db,
+        performance_id,
+        role.id,
+        cover.id,
+        announced_on="2027-03-01",
+    )
+    settled = act(settle_cast_change, db, change.id, played=False)
+    assert settled.status == "withdrawn"
+    refuses("cast_change_settled", settle_cast_change, db, change.id, played=True)
+    again = act(
+        announce_cast_change,
+        db,
+        performance_id,
+        role.id,
+        cover.id,
+        announced_on="2027-03-01",
+    )
+    assert act(settle_cast_change, db, again.id, played=True).status == "played"
