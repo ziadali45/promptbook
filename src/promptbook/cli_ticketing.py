@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from promptbook import performances, ticketing
 from promptbook.cli_register import child_leaves
-from promptbook.cli_report_leaves import id_report_leaf, plain_report_leaf, window_report_leaf
+from promptbook.cli_report_leaves import (
+    id_report_leaf,
+    plain_report_leaf,
+    report_leaves,
+    window_report_leaf,
+)
 from promptbook.cli_specs import NOTES, ArgSpec, Leaf
 
 _PERFORMANCE: tuple[ArgSpec, ...] = (
@@ -34,28 +39,17 @@ PERFORMANCE_LEAVES: tuple[Leaf, ...] = child_leaves(
     add_name="schedule",
 )
 
-PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = (
-    window_report_leaf(
-        "between",
-        "performances in a window",
-        performances.performances_between,
-        (
-            "performance_id",
-            "production_code",
-            "venue_code",
-            "performance_on",
-            "starts_at",
-            "status",
-            "capacity",
-        ),
-    ),
-    plain_report_leaf(
-        "venue-load",
-        "performances and seats per venue month",
-        performances.venue_load_by_month,
-        ("venue_code", "month", "performances", "completed", "cancelled", "seats_offered"),
-    ),
-)
+# fmt: off
+PERFORMANCE_REPORT_LEAVES: tuple[Leaf, ...] = report_leaves((
+    (window_report_leaf, "between", "performances in a window",
+     performances.performances_between,
+     ("performance_id", "production_code", "venue_code", "performance_on",
+      "starts_at", "status", "capacity")),
+    (plain_report_leaf, "venue-load", "performances and seats per venue month",
+     performances.venue_load_by_month,
+     ("venue_code", "month", "performances", "completed", "cancelled", "seats_offered")),
+))
+# fmt: on
 
 _TICKET_TYPE: tuple[ArgSpec, ...] = (
     ("code", "text", None),
@@ -115,27 +109,12 @@ TICKET_LEAVES: tuple[Leaf, ...] = child_leaves(
     status_name="sale-status",
 )
 
-TICKET_REPORT_LEAVES: tuple[Leaf, ...] = (
-    id_report_leaf(
-        "box-office",
-        "box office summary for a performance",
-        ticketing.box_office_summary,
-        ("status", "channel", "tickets", "total_cents"),
-    ),
-    id_report_leaf(
-        "by-type",
-        "sales by ticket type",
-        ticketing.sales_by_type,
-        (
-            "ticket_type_id",
-            "code",
-            "name",
-            "price_cents",
-            "allocation",
-            "sold",
-            "total_cents",
-            "capacity",
-            "remaining",
-        ),
-    ),
-)
+# fmt: off
+TICKET_REPORT_LEAVES: tuple[Leaf, ...] = report_leaves((
+    (id_report_leaf, "box-office", "box office summary for a performance",
+     ticketing.box_office_summary, ("status", "channel", "tickets", "total_cents")),
+    (id_report_leaf, "by-type", "sales by ticket type", ticketing.sales_by_type,
+     ("ticket_type_id", "code", "name", "price_cents", "allocation", "sold",
+      "total_cents", "capacity", "remaining")),
+))
+# fmt: on
