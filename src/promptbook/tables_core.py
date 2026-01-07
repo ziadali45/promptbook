@@ -24,5 +24,9 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "cast_changes": ("id", "performance_id", "role_id",
                      "person_id", "reason", "announced_on",
                      "status", "notes", "created_at", "updated_at"),
+    "box_office_floats": ("id", "performance_id",
+                          "opening_float_cents", "cash_takings_cents",
+                          "counted_cents", "counted_by", "counted_on",
+                          "status", "notes", "created_at", "updated_at"),
 }
 # fmt: on
