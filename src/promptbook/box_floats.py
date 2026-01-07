@@ -9,9 +9,14 @@ handling problems show up first.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_date
+from promptbook.validation import clean_value
 
 STATUSES = ("counted", "reconciled", "disputed")
 
@@ -33,3 +38,46 @@ get_box_float = _FLOATS.get
 list_box_floats = _FLOATS.child_lister(
     get_performance, "performance_id", "counted_on", status_choices=STATUSES
 )
+
+_MONEY = ("money_cents", (0, 2_000_000_000, True))
+
+
+def _cents(field: str, value: Any) -> int:
+    return int(clean_value(field, value, _MONEY))
+
+
+def count_box_float(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    opening_float_cents: Any,
+    cash_takings_cents: Any,
+    counted_cents: Any,
+    counted_on: str,
+    counted_by: str = "",
+    now: Stamp = None,
+) -> BoxOfficeFloat:
+    """Record the drawer count for one performance, once."""
+    get_performance(conn, performance_id)
+    existing = conn.execute(
+        "SELECT id FROM box_office_floats WHERE performance_id = ?",
+        (performance_id,),
+    ).fetchone()
+    if existing is not None:
+        raise conflict("box_float_exists", "this performance already has a float count")
+    return _FLOATS.create(
+        conn,
+        {
+            "performance_id": performance_id,
+            "opening_float_cents": _cents("opening_float_cents", opening_float_cents),
+            "cash_takings_cents": _cents("cash_takings_cents", cash_takings_cents),
+            "counted_cents": _cents("counted_cents", counted_cents),
+            "counted_by": counted_by.strip() or actor,
+            "counted_on": parse_date("counted_on", counted_on).isoformat(),
+            "status": "counted",
+            "notes": "",
+        },
+        actor,
+        now,
+    )
