@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -81,3 +81,37 @@ def count_box_float(
         actor,
         now,
     )
+
+
+def float_variance(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Drawer variance across a production's counted floats.
+
+    Expected cash is opening float plus cash takings;
+    counted minus expected, summed with sign, separates
+    a drawer that leaks from one that merely miscounts.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT f.opening_float_cents, f.cash_takings_cents,
+               f.counted_cents, f.status
+        FROM box_office_floats f
+        JOIN performances p ON p.id = f.performance_id
+        WHERE p.production_id = ?
+        """,
+        (production_id,),
+    )
+    variances = [
+        int(row["counted_cents"]) - int(row["opening_float_cents"]) - int(row["cash_takings_cents"])
+        for row in rows
+    ]
+    return {
+        "production_id": production_id,
+        "counts": len(rows),
+        "exact_counts": sum(1 for variance in variances if variance == 0),
+        "short_counts": sum(1 for variance in variances if variance < 0),
+        "over_counts": sum(1 for variance in variances if variance > 0),
+        "net_variance_cents": sum(variances),
+        "worst_shortfall_cents": min(variances) if variances else 0,
+        "disputed": sum(1 for row in rows if row["status"] == "disputed"),
+    }
