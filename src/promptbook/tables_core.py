@@ -21,5 +21,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                      "curtain_delay_minutes", "incidents",
                      "reported_by", "reported_on", "status",
                      "notes", "created_at", "updated_at"),
+    "cast_changes": ("id", "performance_id", "role_id",
+                     "person_id", "reason", "announced_on",
+                     "status", "notes", "created_at", "updated_at"),
 }
 # fmt: on

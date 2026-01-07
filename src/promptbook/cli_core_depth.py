@@ -6,6 +6,7 @@ from promptbook import (
     box_office_reports,
     budget_reports,
     budget_transfers,
+    cast_changes,
     credit_notes,
     finance_reports,
     house_reports,
@@ -262,6 +263,37 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "curtain-delays",
         "curtain delay summary for a production",
         record_handler(lambda a, c: house_reports.curtain_delay_summary(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "cast-change",
+        "announce a cover going on",
+        record_handler(
+            lambda a, c: actor_call(
+                cast_changes.announce_cast_change,
+                c,
+                a.performance_id,
+                a.role_id,
+                a.person_id,
+                announced_on=a.announced_on,
+                reason=a.reason or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("role_id", "int", None),
+                ("person_id", "int", None),
+                ("announced_on", "text", None),
+                ("reason", "text", None),
+            ),
+            required=("performance_id", "role_id", "person_id", "announced_on"),
+        ),
+    ),
+    (
+        "cover-appearances",
+        "cover go-ons for a production",
+        record_handler(lambda a, c: cast_changes.cover_appearances(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )

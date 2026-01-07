@@ -96,3 +96,21 @@ MIGRATION_67 = (
     """,
     "CREATE INDEX house_report_idx ON house_reports (reported_on, status)",
 )
+
+MIGRATION_68 = (
+    """
+    CREATE TABLE cast_changes (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        role_id INTEGER NOT NULL REFERENCES roles (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        reason TEXT NOT NULL DEFAULT '',
+        announced_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'announced',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX cast_change_idx ON cast_changes (performance_id, role_id)",
+)
