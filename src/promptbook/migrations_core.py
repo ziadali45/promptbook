@@ -114,3 +114,22 @@ MIGRATION_68 = (
     """,
     "CREATE INDEX cast_change_idx ON cast_changes (performance_id, role_id)",
 )
+
+MIGRATION_69 = (
+    """
+    CREATE TABLE box_office_floats (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL UNIQUE
+            REFERENCES performances (id),
+        opening_float_cents INTEGER NOT NULL DEFAULT 0,
+        cash_takings_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        counted_by TEXT NOT NULL DEFAULT '',
+        counted_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'counted',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX box_float_idx ON box_office_floats (counted_on, status)",
+)
