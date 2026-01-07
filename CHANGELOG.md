@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-28
+
+### Added
+
+- Cast changes register (migration 68): announcing a
+  cover going on, settling played or withdrawn, cover
+  appearances summary, and CLI leaves.
+
+### Changed
+
+- More analytics and ticketing CLI leaves are
+  table-driven.
+
 ## [0.50.0] - 2026-12-28
 
 ### Added
