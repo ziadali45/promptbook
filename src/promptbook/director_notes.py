@@ -10,8 +10,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from promptbook.errors import validation
 from promptbook.family import Family, TimestampedRecord
+from promptbook.people import get_person
 from promptbook.rehearsals import get_rehearsal
+from promptbook.store import Conn, Stamp
 
 PRIORITIES = ("low", "normal", "high")
 STATUSES = ("open", "addressed", "dropped")
@@ -33,3 +36,37 @@ get_director_note = _NOTES.get
 list_director_notes = _NOTES.child_lister(
     get_rehearsal, "rehearsal_id", "priority", status_choices=STATUSES
 )
+
+
+def add_director_note(
+    conn: Conn,
+    rehearsal_id: int,
+    *,
+    actor: str,
+    note: str,
+    person_id: int | None = None,
+    priority: str = "normal",
+    now: Stamp = None,
+) -> DirectorNote:
+    """Record one note from a rehearsal."""
+    get_rehearsal(conn, rehearsal_id)
+    if person_id is not None:
+        get_person(conn, person_id)
+    if not note.strip():
+        raise validation("director_note_empty", "note must not be empty")
+    if priority not in PRIORITIES:
+        raise validation("director_note_priority", "unknown note priority")
+    return _NOTES.create(
+        conn,
+        {
+            "rehearsal_id": rehearsal_id,
+            "person_id": person_id,
+            "note": note.strip(),
+            "priority": priority,
+            "status": "open",
+            "addressed_on": None,
+            "notes": "",
+        },
+        actor,
+        now,
+    )
