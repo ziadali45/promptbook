@@ -133,3 +133,21 @@ MIGRATION_69 = (
     """,
     "CREATE INDEX box_float_idx ON box_office_floats (counted_on, status)",
 )
+
+MIGRATION_70 = (
+    """
+    CREATE TABLE director_notes (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        person_id INTEGER REFERENCES people (id),
+        note TEXT NOT NULL,
+        priority TEXT NOT NULL DEFAULT 'normal',
+        status TEXT NOT NULL DEFAULT 'open',
+        addressed_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX director_note_idx ON director_notes (rehearsal_id, status)",
+)
