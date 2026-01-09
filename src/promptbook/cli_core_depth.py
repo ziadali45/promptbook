@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from promptbook import (
+    box_floats,
     box_office_reports,
     budget_reports,
     budget_transfers,
@@ -294,6 +295,43 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "cover-appearances",
         "cover go-ons for a production",
         record_handler(lambda a, c: cast_changes.cover_appearances(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "float-count",
+        "count the box office drawer",
+        record_handler(
+            lambda a, c: actor_call(
+                box_floats.count_box_float,
+                c,
+                a.performance_id,
+                opening_float_cents=a.opening_float_cents,
+                cash_takings_cents=a.cash_takings_cents,
+                counted_cents=a.counted_cents,
+                counted_on=a.counted_on,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("opening_float_cents", "text", None),
+                ("cash_takings_cents", "text", None),
+                ("counted_cents", "text", None),
+                ("counted_on", "text", None),
+            ),
+            required=(
+                "performance_id",
+                "opening_float_cents",
+                "cash_takings_cents",
+                "counted_cents",
+                "counted_on",
+            ),
+        ),
+    ),
+    (
+        "float-variance",
+        "drawer variance for a production",
+        record_handler(lambda a, c: box_floats.float_variance(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )

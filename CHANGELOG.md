@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.52.0] - 2024-12-28
+
+### Added
+
+- Box office floats register (migration 69): drawer
+  counts with money parsing, variance summary, and
+  CLI leaves.
+
 ## [0.51.0] - 2024-12-28
 
 ### Added
