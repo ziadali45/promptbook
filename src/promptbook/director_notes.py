@@ -10,11 +10,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from promptbook.errors import validation
+from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.rehearsals import get_rehearsal
 from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_date
 
 PRIORITIES = ("low", "normal", "high")
 STATUSES = ("open", "addressed", "dropped")
@@ -66,6 +67,31 @@ def add_director_note(
             "status": "open",
             "addressed_on": None,
             "notes": "",
+        },
+        actor,
+        now,
+    )
+
+
+def address_director_note(
+    conn: Conn,
+    note_id: int,
+    *,
+    actor: str,
+    addressed_on: str,
+    dropped: bool = False,
+    now: Stamp = None,
+) -> DirectorNote:
+    """Close an open note as addressed or dropped."""
+    note = get_director_note(conn, note_id)
+    if note.status != "open":
+        raise conflict("director_note_closed", "director note is already closed")
+    return _NOTES.update(
+        conn,
+        note_id,
+        {
+            "status": "dropped" if dropped else "addressed",
+            "addressed_on": parse_date("addressed_on", addressed_on).isoformat(),
         },
         actor,
         now,
