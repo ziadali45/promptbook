@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.53.0] - 2024-12-28
+
+### Added
+
+- Director notes register (migration 70): rehearsal
+  notes with priority and person, addressed/dropped
+  closure, open-notes summary, and CLI leaves.
+
 ## [0.52.0] - 2024-12-28
 
 ### Added
