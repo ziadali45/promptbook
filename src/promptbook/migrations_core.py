@@ -151,3 +151,22 @@ MIGRATION_70 = (
     """,
     "CREATE INDEX director_note_idx ON director_notes (rehearsal_id, status)",
 )
+
+MIGRATION_71 = (
+    """
+    CREATE TABLE petty_cash_entries (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        spent_on TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        receipt_ref TEXT NOT NULL DEFAULT '',
+        spent_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'recorded',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX petty_cash_idx ON petty_cash_entries (production_id, spent_on)",
+)
