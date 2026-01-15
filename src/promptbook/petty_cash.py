@@ -14,7 +14,7 @@ from typing import Any
 from promptbook.errors import validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -73,3 +73,35 @@ def record_petty_cash(
         actor,
         now,
     )
+
+
+def petty_cash_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Petty-cash totals and receipt coverage by production."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT category, amount_cents, receipt_ref, status
+        FROM petty_cash_entries
+        WHERE production_id = ?
+        """,
+        (production_id,),
+    )
+    total = sum(int(row["amount_cents"]) for row in rows)
+    unreceipted = sum(
+        int(row["amount_cents"]) for row in rows if not str(row["receipt_ref"]).strip()
+    )
+    by_category: dict[str, int] = {}
+    for row in rows:
+        key = str(row["category"])
+        by_category[key] = by_category.get(key, 0) + int(row["amount_cents"])
+    top = max(by_category.items(), key=lambda item: item[1], default=("", 0))
+    return {
+        "production_id": production_id,
+        "entries": len(rows),
+        "total_cents": total,
+        "unreceipted_cents": unreceipted,
+        "unreceipted_bp": int(unreceipted * 10000 / total) if total else 0,
+        "queried": sum(1 for row in rows if row["status"] == "queried"),
+        "top_category": top[0],
+        "top_category_cents": top[1],
+    }
