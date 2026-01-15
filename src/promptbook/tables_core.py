@@ -28,5 +28,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                           "opening_float_cents", "cash_takings_cents",
                           "counted_cents", "counted_by", "counted_on",
                           "status", "notes", "created_at", "updated_at"),
+    "director_notes": ("id", "rehearsal_id", "person_id", "note",
+                       "priority", "status", "addressed_on",
+                       "notes", "created_at", "updated_at"),
 }
 # fmt: on

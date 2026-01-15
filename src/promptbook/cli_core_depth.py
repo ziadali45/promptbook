@@ -9,6 +9,7 @@ from promptbook import (
     budget_transfers,
     cast_changes,
     credit_notes,
+    director_notes,
     finance_reports,
     house_reports,
     ledger_reports,
@@ -332,6 +333,35 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "float-variance",
         "drawer variance for a production",
         record_handler(lambda a, c: box_floats.float_variance(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "director-note",
+        "record a director note from rehearsal",
+        record_handler(
+            lambda a, c: actor_call(
+                director_notes.add_director_note,
+                c,
+                a.rehearsal_id,
+                note=a.note,
+                person_id=a.person_id,
+                priority=a.priority or "normal",
+            )
+        ),
+        args_with(
+            (
+                ("rehearsal_id", "int", None),
+                ("note", "text", None),
+                ("person_id", "int", None),
+                ("priority", "text", None),
+            ),
+            required=("rehearsal_id", "note"),
+        ),
+    ),
+    (
+        "open-notes",
+        "open director notes by person",
+        record_handler(lambda a, c: director_notes.open_notes_by_person(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )
