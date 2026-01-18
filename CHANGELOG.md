@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.54.0] - 2024-12-28
+
+### Added
+
+- Petty cash register (migration 71): recorded spends
+  with category and receipt reference, receipt-coverage
+  summary, and CLI leaves.
+
+### Changed
+
+- Funding CLI report leaves are table-driven.
+
 ## [0.53.0] - 2024-12-28
 
 ### Added
