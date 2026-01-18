@@ -15,6 +15,7 @@ from promptbook import (
     ledger_reports,
     performance_reports,
     period_closes,
+    petty_cash,
     production_reports,
     receivables_reports,
     rehearsal_reports,
@@ -362,6 +363,37 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "open-notes",
         "open director notes by person",
         record_handler(lambda a, c: director_notes.open_notes_by_person(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "petty-cash",
+        "record a petty cash spend",
+        record_handler(
+            lambda a, c: actor_call(
+                petty_cash.record_petty_cash,
+                c,
+                a.id,
+                spent_on=a.spent_on,
+                amount_cents=a.amount_cents,
+                category=a.category or "general",
+                receipt_ref=a.receipt_ref or "",
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("spent_on", "text", None),
+                ("amount_cents", "text", None),
+                ("category", "text", None),
+                ("receipt_ref", "text", None),
+            ),
+            required=("id", "spent_on", "amount_cents"),
+        ),
+    ),
+    (
+        "petty-cash-summary",
+        "petty cash totals and receipt coverage",
+        record_handler(lambda a, c: petty_cash.petty_cash_summary(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )
