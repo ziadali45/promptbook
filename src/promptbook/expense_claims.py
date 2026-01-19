@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import validation
+from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
@@ -73,6 +73,39 @@ def submit_expense_claim(
             "status": "submitted",
             "decided_on": None,
             "notes": "",
+        },
+        actor,
+        now,
+    )
+
+
+def decide_expense_claim(
+    conn: Conn,
+    claim_id: int,
+    *,
+    actor: str,
+    decided_on: str,
+    outcome: str,
+    now: Stamp = None,
+) -> ExpenseClaim:
+    """Approve, reject, or pay a submitted claim.
+
+    Payment follows approval in the same register so
+    the queue never loses a claim between decisions.
+    """
+    claim = get_expense_claim(conn, claim_id)
+    allowed = {
+        "submitted": ("approved", "rejected"),
+        "approved": ("paid",),
+    }
+    if outcome not in allowed.get(claim.status, ()):
+        raise conflict("expense_claim_transition", "claim cannot move to that outcome")
+    return _CLAIMS.update(
+        conn,
+        claim_id,
+        {
+            "status": outcome,
+            "decided_on": parse_date("decided_on", decided_on).isoformat(),
         },
         actor,
         now,
