@@ -170,3 +170,22 @@ MIGRATION_71 = (
     """,
     "CREATE INDEX petty_cash_idx ON petty_cash_entries (production_id, spent_on)",
 )
+
+MIGRATION_72 = (
+    """
+    CREATE TABLE expense_claims (
+        id INTEGER PRIMARY KEY,
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        production_id INTEGER REFERENCES productions (id),
+        submitted_on TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general',
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        receipt_ref TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'submitted',
+        decided_on TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX expense_claim_idx ON expense_claims (person_id, status)",
+)
