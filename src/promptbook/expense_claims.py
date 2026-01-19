@@ -14,7 +14,7 @@ from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -110,3 +110,27 @@ def decide_expense_claim(
         actor,
         now,
     )
+
+
+def expense_claim_queue(conn: Conn, *, as_of: str) -> dict[str, Any]:
+    """Submitted and approved claims awaiting money movement."""
+    cutoff = parse_date("as_of", as_of).isoformat()
+    rows = query_dicts(
+        conn,
+        """
+        SELECT status, amount_cents, submitted_on, receipt_ref
+        FROM expense_claims
+        WHERE status IN ('submitted', 'approved')
+        """,
+    )
+    submitted = [row for row in rows if row["status"] == "submitted"]
+    approved = [row for row in rows if row["status"] == "approved"]
+    return {
+        "as_of": cutoff,
+        "submitted": len(submitted),
+        "submitted_cents": sum(int(row["amount_cents"]) for row in submitted),
+        "approved_unpaid": len(approved),
+        "approved_unpaid_cents": sum(int(row["amount_cents"]) for row in approved),
+        "unreceipted": sum(1 for row in rows if not str(row["receipt_ref"]).strip()),
+        "oldest_submitted_on": min((str(row["submitted_on"]) for row in submitted), default=""),
+    }
