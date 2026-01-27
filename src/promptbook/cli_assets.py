@@ -114,39 +114,29 @@ _SPONSOR: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
+# fmt: off
 SPONSOR_LEAVES: tuple[Leaf, ...] = stateful_leaves(
-    entity="sponsor",
-    specs=_SPONSOR,
-    creator=sponsors.create_sponsor,
-    lister=sponsors.list_sponsors,
-    getter=sponsors.get_sponsor,
-    updater=sponsors.update_sponsor,
-    statuses=sponsors.SPONSOR_STATUSES,
+    entity="sponsor", specs=_SPONSOR, creator=sponsors.create_sponsor,
+    lister=sponsors.list_sponsors, getter=sponsors.get_sponsor,
+    updater=sponsors.update_sponsor, statuses=sponsors.SPONSOR_STATUSES,
     setter=sponsors.set_sponsor_status,
     list_fields=("id", "code", "name", "tier", "pledged_cents", "received_cents", "status"),
     add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
     add_required=("code", "name"),
     extra=(
-        action_leaf(
-            "receive",
-            "record sponsorship received",
-            sponsors.receive_sponsorship,
-            (("amount_cents", "int", None),),
-        ),
-        plain_report_leaf(
-            "tiers",
-            "pledges by sponsor tier",
-            sponsors.tier_summary,
-            ("tier", "sponsors", "pledged_cents", "received_cents", "outstanding_cents"),
-        ),
-        as_of_report_leaf(
-            "benefits-due",
-            "promised benefits due",
-            sponsors.benefits_due,
-            ("benefit_id", "sponsor_name", "benefit", "due_on"),
-        ),
+        action_leaf("receive", "record sponsorship received",
+                    sponsors.receive_sponsorship, (("amount_cents", "int", None),)),
+        *report_leaves((
+            (plain_report_leaf, "tiers", "pledges by sponsor tier",
+             sponsors.tier_summary,
+             ("tier", "sponsors", "pledged_cents", "received_cents", "outstanding_cents")),
+            (as_of_report_leaf, "benefits-due", "promised benefits due",
+             sponsors.benefits_due,
+             ("benefit_id", "sponsor_name", "benefit", "due_on")),
+        )),
     ),
 )
+# fmt: on
 
 _BENEFIT: tuple[ArgSpec, ...] = (("benefit", "text", None), NOTES)
 
