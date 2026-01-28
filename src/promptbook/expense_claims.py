@@ -134,3 +134,29 @@ def expense_claim_queue(conn: Conn, *, as_of: str) -> dict[str, Any]:
         "unreceipted": sum(1 for row in rows if not str(row["receipt_ref"]).strip()),
         "oldest_submitted_on": min((str(row["submitted_on"]) for row in submitted), default=""),
     }
+
+
+def expense_claims_by_category(conn: Conn) -> list[dict[str, Any]]:
+    """Claim volume and paid share grouped by category.
+
+    Category concentration shows where receipt discipline
+    and approval limits actually matter.
+    """
+    rows = query_dicts(
+        conn,
+        """
+        SELECT category, COUNT(*) AS claims,
+               SUM(amount_cents) AS claimed_cents,
+               SUM(CASE WHEN status = 'paid' THEN amount_cents ELSE 0 END)
+                   AS paid_cents,
+               SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END)
+                   AS rejected_claims
+        FROM expense_claims
+        GROUP BY category
+        ORDER BY claimed_cents DESC, category
+        """,
+    )
+    for row in rows:
+        claimed = int(row["claimed_cents"] or 0)
+        row["paid_bp"] = int(int(row["paid_cents"] or 0) * 10000 / claimed) if claimed else 0
+    return rows
