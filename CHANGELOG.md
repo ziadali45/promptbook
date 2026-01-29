@@ -6,6 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.55.0] - 2024-12-28
+
+### Added
+
+- Expense claims register (migration 72): submission,
+  approve/reject/pay decisions, queue and category
+  summaries, and CLI leaves.
+
+### Changed
+
+- Table allowlists omit timestamp columns where the
+  assembler restores them; more CLI report leaves are
+  table-driven.
+
 ## [0.54.0] - 2024-12-28
 
 ### Added
