@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from promptbook import keys, sponsors, storage
 from promptbook.cli_register import child_leaves, register_family_leaves, stateful_leaves
-from promptbook.cli_report_leaves import action_leaf, as_of_report_leaf, plain_report_leaf
+from promptbook.cli_report_leaves import (
+    action_leaf,
+    as_of_report_leaf,
+    plain_report_leaf,
+    report_leaves,
+)
 from promptbook.cli_specs import CODE, NAME, NOTES, ArgSpec, Leaf
 
 _UNIT: tuple[ArgSpec, ...] = (
@@ -20,25 +25,19 @@ _UNIT: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
+# fmt: off
 UNIT_LEAVES: tuple[Leaf, ...] = register_family_leaves(
-    entity="storage unit",
-    specs=_UNIT,
-    creator=storage.create_unit,
-    lister=storage.list_units,
-    getter=storage.get_unit,
-    updater=storage.update_unit,
-    set_active=storage.set_unit_active,
+    entity="storage unit", specs=_UNIT, creator=storage.create_unit,
+    lister=storage.list_units, getter=storage.get_unit,
+    updater=storage.update_unit, set_active=storage.set_unit_active,
     list_fields=("id", "code", "name", "location", "capacity_items", "active"),
     add_required=("code", "name"),
-    extra=(
-        plain_report_leaf(
-            "summary",
-            "storage unit summary",
-            storage.unit_summary,
-            ("unit_id", "code", "capacity_items", "held_items", "monthly_cost_cents"),
-        ),
-    ),
+    extra=report_leaves((
+        (plain_report_leaf, "summary", "storage unit summary", storage.unit_summary,
+         ("unit_id", "code", "capacity_items", "held_items", "monthly_cost_cents")),
+    )),
 )
+# fmt: on
 
 _ITEM: tuple[ArgSpec, ...] = (
     ("label", "text", None),
@@ -69,31 +68,21 @@ _KEY: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
+# fmt: off
 KEY_LEAVES: tuple[Leaf, ...] = register_family_leaves(
-    entity="access key",
-    specs=_KEY,
-    creator=keys.create_key,
-    lister=keys.list_keys,
-    getter=keys.get_key,
-    updater=keys.update_key,
+    entity="access key", specs=_KEY, creator=keys.create_key,
+    lister=keys.list_keys, getter=keys.get_key, updater=keys.update_key,
     set_active=keys.set_key_active,
     list_fields=("id", "code", "label", "venue", "copies", "active"),
     add_required=("code", "label"),
-    extra=(
-        plain_report_leaf(
-            "out",
-            "copies out per key",
-            keys.keys_out,
-            ("key_id", "code", "copies", "copies_out", "copies_lost"),
-        ),
-        as_of_report_leaf(
-            "overdue",
-            "overdue key loans",
-            keys.overdue_loans,
-            ("loan_id", "key_code", "holder", "due_on", "days_overdue"),
-        ),
-    ),
+    extra=report_leaves((
+        (plain_report_leaf, "out", "copies out per key", keys.keys_out,
+         ("key_id", "code", "copies", "copies_out", "copies_lost")),
+        (as_of_report_leaf, "overdue", "overdue key loans", keys.overdue_loans,
+         ("loan_id", "key_code", "holder", "due_on", "days_overdue")),
+    )),
 )
+# fmt: on
 
 _LOAN: tuple[ArgSpec, ...] = (("holder", "text", None), NOTES)
 
@@ -125,39 +114,29 @@ _SPONSOR: tuple[ArgSpec, ...] = (
     NOTES,
 )
 
+# fmt: off
 SPONSOR_LEAVES: tuple[Leaf, ...] = stateful_leaves(
-    entity="sponsor",
-    specs=_SPONSOR,
-    creator=sponsors.create_sponsor,
-    lister=sponsors.list_sponsors,
-    getter=sponsors.get_sponsor,
-    updater=sponsors.update_sponsor,
-    statuses=sponsors.SPONSOR_STATUSES,
+    entity="sponsor", specs=_SPONSOR, creator=sponsors.create_sponsor,
+    lister=sponsors.list_sponsors, getter=sponsors.get_sponsor,
+    updater=sponsors.update_sponsor, statuses=sponsors.SPONSOR_STATUSES,
     setter=sponsors.set_sponsor_status,
     list_fields=("id", "code", "name", "tier", "pledged_cents", "received_cents", "status"),
     add_specs=(("starts_on", "text", None), ("ends_on", "text", None)),
     add_required=("code", "name"),
     extra=(
-        action_leaf(
-            "receive",
-            "record sponsorship received",
-            sponsors.receive_sponsorship,
-            (("amount_cents", "int", None),),
-        ),
-        plain_report_leaf(
-            "tiers",
-            "pledges by sponsor tier",
-            sponsors.tier_summary,
-            ("tier", "sponsors", "pledged_cents", "received_cents", "outstanding_cents"),
-        ),
-        as_of_report_leaf(
-            "benefits-due",
-            "promised benefits due",
-            sponsors.benefits_due,
-            ("benefit_id", "sponsor_name", "benefit", "due_on"),
-        ),
+        action_leaf("receive", "record sponsorship received",
+                    sponsors.receive_sponsorship, (("amount_cents", "int", None),)),
+        *report_leaves((
+            (plain_report_leaf, "tiers", "pledges by sponsor tier",
+             sponsors.tier_summary,
+             ("tier", "sponsors", "pledged_cents", "received_cents", "outstanding_cents")),
+            (as_of_report_leaf, "benefits-due", "promised benefits due",
+             sponsors.benefits_due,
+             ("benefit_id", "sponsor_name", "benefit", "due_on")),
+        )),
     ),
 )
+# fmt: on
 
 _BENEFIT: tuple[ArgSpec, ...] = (("benefit", "text", None), NOTES)
 

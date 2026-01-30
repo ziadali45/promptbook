@@ -1,4 +1,8 @@
-"""Column allowlists for depth-era tables, split from tables."""
+"""Column allowlists for depth-era tables, split from tables.
+
+Timestamp columns are restored by the assembler in
+``tables.py`` where entries omit them.
+"""
 
 from __future__ import annotations
 
@@ -6,40 +10,31 @@ from __future__ import annotations
 TABLES_DEPTH: dict[str, tuple[str, ...]] = {
     "patrons": ("id", "code", "name", "email", "phone",
                 "kind", "consent_email", "consent_post",
-                "active", "notes", "created_at",
-                "updated_at"),
+                "active", "notes"),
     "memberships": ("id", "patron_id", "tier", "starts_on",
-                    "ends_on", "fee_cents", "status",
-                    "notes", "created_at", "updated_at"),
+                    "ends_on", "fee_cents", "status", "notes"),
     "group_bookings": ("id", "performance_id", "patron_id",
                        "organiser", "seats", "deposit_cents",
-                       "status", "notes", "created_at",
-                       "updated_at"),
+                       "status", "notes"),
     "access_bookings": ("id", "performance_id", "patron_id",
                         "kind", "seats", "companion_seats",
-                        "status", "notes", "created_at",
-                        "updated_at"),
+                        "status", "notes"),
     "surveys": ("id", "production_id", "patron_id",
                 "submitted_on", "rating", "recommend",
-                "comments", "created_at", "updated_at"),
+                "comments"),
     "mailing_lists": ("id", "code", "name", "description",
-                      "active", "notes", "created_at",
-                      "updated_at"),
+                      "active", "notes"),
     "list_subscriptions": ("id", "list_id", "patron_id",
-                           "status", "subscribed_on",
-                           "notes", "created_at",
-                           "updated_at"),
+                           "status", "subscribed_on", "notes"),
     "usher_shifts": ("id", "performance_id", "person_id",
                      "role", "starts_at", "ends_at",
-                     "status", "notes", "created_at",
-                     "updated_at"),
+                     "status", "notes"),
     "house_incidents": ("id", "performance_id",
                         "reported_on", "kind", "severity",
-                        "description", "status", "notes",
-                        "created_at", "updated_at"),
+                        "description", "status", "notes"),
     "lost_property": ("id", "found_on", "description",
                       "location", "status", "claimed_by",
-                      "notes", "created_at", "updated_at"),
+                      "notes"),
     "merchandise": ("id", "code", "name", "price_cents",
                     "stock", "active", "notes",
                     "created_at", "updated_at"),

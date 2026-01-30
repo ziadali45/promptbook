@@ -73,3 +73,10 @@ TABLES.update(TABLES_DEPTH)
 TABLES.update(TABLES_SEASON)
 TABLES.update(TABLES_CORE)
 # fmt: on
+
+# Era modules may omit the timestamp pair; every record
+# table carries it, so the assembler restores it once
+# instead of each allowlist repeating the same two names.
+for _table, _columns in list(TABLES.items()):
+    if "created_at" not in _columns:
+        TABLES[_table] = (*_columns, "created_at", "updated_at")

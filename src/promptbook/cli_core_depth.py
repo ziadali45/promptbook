@@ -10,6 +10,7 @@ from promptbook import (
     cast_changes,
     credit_notes,
     director_notes,
+    expense_claims,
     finance_reports,
     house_reports,
     ledger_reports,
@@ -395,5 +396,40 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "petty cash totals and receipt coverage",
         record_handler(lambda a, c: petty_cash.petty_cash_summary(require_conn(c), a.id)),
         ID_ARGS,
+    ),
+    (
+        "expense-claim",
+        "submit an expense claim",
+        record_handler(
+            lambda a, c: actor_call(
+                expense_claims.submit_expense_claim,
+                c,
+                a.person_id,
+                submitted_on=a.submitted_on,
+                amount_cents=a.amount_cents,
+                production_id=a.id,
+                category=a.category or "general",
+                receipt_ref=a.receipt_ref or "",
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("person_id", "int", None),
+                ("submitted_on", "text", None),
+                ("amount_cents", "text", None),
+                ("category", "text", None),
+                ("receipt_ref", "text", None),
+            ),
+            required=("person_id", "submitted_on", "amount_cents"),
+        ),
+    ),
+    (
+        "expense-queue",
+        "expense claims awaiting decision or payment",
+        record_handler(
+            lambda a, c: expense_claims.expense_claim_queue(require_conn(c), as_of=a.as_of)
+        ),
+        args_with((("as_of", "text", None),), required=("as_of",)),
     ),
 )
