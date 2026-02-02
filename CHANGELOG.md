@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.56.0] - 2024-12-28
+
+### Added
+
+- Programme prints register (migration 73): print runs
+  per performance, waste summary, and CLI leaves.
+
 ## [0.55.0] - 2024-12-28
 
 ### Added
