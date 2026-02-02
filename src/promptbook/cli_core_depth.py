@@ -18,6 +18,7 @@ from promptbook import (
     period_closes,
     petty_cash,
     production_reports,
+    programme_prints,
     receivables_reports,
     rehearsal_reports,
     waitlist,
@@ -431,5 +432,36 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
             lambda a, c: expense_claims.expense_claim_queue(require_conn(c), as_of=a.as_of)
         ),
         args_with((("as_of", "text", None),), required=("as_of",)),
+    ),
+    (
+        "programme-print",
+        "record a programme print run",
+        record_handler(
+            lambda a, c: actor_call(
+                programme_prints.record_programme_print,
+                c,
+                a.performance_id,
+                printed_count=a.printed_count,
+                distributed_count=a.distributed_count or 0,
+                unit_cost_cents=a.unit_cost_cents or 0,
+                printed_on=a.printed_on,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("printed_count", "int", None),
+                ("distributed_count", "int", None),
+                ("unit_cost_cents", "text", None),
+                ("printed_on", "text", None),
+            ),
+            required=("performance_id", "printed_count", "printed_on"),
+        ),
+    ),
+    (
+        "programme-waste",
+        "programme print waste for a production",
+        record_handler(lambda a, c: programme_prints.programme_waste(require_conn(c), a.id)),
+        ID_ARGS,
     ),
 )

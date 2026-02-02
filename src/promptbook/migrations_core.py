@@ -189,3 +189,21 @@ MIGRATION_72 = (
     """,
     "CREATE INDEX expense_claim_idx ON expense_claims (person_id, status)",
 )
+
+MIGRATION_73 = (
+    """
+    CREATE TABLE programme_prints (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL UNIQUE
+            REFERENCES performances (id),
+        printed_count INTEGER NOT NULL DEFAULT 0,
+        distributed_count INTEGER NOT NULL DEFAULT 0,
+        unit_cost_cents INTEGER NOT NULL DEFAULT 0,
+        printed_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'printed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX programme_print_idx ON programme_prints (printed_on, status)",
+)
