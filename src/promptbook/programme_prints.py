@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -77,3 +77,36 @@ def record_programme_print(
         actor,
         now,
     )
+
+
+def programme_waste(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Printed against distributed programmes for a production."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT pp.printed_count, pp.distributed_count, pp.unit_cost_cents
+        FROM programme_prints pp
+        JOIN performances p ON p.id = pp.performance_id
+        WHERE p.production_id = ?
+        """,
+        (production_id,),
+    )
+    printed = sum(int(row["printed_count"]) for row in rows)
+    distributed = sum(int(row["distributed_count"]) for row in rows)
+    waste = printed - distributed
+    return {
+        "production_id": production_id,
+        "print_runs": len(rows),
+        "printed": printed,
+        "distributed": distributed,
+        "waste": waste,
+        "waste_bp": int(waste * 10000 / printed) if printed else 0,
+        "print_cost_cents": sum(
+            int(row["printed_count"]) * int(row["unit_cost_cents"]) for row in rows
+        ),
+        "waste_cost_cents": sum(
+            (int(row["printed_count"]) - int(row["distributed_count"]))
+            * int(row["unit_cost_cents"])
+            for row in rows
+        ),
+    }
