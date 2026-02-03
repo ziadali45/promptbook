@@ -8,6 +8,7 @@ from promptbook import (
     box_office_reports,
     budget_reports,
     budget_transfers,
+    card_settlements,
     cast_changes,
     credit_notes,
     director_notes,
@@ -492,6 +493,37 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "unbanked-cash",
         "counted cash not yet banked",
         record_handler(lambda a, c: bank_deposits.unbanked_cash(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "card-settlement",
+        "record a card settlement",
+        record_handler(
+            lambda a, c: actor_call(
+                card_settlements.record_card_settlement,
+                c,
+                a.performance_id,
+                gross_cents=a.gross_cents,
+                fees_cents=a.fees_cents,
+                settled_on=a.settled_on,
+                reference=a.reference or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("gross_cents", "text", None),
+                ("fees_cents", "text", None),
+                ("settled_on", "text", None),
+                ("reference", "text", None),
+            ),
+            required=("performance_id", "gross_cents", "fees_cents", "settled_on"),
+        ),
+    ),
+    (
+        "card-fees",
+        "card fee summary for a production",
+        record_handler(lambda a, c: card_settlements.card_fee_summary(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )
