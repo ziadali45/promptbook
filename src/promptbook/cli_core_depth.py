@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from promptbook import (
+    bank_deposits,
     box_floats,
     box_office_reports,
     budget_reports,
@@ -462,6 +463,35 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "programme-waste",
         "programme print waste for a production",
         record_handler(lambda a, c: programme_prints.programme_waste(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "bank-deposit",
+        "record cash banked from a performance",
+        record_handler(
+            lambda a, c: actor_call(
+                bank_deposits.record_bank_deposit,
+                c,
+                a.performance_id,
+                amount_cents=a.amount_cents,
+                deposited_on=a.deposited_on,
+                reference=a.reference or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("amount_cents", "text", None),
+                ("deposited_on", "text", None),
+                ("reference", "text", None),
+            ),
+            required=("performance_id", "amount_cents", "deposited_on"),
+        ),
+    ),
+    (
+        "unbanked-cash",
+        "counted cash not yet banked",
+        record_handler(lambda a, c: bank_deposits.unbanked_cash(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )
