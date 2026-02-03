@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.57.0] - 2024-12-28
+
+### Added
+
+- Bank deposits (migration 74) with unbanked-cash
+  summary and card settlements (migration 75) with
+  fee summary, plus CLI leaves for both.
+
+### Changed
+
+- More table allowlists omit timestamp columns where
+  the assembler restores them.
+
 ## [0.56.0] - 2024-12-28
 
 ### Added

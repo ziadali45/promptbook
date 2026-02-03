@@ -207,3 +207,40 @@ MIGRATION_73 = (
     """,
     "CREATE INDEX programme_print_idx ON programme_prints (printed_on, status)",
 )
+
+MIGRATION_74 = (
+    """
+    CREATE TABLE bank_deposits (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        deposited_on TEXT NOT NULL,
+        reference TEXT NOT NULL DEFAULT '',
+        deposited_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'deposited',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX bank_deposit_idx ON bank_deposits (performance_id, deposited_on)",
+)
+
+MIGRATION_75 = (
+    """
+    CREATE TABLE card_settlements (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        gross_cents INTEGER NOT NULL DEFAULT 0,
+        fees_cents INTEGER NOT NULL DEFAULT 0,
+        net_cents INTEGER NOT NULL DEFAULT 0,
+        settled_on TEXT NOT NULL,
+        reference TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'settled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX card_settlement_idx ON card_settlements (performance_id, settled_on)",
+)
