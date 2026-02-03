@@ -8,9 +8,14 @@ wardrobe can plan around the laundry, not discover it.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.costumes import get_costume
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_date
+from promptbook.validation import clean_value
 
 STATUSES = ("sent", "returned", "lost")
 
@@ -31,3 +36,39 @@ get_laundry_run = _RUNS.get
 list_laundry_runs = _RUNS.child_lister(
     get_costume, "costume_id", "sent_on", status_choices=STATUSES
 )
+
+_MONEY = ("money_cents", (0, 2_000_000_000, True))
+
+
+def send_costume_laundry(
+    conn: Conn,
+    costume_id: int,
+    *,
+    actor: str,
+    sent_on: str,
+    cost_cents: Any = 0,
+    cleaner: str = "",
+    now: Stamp = None,
+) -> CostumeLaundry:
+    """Send one costume out for cleaning, once at a time."""
+    get_costume(conn, costume_id)
+    open_run = conn.execute(
+        "SELECT id FROM costume_laundry WHERE costume_id = ? AND status = 'sent'",
+        (costume_id,),
+    ).fetchone()
+    if open_run is not None:
+        raise conflict("costume_already_out", "costume is already at the laundry")
+    return _RUNS.create(
+        conn,
+        {
+            "costume_id": costume_id,
+            "sent_on": parse_date("sent_on", sent_on).isoformat(),
+            "returned_on": None,
+            "cost_cents": int(clean_value("cost_cents", cost_cents, _MONEY)),
+            "cleaner": cleaner.strip(),
+            "status": "sent",
+            "notes": "",
+        },
+        actor,
+        now,
+    )
