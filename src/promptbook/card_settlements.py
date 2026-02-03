@@ -8,9 +8,14 @@ settlements are lined up against gross.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp
+from promptbook.timeutil import parse_date
+from promptbook.validation import clean_value
 
 STATUSES = ("settled", "cleared", "queried")
 
@@ -32,3 +37,43 @@ get_card_settlement = _SETTLEMENTS.get
 list_card_settlements = _SETTLEMENTS.child_lister(
     get_performance, "performance_id", "settled_on", status_choices=STATUSES
 )
+
+_MONEY = ("money_cents", (0, 2_000_000_000, True))
+
+
+def _cents(field: str, value: Any) -> int:
+    return int(clean_value(field, value, _MONEY))
+
+
+def record_card_settlement(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    gross_cents: Any,
+    fees_cents: Any,
+    settled_on: str,
+    reference: str = "",
+    now: Stamp = None,
+) -> CardSettlement:
+    """Record one card settlement; net is gross minus fees."""
+    get_performance(conn, performance_id)
+    gross = _cents("gross_cents", gross_cents)
+    fees = _cents("fees_cents", fees_cents)
+    if fees > gross:
+        raise conflict("card_fees_exceed_gross", "fees cannot exceed gross")
+    return _SETTLEMENTS.create(
+        conn,
+        {
+            "performance_id": performance_id,
+            "gross_cents": gross,
+            "fees_cents": fees,
+            "net_cents": gross - fees,
+            "settled_on": parse_date("settled_on", settled_on).isoformat(),
+            "reference": reference.strip(),
+            "status": "settled",
+            "notes": "",
+        },
+        actor,
+        now,
+    )
