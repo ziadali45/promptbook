@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -77,3 +77,28 @@ def record_card_settlement(
         actor,
         now,
     )
+
+
+def card_fee_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Card gross, fees, and fee rate for a production."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT s.gross_cents, s.fees_cents, s.net_cents, s.status
+        FROM card_settlements s
+        JOIN performances p ON p.id = s.performance_id
+        WHERE p.production_id = ?
+        """,
+        (production_id,),
+    )
+    gross = sum(int(row["gross_cents"]) for row in rows)
+    fees = sum(int(row["fees_cents"]) for row in rows)
+    return {
+        "production_id": production_id,
+        "settlements": len(rows),
+        "gross_cents": gross,
+        "fees_cents": fees,
+        "net_cents": sum(int(row["net_cents"]) for row in rows),
+        "fee_bp": int(fees * 10000 / gross) if gross else 0,
+        "queried": sum(1 for row in rows if row["status"] == "queried"),
+    }
