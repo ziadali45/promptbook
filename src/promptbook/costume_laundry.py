@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.costumes import get_costume
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -97,3 +97,30 @@ def return_costume_laundry(
         actor,
         now,
     )
+
+
+def laundry_turnaround(conn: Conn) -> dict[str, Any]:
+    """Laundry volume, cost, and turnaround across costumes."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT sent_on, returned_on, cost_cents, status
+        FROM costume_laundry
+        """,
+    )
+    returned = [row for row in rows if row["status"] == "returned"]
+    spans = [
+        (
+            parse_date("returned_on", str(row["returned_on"]))
+            - parse_date("sent_on", str(row["sent_on"]))
+        ).days
+        for row in returned
+    ]
+    return {
+        "runs": len(rows),
+        "out_now": sum(1 for row in rows if row["status"] == "sent"),
+        "lost": sum(1 for row in rows if row["status"] == "lost"),
+        "cost_cents": sum(int(row["cost_cents"]) for row in rows),
+        "average_turnaround_days": sum(spans) / len(spans) if spans else 0,
+        "slowest_turnaround_days": max(spans) if spans else 0,
+    }
