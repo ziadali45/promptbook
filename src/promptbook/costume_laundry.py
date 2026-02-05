@@ -72,3 +72,28 @@ def send_costume_laundry(
         actor,
         now,
     )
+
+
+def return_costume_laundry(
+    conn: Conn,
+    run_id: int,
+    *,
+    actor: str,
+    returned_on: str,
+    lost: bool = False,
+    now: Stamp = None,
+) -> CostumeLaundry:
+    """Close a laundry run as returned or lost."""
+    run = get_laundry_run(conn, run_id)
+    if run.status != "sent":
+        raise conflict("laundry_run_closed", "laundry run is already closed")
+    day = parse_date("returned_on", returned_on)
+    if day.isoformat() < run.sent_on:
+        raise conflict("laundry_return_before_sent", "return cannot precede sending")
+    return _RUNS.update(
+        conn,
+        run_id,
+        {"status": "lost" if lost else "returned", "returned_on": day.isoformat()},
+        actor,
+        now,
+    )
