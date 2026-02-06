@@ -261,3 +261,21 @@ MIGRATION_76 = (
     """,
     "CREATE INDEX costume_laundry_idx ON costume_laundry (costume_id, status)",
 )
+
+MIGRATION_77 = (
+    """
+    CREATE TABLE prop_repairs (
+        id INTEGER PRIMARY KEY,
+        prop_id INTEGER NOT NULL REFERENCES props (id),
+        reported_on TEXT NOT NULL,
+        fault TEXT NOT NULL DEFAULT '',
+        repaired_on TEXT,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        repairer TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'reported',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX prop_repair_idx ON prop_repairs (prop_id, status)",
+)
