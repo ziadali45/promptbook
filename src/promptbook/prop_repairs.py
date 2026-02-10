@@ -8,12 +8,14 @@ out of service in one place.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.props import get_prop
 from promptbook.store import Conn, Stamp
 from promptbook.timeutil import parse_date
+from promptbook.validation import clean_value
 
 STATUSES = ("reported", "repaired", "written_off")
 
@@ -68,6 +70,39 @@ def report_prop_repair(
             "repairer": repairer.strip(),
             "status": "reported",
             "notes": "",
+        },
+        actor,
+        now,
+    )
+
+
+_MONEY = ("money_cents", (0, 2_000_000_000, True))
+
+
+def close_prop_repair(
+    conn: Conn,
+    repair_id: int,
+    *,
+    actor: str,
+    repaired_on: str,
+    cost_cents: Any = 0,
+    written_off: bool = False,
+    now: Stamp = None,
+) -> PropRepair:
+    """Close an open repair as repaired or written off."""
+    repair = get_prop_repair(conn, repair_id)
+    if repair.status != "reported":
+        raise conflict("prop_repair_closed", "prop repair is already closed")
+    day = parse_date("repaired_on", repaired_on)
+    if day.isoformat() < repair.reported_on:
+        raise conflict("repair_before_report", "repair cannot precede the report")
+    return _REPAIRS.update(
+        conn,
+        repair_id,
+        {
+            "status": "written_off" if written_off else "repaired",
+            "repaired_on": day.isoformat(),
+            "cost_cents": int(clean_value("cost_cents", cost_cents, _MONEY)),
         },
         actor,
         now,
