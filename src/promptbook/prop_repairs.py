@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.props import get_prop
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -107,3 +107,30 @@ def close_prop_repair(
         actor,
         now,
     )
+
+
+def prop_repair_summary(conn: Conn) -> dict[str, Any]:
+    """Repair volume, cost, and time out of service."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT reported_on, repaired_on, cost_cents, status
+        FROM prop_repairs
+        """,
+    )
+    repaired = [row for row in rows if row["status"] == "repaired"]
+    spans = [
+        (
+            parse_date("repaired_on", str(row["repaired_on"]))
+            - parse_date("reported_on", str(row["reported_on"]))
+        ).days
+        for row in repaired
+    ]
+    return {
+        "repairs": len(rows),
+        "open_repairs": sum(1 for row in rows if row["status"] == "reported"),
+        "written_off": sum(1 for row in rows if row["status"] == "written_off"),
+        "cost_cents": sum(int(row["cost_cents"]) for row in rows),
+        "average_days_out": sum(spans) / len(spans) if spans else 0,
+        "slowest_days_out": max(spans) if spans else 0,
+    }
