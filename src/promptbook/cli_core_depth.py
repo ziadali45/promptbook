@@ -22,6 +22,7 @@ from promptbook import (
     petty_cash,
     production_reports,
     programme_prints,
+    prop_repairs,
     receivables_reports,
     rehearsal_reports,
     waitlist,
@@ -554,6 +555,35 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "laundry-turnaround",
         "laundry turnaround summary",
         record_handler(lambda a, c: costume_laundry.laundry_turnaround(require_conn(c))),
+        args_with(()),
+    ),
+    (
+        "prop-repair",
+        "report a prop fault",
+        record_handler(
+            lambda a, c: actor_call(
+                prop_repairs.report_prop_repair,
+                c,
+                a.prop_id,
+                reported_on=a.reported_on,
+                fault=a.fault,
+                repairer=a.repairer or "",
+            )
+        ),
+        args_with(
+            (
+                ("prop_id", "int", None),
+                ("reported_on", "text", None),
+                ("fault", "text", None),
+                ("repairer", "text", None),
+            ),
+            required=("prop_id", "reported_on", "fault"),
+        ),
+    ),
+    (
+        "prop-repair-summary",
+        "prop repair summary",
+        record_handler(lambda a, c: prop_repairs.prop_repair_summary(require_conn(c))),
         args_with(()),
     ),
 )
