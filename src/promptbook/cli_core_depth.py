@@ -10,6 +10,7 @@ from promptbook import (
     budget_transfers,
     card_settlements,
     cast_changes,
+    costume_laundry,
     credit_notes,
     director_notes,
     expense_claims,
@@ -525,5 +526,34 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "card fee summary for a production",
         record_handler(lambda a, c: card_settlements.card_fee_summary(require_conn(c), a.id)),
         ID_ARGS,
+    ),
+    (
+        "laundry-send",
+        "send a costume to laundry",
+        record_handler(
+            lambda a, c: actor_call(
+                costume_laundry.send_costume_laundry,
+                c,
+                a.costume_id,
+                sent_on=a.sent_on,
+                cost_cents=a.cost_cents or 0,
+                cleaner=a.cleaner or "",
+            )
+        ),
+        args_with(
+            (
+                ("costume_id", "int", None),
+                ("sent_on", "text", None),
+                ("cost_cents", "text", None),
+                ("cleaner", "text", None),
+            ),
+            required=("costume_id", "sent_on"),
+        ),
+    ),
+    (
+        "laundry-turnaround",
+        "laundry turnaround summary",
+        record_handler(lambda a, c: costume_laundry.laundry_turnaround(require_conn(c))),
+        args_with(()),
     ),
 )
