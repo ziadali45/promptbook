@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.58.0] - 2024-12-28
+
+### Added
+
+- Costume laundry (migration 76) with turnaround
+  summary and prop repairs (migration 77) with repair
+  summary, plus CLI leaves for both.
+
 ## [0.57.0] - 2024-12-28
 
 ### Added
