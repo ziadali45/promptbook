@@ -244,3 +244,38 @@ MIGRATION_75 = (
     """,
     "CREATE INDEX card_settlement_idx ON card_settlements (performance_id, settled_on)",
 )
+
+MIGRATION_76 = (
+    """
+    CREATE TABLE costume_laundry (
+        id INTEGER PRIMARY KEY,
+        costume_id INTEGER NOT NULL REFERENCES costumes (id),
+        sent_on TEXT NOT NULL,
+        returned_on TEXT,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        cleaner TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'sent',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX costume_laundry_idx ON costume_laundry (costume_id, status)",
+)
+
+MIGRATION_77 = (
+    """
+    CREATE TABLE prop_repairs (
+        id INTEGER PRIMARY KEY,
+        prop_id INTEGER NOT NULL REFERENCES props (id),
+        reported_on TEXT NOT NULL,
+        fault TEXT NOT NULL DEFAULT '',
+        repaired_on TEXT,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        repairer TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'reported',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX prop_repair_idx ON prop_repairs (prop_id, status)",
+)

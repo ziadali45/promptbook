@@ -10,6 +10,7 @@ from promptbook import (
     budget_transfers,
     card_settlements,
     cast_changes,
+    costume_laundry,
     credit_notes,
     director_notes,
     expense_claims,
@@ -21,6 +22,7 @@ from promptbook import (
     petty_cash,
     production_reports,
     programme_prints,
+    prop_repairs,
     receivables_reports,
     rehearsal_reports,
     waitlist,
@@ -525,5 +527,63 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "card fee summary for a production",
         record_handler(lambda a, c: card_settlements.card_fee_summary(require_conn(c), a.id)),
         ID_ARGS,
+    ),
+    (
+        "laundry-send",
+        "send a costume to laundry",
+        record_handler(
+            lambda a, c: actor_call(
+                costume_laundry.send_costume_laundry,
+                c,
+                a.costume_id,
+                sent_on=a.sent_on,
+                cost_cents=a.cost_cents or 0,
+                cleaner=a.cleaner or "",
+            )
+        ),
+        args_with(
+            (
+                ("costume_id", "int", None),
+                ("sent_on", "text", None),
+                ("cost_cents", "text", None),
+                ("cleaner", "text", None),
+            ),
+            required=("costume_id", "sent_on"),
+        ),
+    ),
+    (
+        "laundry-turnaround",
+        "laundry turnaround summary",
+        record_handler(lambda a, c: costume_laundry.laundry_turnaround(require_conn(c))),
+        args_with(()),
+    ),
+    (
+        "prop-repair",
+        "report a prop fault",
+        record_handler(
+            lambda a, c: actor_call(
+                prop_repairs.report_prop_repair,
+                c,
+                a.prop_id,
+                reported_on=a.reported_on,
+                fault=a.fault,
+                repairer=a.repairer or "",
+            )
+        ),
+        args_with(
+            (
+                ("prop_id", "int", None),
+                ("reported_on", "text", None),
+                ("fault", "text", None),
+                ("repairer", "text", None),
+            ),
+            required=("prop_id", "reported_on", "fault"),
+        ),
+    ),
+    (
+        "prop-repair-summary",
+        "prop repair summary",
+        record_handler(lambda a, c: prop_repairs.prop_repair_summary(require_conn(c))),
+        args_with(()),
     ),
 )
