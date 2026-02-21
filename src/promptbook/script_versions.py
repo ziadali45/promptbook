@@ -8,11 +8,12 @@ from a superseded draft by accident.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp, mutation
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.timeutil import parse_date
 
 STATUSES = ("issued", "superseded", "locked")
@@ -75,3 +76,32 @@ def issue_script_version(
             actor,
             now,
         )
+
+
+def script_version_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Current draft and page movement across versions."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT version_label, issued_on, page_count, status
+        FROM script_versions
+        WHERE production_id = ?
+        ORDER BY issued_on, id
+        """,
+        (production_id,),
+    )
+    current = next(
+        (row for row in reversed(rows) if row["status"] in ("issued", "locked")),
+        None,
+    )
+    first_pages = int(rows[0]["page_count"]) if rows else 0
+    current_pages = int(current["page_count"]) if current else 0
+    return {
+        "production_id": production_id,
+        "versions": len(rows),
+        "current_label": str(current["version_label"]) if current else "",
+        "current_pages": current_pages,
+        "page_change": current_pages - first_pages if rows else 0,
+        "superseded": sum(1 for row in rows if row["status"] == "superseded"),
+        "locked": sum(1 for row in rows if row["status"] == "locked"),
+    }
