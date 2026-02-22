@@ -297,3 +297,21 @@ MIGRATION_78 = (
     """,
     "CREATE INDEX script_version_idx ON script_versions (production_id, issued_on)",
 )
+
+MIGRATION_79 = (
+    """
+    CREATE TABLE design_approvals (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        area TEXT NOT NULL,
+        approved_by TEXT NOT NULL DEFAULT '',
+        approved_on TEXT NOT NULL,
+        budget_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'approved',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX design_approval_idx ON design_approvals (production_id, area)",
+)
