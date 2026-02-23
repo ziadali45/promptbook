@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
 
@@ -79,3 +79,27 @@ def approve_design(
         actor,
         now,
     )
+
+
+def design_approval_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Approved areas, missing areas, and approved budget."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT area, budget_cents, status
+        FROM design_approvals
+        WHERE production_id = ?
+        """,
+        (production_id,),
+    )
+    approved = [row for row in rows if row["status"] == "approved"]
+    approved_areas = sorted({str(row["area"]) for row in approved})
+    return {
+        "production_id": production_id,
+        "approved_areas": approved_areas,
+        "missing_areas": [area for area in AREAS if area not in approved_areas],
+        "approved_count": len(approved_areas),
+        "area_count": len(AREAS),
+        "complete_bp": int(len(approved_areas) * 10000 / len(AREAS)),
+        "budget_cents": sum(int(row["budget_cents"]) for row in approved),
+    }
