@@ -12,6 +12,7 @@ from promptbook import (
     cast_changes,
     costume_laundry,
     credit_notes,
+    design_approvals,
     director_notes,
     expense_claims,
     finance_reports,
@@ -616,6 +617,37 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "script-summary",
         "script version summary",
         record_handler(lambda a, c: script_versions.script_version_summary(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "design-approve",
+        "approve a design area",
+        record_handler(
+            lambda a, c: actor_call(
+                design_approvals.approve_design,
+                c,
+                a.id,
+                area=a.area,
+                approved_on=a.approved_on,
+                budget_cents=a.budget_cents or 0,
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("area", "text", None),
+                ("approved_on", "text", None),
+                ("budget_cents", "text", None),
+            ),
+            required=("id", "area", "approved_on"),
+        ),
+    ),
+    (
+        "design-summary",
+        "design approval summary",
+        record_handler(
+            lambda a, c: design_approvals.design_approval_summary(require_conn(c), a.id)
+        ),
         ID_ARGS,
     ),
 )
