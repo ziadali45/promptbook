@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.59.0] - 2024-12-28
+
+### Added
+
+- Script versions (migration 78) superseding prior
+  drafts with a page-movement summary, and design
+  approvals (migration 79) with missing-area summary,
+  plus CLI leaves for both.
+
 ## [0.58.0] - 2024-12-28
 
 ### Added

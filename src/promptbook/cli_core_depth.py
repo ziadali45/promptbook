@@ -12,6 +12,7 @@ from promptbook import (
     cast_changes,
     costume_laundry,
     credit_notes,
+    design_approvals,
     director_notes,
     expense_claims,
     finance_reports,
@@ -25,6 +26,7 @@ from promptbook import (
     prop_repairs,
     receivables_reports,
     rehearsal_reports,
+    script_versions,
     waitlist,
 )
 from promptbook.cli_core import actor_call, page_handler, record_handler, require_conn
@@ -585,5 +587,67 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "prop repair summary",
         record_handler(lambda a, c: prop_repairs.prop_repair_summary(require_conn(c))),
         args_with(()),
+    ),
+    (
+        "script-version",
+        "issue a script version",
+        record_handler(
+            lambda a, c: actor_call(
+                script_versions.issue_script_version,
+                c,
+                a.id,
+                version_label=a.version_label,
+                issued_on=a.issued_on,
+                page_count=a.page_count or 0,
+                change_summary=a.change_summary or "",
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("version_label", "text", None),
+                ("issued_on", "text", None),
+                ("page_count", "int", None),
+                ("change_summary", "text", None),
+            ),
+            required=("id", "version_label", "issued_on"),
+        ),
+    ),
+    (
+        "script-summary",
+        "script version summary",
+        record_handler(lambda a, c: script_versions.script_version_summary(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "design-approve",
+        "approve a design area",
+        record_handler(
+            lambda a, c: actor_call(
+                design_approvals.approve_design,
+                c,
+                a.id,
+                area=a.area,
+                approved_on=a.approved_on,
+                budget_cents=a.budget_cents or 0,
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("area", "text", None),
+                ("approved_on", "text", None),
+                ("budget_cents", "text", None),
+            ),
+            required=("id", "area", "approved_on"),
+        ),
+    ),
+    (
+        "design-summary",
+        "design approval summary",
+        record_handler(
+            lambda a, c: design_approvals.design_approval_summary(require_conn(c), a.id)
+        ),
+        ID_ARGS,
     ),
 )
