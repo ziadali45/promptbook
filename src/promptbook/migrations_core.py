@@ -315,3 +315,20 @@ MIGRATION_79 = (
     """,
     "CREATE INDEX design_approval_idx ON design_approvals (production_id, area)",
 )
+
+MIGRATION_80 = (
+    """
+    CREATE TABLE interval_orders (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        customer TEXT NOT NULL DEFAULT '',
+        items TEXT NOT NULL DEFAULT '',
+        total_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'placed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX interval_order_idx ON interval_orders (performance_id, status)",
+)

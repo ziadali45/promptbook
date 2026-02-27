@@ -57,5 +57,7 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "design_approvals": ("id", "production_id", "area",
                          "approved_by", "approved_on",
                          "budget_cents", "status", "notes"),
+    "interval_orders": ("id", "performance_id", "customer",
+                        "items", "total_cents", "status", "notes"),
 }
 # fmt: on
