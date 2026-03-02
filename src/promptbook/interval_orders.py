@@ -10,10 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.errors import validation
+from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.validation import clean_value
 
 STATUSES = ("placed", "collected", "unclaimed", "cancelled")
@@ -65,3 +65,47 @@ def place_interval_order(
         actor,
         now,
     )
+
+
+def settle_interval_order(
+    conn: Conn,
+    order_id: int,
+    *,
+    actor: str,
+    collected: bool = True,
+    now: Stamp = None,
+) -> IntervalOrder:
+    """Mark an order collected or unclaimed after the break."""
+    order = get_interval_order(conn, order_id)
+    if order.status != "placed":
+        raise conflict("interval_order_closed", "order is already settled")
+    return _ORDERS.update(
+        conn,
+        order_id,
+        {"status": "collected" if collected else "unclaimed"},
+        actor,
+        now,
+    )
+
+
+def interval_order_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Orders, takings, and unclaimed waste for a performance."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT status, total_cents
+        FROM interval_orders
+        WHERE performance_id = ? AND status != 'cancelled'
+        """,
+        (performance_id,),
+    )
+    unclaimed = [row for row in rows if row["status"] == "unclaimed"]
+    return {
+        "performance_id": performance_id,
+        "orders": len(rows),
+        "collected": sum(1 for row in rows if row["status"] == "collected"),
+        "unclaimed": len(unclaimed),
+        "unclaimed_bp": int(len(unclaimed) * 10000 / len(rows)) if rows else 0,
+        "takings_cents": sum(int(row["total_cents"]) for row in rows),
+        "waste_cents": sum(int(row["total_cents"]) for row in unclaimed),
+    }
