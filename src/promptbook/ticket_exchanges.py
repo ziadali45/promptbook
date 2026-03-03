@@ -8,9 +8,15 @@ box office can explain the movement at reconciliation.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
+from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp, mutation
 from promptbook.ticketing import get_sale
+from promptbook.timeutil import parse_date
+from promptbook.validation import clean_value
 
 STATUSES = ("completed", "reversed")
 
@@ -32,3 +38,44 @@ get_ticket_exchange = _EXCHANGES.get
 list_ticket_exchanges = _EXCHANGES.child_lister(
     get_sale, "sale_id", "exchanged_on", status_choices=STATUSES
 )
+
+_MONEY = ("money_cents", (0, 2_000_000_000, True))
+
+
+def exchange_tickets(
+    conn: Conn,
+    sale_id: int,
+    to_performance_id: int,
+    *,
+    actor: str,
+    exchanged_on: str,
+    fee_cents: Any = 0,
+    now: Stamp = None,
+) -> TicketExchange:
+    """Exchange a confirmed sale to another performance."""
+    sale = get_sale(conn, sale_id)
+    get_performance(conn, to_performance_id)
+    if sale.status != "confirmed":
+        raise conflict("sale_not_confirmed", "only a confirmed sale can be exchanged")
+    if to_performance_id == sale.performance_id:
+        raise conflict("exchange_same_performance", "exchange target is the same show")
+    with mutation(conn, actor, now):
+        conn.execute(
+            "UPDATE ticket_sales SET status = 'exchanged' WHERE id = ?",
+            (sale_id,),
+        )
+        return _EXCHANGES.create(
+            conn,
+            {
+                "sale_id": sale_id,
+                "from_performance_id": sale.performance_id,
+                "to_performance_id": to_performance_id,
+                "seats": sale.quantity,
+                "fee_cents": int(clean_value("fee_cents", fee_cents, _MONEY)),
+                "exchanged_on": parse_date("exchanged_on", exchanged_on).isoformat(),
+                "status": "completed",
+                "notes": "",
+            },
+            actor,
+            now,
+        )
