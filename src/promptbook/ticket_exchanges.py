@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp, mutation
+from promptbook.store import Conn, Stamp, mutation, query_dicts
 from promptbook.ticketing import get_sale
 from promptbook.timeutil import parse_date
 from promptbook.validation import clean_value
@@ -79,3 +79,31 @@ def exchange_tickets(
             actor,
             now,
         )
+
+
+def exchange_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Exchanges out of a production, seats, and fees taken."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT exchanges.seats, exchanges.fee_cents, exchanges.status
+        FROM ticket_exchanges AS exchanges
+        JOIN performances
+          ON performances.id = exchanges.from_performance_id
+        WHERE performances.production_id = ?
+        """,
+        (production_id,),
+    )
+    completed = [row for row in rows if row["status"] == "completed"]
+    return {
+        "production_id": production_id,
+        "exchanges": len(completed),
+        "seats": sum(int(row["seats"]) for row in completed),
+        "fees_cents": sum(int(row["fee_cents"]) for row in completed),
+        "average_fee_cents": (
+            int(sum(int(row["fee_cents"]) for row in completed) / len(completed))
+            if completed
+            else 0
+        ),
+        "reversed": sum(1 for row in rows if row["status"] == "reversed"),
+    }
