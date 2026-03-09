@@ -1,0 +1,52 @@
+"""Ticket exchanges: moving a sale between performances."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from tests.conftest import act, make_performance
+
+from promptbook.performances import get_performance, schedule_performance, set_performance_status
+from promptbook.ticket_exchanges import exchange_tickets
+from promptbook.ticketing import create_ticket_type, get_sale, sell_tickets
+
+
+def test_exchange_tickets(db: sqlite3.Connection) -> None:
+    production_id, performance_id = make_performance(db)
+    first = get_performance(db, performance_id)
+    second = act(
+        schedule_performance,
+        db,
+        production_id,
+        first.venue_id,
+        performance_on="2027-03-02",
+        starts_at="19:30",
+        doors_at="19:00",
+    )
+    act(set_performance_status, db, performance_id, status="on_sale")
+    standard = act(
+        create_ticket_type,
+        db,
+        performance_id,
+        code="STD",
+        name="Standard",
+        price_cents="20.00",
+    )
+    sale = act(
+        sell_tickets,
+        db,
+        performance_id,
+        standard.id,
+        sold_on="2027-02-01",
+        quantity=2,
+    )
+    exchange = act(
+        exchange_tickets,
+        db,
+        sale.id,
+        second.id,
+        exchanged_on="2027-02-10",
+        fee_cents="3.00",
+    )
+    assert exchange.seats == 2
+    assert get_sale(db, sale.id).status == "exchanged"
