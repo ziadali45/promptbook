@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from tests.conftest import act, make_performance
+from tests.conftest import act, make_performance, refuses
 
 from promptbook.performances import get_performance, schedule_performance, set_performance_status
-from promptbook.ticket_exchanges import exchange_tickets
+from promptbook.ticket_exchanges import exchange_summary, exchange_tickets
 from promptbook.ticketing import create_ticket_type, get_sale, sell_tickets
 
 
@@ -40,6 +40,14 @@ def test_exchange_tickets(db: sqlite3.Connection) -> None:
         sold_on="2027-02-01",
         quantity=2,
     )
+    refuses(
+        "exchange_same_performance",
+        exchange_tickets,
+        db,
+        sale.id,
+        performance_id,
+        exchanged_on="2027-02-10",
+    )
     exchange = act(
         exchange_tickets,
         db,
@@ -50,3 +58,6 @@ def test_exchange_tickets(db: sqlite3.Connection) -> None:
     )
     assert exchange.seats == 2
     assert get_sale(db, sale.id).status == "exchanged"
+    summary = exchange_summary(db, production_id)
+    assert summary["exchanges"] == 1
+    assert summary["fees_cents"] == 300
