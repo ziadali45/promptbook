@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.60.0] - 2024-12-28
+
+### Added
+
+- Interval orders (migration 80) with unclaimed-waste
+  summary, and ticket exchanges (migration 81) moving a
+  confirmed sale to another performance with fee summary,
+  plus CLI leaves for both.
+
 ## [0.59.0] - 2024-12-28
 
 ### Added
