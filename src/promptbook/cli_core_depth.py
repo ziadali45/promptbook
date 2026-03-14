@@ -17,6 +17,7 @@ from promptbook import (
     expense_claims,
     finance_reports,
     house_reports,
+    interval_orders,
     ledger_reports,
     performance_reports,
     period_closes,
@@ -27,6 +28,7 @@ from promptbook import (
     receivables_reports,
     rehearsal_reports,
     script_versions,
+    ticket_exchanges,
     waitlist,
 )
 from promptbook.cli_core import actor_call, page_handler, record_handler, require_conn
@@ -648,6 +650,66 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         record_handler(
             lambda a, c: design_approvals.design_approval_summary(require_conn(c), a.id)
         ),
+        ID_ARGS,
+    ),
+    (
+        "interval-order",
+        "place an interval order",
+        record_handler(
+            lambda a, c: actor_call(
+                interval_orders.place_interval_order,
+                c,
+                a.performance_id,
+                customer=a.customer,
+                items=a.items,
+                total_cents=a.total_cents or 0,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("customer", "text", None),
+                ("items", "text", None),
+                ("total_cents", "text", None),
+            ),
+            required=("performance_id", "customer", "items"),
+        ),
+    ),
+    (
+        "interval-summary",
+        "interval order summary",
+        record_handler(
+            lambda a, c: interval_orders.interval_order_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "ticket-exchange",
+        "exchange tickets to another performance",
+        record_handler(
+            lambda a, c: actor_call(
+                ticket_exchanges.exchange_tickets,
+                c,
+                a.sale_id,
+                a.to_performance_id,
+                exchanged_on=a.exchanged_on,
+                fee_cents=a.fee_cents or 0,
+            )
+        ),
+        args_with(
+            (
+                ("sale_id", "int", None),
+                ("to_performance_id", "int", None),
+                ("exchanged_on", "text", None),
+                ("fee_cents", "text", None),
+            ),
+            required=("sale_id", "to_performance_id", "exchanged_on"),
+        ),
+    ),
+    (
+        "exchange-summary",
+        "ticket exchange summary",
+        record_handler(lambda a, c: ticket_exchanges.exchange_summary(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )

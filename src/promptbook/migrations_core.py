@@ -315,3 +315,41 @@ MIGRATION_79 = (
     """,
     "CREATE INDEX design_approval_idx ON design_approvals (production_id, area)",
 )
+
+MIGRATION_80 = (
+    """
+    CREATE TABLE interval_orders (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        customer TEXT NOT NULL DEFAULT '',
+        items TEXT NOT NULL DEFAULT '',
+        total_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'placed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX interval_order_idx ON interval_orders (performance_id, status)",
+)
+
+MIGRATION_81 = (
+    """
+    CREATE TABLE ticket_exchanges (
+        id INTEGER PRIMARY KEY,
+        sale_id INTEGER NOT NULL
+            REFERENCES ticket_sales (id),
+        from_performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        to_performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        seats INTEGER NOT NULL DEFAULT 1,
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        exchanged_on TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'completed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX ticket_exchange_idx ON ticket_exchanges (sale_id, exchanged_on)",
+)
