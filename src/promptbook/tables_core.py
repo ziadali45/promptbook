@@ -62,5 +62,7 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "ticket_exchanges": ("id", "sale_id", "from_performance_id",
                          "to_performance_id", "seats", "fee_cents",
                          "exchanged_on", "status", "notes"),
+    "cloakroom_tickets": ("id", "performance_id", "ticket_number",
+                          "items", "fee_cents", "status", "notes"),
 }
 # fmt: on

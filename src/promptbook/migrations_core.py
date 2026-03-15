@@ -353,3 +353,20 @@ MIGRATION_81 = (
     """,
     "CREATE INDEX ticket_exchange_idx ON ticket_exchanges (sale_id, exchanged_on)",
 )
+
+MIGRATION_82 = (
+    """
+    CREATE TABLE cloakroom_tickets (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        ticket_number TEXT NOT NULL,
+        items TEXT NOT NULL DEFAULT '',
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'checked',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX cloakroom_idx ON cloakroom_tickets (performance_id, status)",
+)
