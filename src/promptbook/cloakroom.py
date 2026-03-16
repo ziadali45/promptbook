@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.validation import clean_value
 
 STATUSES = ("checked", "claimed", "unclaimed", "lost")
@@ -74,3 +74,46 @@ def check_cloakroom_item(
         actor,
         now,
     )
+
+
+def claim_cloakroom_item(
+    conn: Conn,
+    ticket_id: int,
+    *,
+    actor: str,
+    claimed: bool = True,
+    now: Stamp = None,
+) -> CloakroomTicket:
+    """Mark an item claimed, or unclaimed after the house clears."""
+    ticket = get_cloakroom_ticket(conn, ticket_id)
+    if ticket.status != "checked":
+        raise conflict("cloakroom_ticket_closed", "ticket is already settled")
+    return _TICKETS.update(
+        conn,
+        ticket_id,
+        {"status": "claimed" if claimed else "unclaimed"},
+        actor,
+        now,
+    )
+
+
+def cloakroom_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Checked, claimed, unclaimed, and fees for a performance."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT status, fee_cents
+        FROM cloakroom_tickets
+        WHERE performance_id = ?
+        """,
+        (performance_id,),
+    )
+    unclaimed = [row for row in rows if row["status"] == "unclaimed"]
+    return {
+        "performance_id": performance_id,
+        "tickets": len(rows),
+        "claimed": sum(1 for row in rows if row["status"] == "claimed"),
+        "unclaimed": len(unclaimed),
+        "still_checked": sum(1 for row in rows if row["status"] == "checked"),
+        "fees_cents": sum(int(row["fee_cents"]) for row in rows),
+    }
