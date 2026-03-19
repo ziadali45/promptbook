@@ -10,6 +10,7 @@ from promptbook import (
     budget_transfers,
     card_settlements,
     cast_changes,
+    cloakroom,
     costume_laundry,
     credit_notes,
     design_approvals,
@@ -711,5 +712,34 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "ticket exchange summary",
         record_handler(lambda a, c: ticket_exchanges.exchange_summary(require_conn(c), a.id)),
         ID_ARGS,
+    ),
+    (
+        "cloakroom-check",
+        "check a cloakroom item",
+        record_handler(
+            lambda a, c: actor_call(
+                cloakroom.check_cloakroom_item,
+                c,
+                a.performance_id,
+                ticket_number=a.ticket_number,
+                items=a.items or "",
+                fee_cents=a.fee_cents or 0,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("ticket_number", "text", None),
+                ("items", "text", None),
+                ("fee_cents", "text", None),
+            ),
+            required=("performance_id", "ticket_number"),
+        ),
+    ),
+    (
+        "cloakroom-summary",
+        "cloakroom summary",
+        record_handler(lambda a, c: cloakroom.cloakroom_summary(require_conn(c), a.performance_id)),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
     ),
 )
