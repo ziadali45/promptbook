@@ -26,6 +26,7 @@ from promptbook import (
     production_reports,
     programme_prints,
     prop_repairs,
+    quick_changes,
     receivables_reports,
     rehearsal_reports,
     script_versions,
@@ -741,5 +742,40 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "cloakroom summary",
         record_handler(lambda a, c: cloakroom.cloakroom_summary(require_conn(c), a.performance_id)),
         args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "quick-change",
+        "plan a quick change",
+        record_handler(
+            lambda a, c: actor_call(
+                quick_changes.plan_quick_change,
+                c,
+                a.id,
+                a.person_id,
+                from_costume=a.from_costume,
+                to_costume=a.to_costume,
+                scene_ref=a.scene_ref or "",
+                allowed_seconds=a.allowed_seconds or 60,
+                dresser=a.dresser or "",
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("person_id", "int", None),
+                ("from_costume", "text", None),
+                ("to_costume", "text", None),
+                ("scene_ref", "text", None),
+                ("allowed_seconds", "int", None),
+                ("dresser", "text", None),
+            ),
+            required=("id", "person_id", "from_costume", "to_costume"),
+        ),
+    ),
+    (
+        "quick-change-summary",
+        "quick change summary",
+        record_handler(lambda a, c: quick_changes.quick_change_summary(require_conn(c), a.id)),
+        ID_ARGS,
     ),
 )
