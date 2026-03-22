@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.61.0] - 2024-12-28
+
+### Added
+
+- Cloakroom tickets (migration 82) with claim and
+  unclaimed summary, and quick changes (migration 83)
+  with tight-change summary, plus CLI leaves for both.
+
 ## [0.60.0] - 2024-12-28
 
 ### Added
