@@ -7,12 +7,13 @@ the summary is the call-board list by room.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
 from promptbook.productions import get_production
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 
 STATUSES = ("assigned", "moved", "released")
 
@@ -74,3 +75,33 @@ def assign_dressing_room(
         actor,
         now,
     )
+
+
+def dressing_room_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Assigned people by room, busiest room first."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT room, person_id, mirror_number
+        FROM dressing_room_assignments
+        WHERE production_id = ? AND status = 'assigned'
+        """,
+        (production_id,),
+    )
+    by_room: dict[str, int] = {}
+    for row in rows:
+        room = str(row["room"])
+        by_room[room] = by_room.get(room, 0) + 1
+    rooms = [
+        {"room": room, "people": count}
+        for room, count in sorted(by_room.items(), key=lambda item: (-item[1], item[0]))
+    ]
+    return {
+        "production_id": production_id,
+        "assigned": len(rows),
+        "rooms": rooms,
+        "room_count": len(rooms),
+        "busiest_room": rooms[0]["room"] if rooms else "",
+        "busiest_people": rooms[0]["people"] if rooms else 0,
+        "without_mirror": sum(1 for row in rows if int(row["mirror_number"]) == 0),
+    }
