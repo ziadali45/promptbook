@@ -67,5 +67,7 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "quick_changes": ("id", "production_id", "person_id",
                       "from_costume", "to_costume", "scene_ref",
                       "allowed_seconds", "dresser", "status", "notes"),
+    "dressing_room_assignments": ("id", "production_id", "person_id",
+                                  "room", "mirror_number", "status", "notes"),
 }
 # fmt: on
