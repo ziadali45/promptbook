@@ -353,3 +353,41 @@ MIGRATION_81 = (
     """,
     "CREATE INDEX ticket_exchange_idx ON ticket_exchanges (sale_id, exchanged_on)",
 )
+
+MIGRATION_82 = (
+    """
+    CREATE TABLE cloakroom_tickets (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        ticket_number TEXT NOT NULL,
+        items TEXT NOT NULL DEFAULT '',
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'checked',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX cloakroom_idx ON cloakroom_tickets (performance_id, status)",
+)
+
+MIGRATION_83 = (
+    """
+    CREATE TABLE quick_changes (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        person_id INTEGER NOT NULL
+            REFERENCES people (id),
+        from_costume TEXT NOT NULL DEFAULT '',
+        to_costume TEXT NOT NULL DEFAULT '',
+        scene_ref TEXT NOT NULL DEFAULT '',
+        allowed_seconds INTEGER NOT NULL DEFAULT 60,
+        dresser TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX quick_change_idx ON quick_changes (production_id, person_id)",
+)
