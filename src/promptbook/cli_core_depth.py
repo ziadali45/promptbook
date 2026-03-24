@@ -15,6 +15,7 @@ from promptbook import (
     credit_notes,
     design_approvals,
     director_notes,
+    dressing_rooms,
     expense_claims,
     finance_reports,
     house_reports,
@@ -776,6 +777,35 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "quick-change-summary",
         "quick change summary",
         record_handler(lambda a, c: quick_changes.quick_change_summary(require_conn(c), a.id)),
+        ID_ARGS,
+    ),
+    (
+        "dressing-room",
+        "assign a dressing room mirror",
+        record_handler(
+            lambda a, c: actor_call(
+                dressing_rooms.assign_dressing_room,
+                c,
+                a.id,
+                a.person_id,
+                room=a.room,
+                mirror_number=a.mirror_number or 0,
+            )
+        ),
+        args_with(
+            (
+                ("id", "int", None),
+                ("person_id", "int", None),
+                ("room", "text", None),
+                ("mirror_number", "int", None),
+            ),
+            required=("id", "person_id", "room"),
+        ),
+    ),
+    (
+        "dressing-room-summary",
+        "dressing room summary",
+        record_handler(lambda a, c: dressing_rooms.dressing_room_summary(require_conn(c), a.id)),
         ID_ARGS,
     ),
 )
