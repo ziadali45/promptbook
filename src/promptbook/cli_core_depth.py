@@ -18,6 +18,7 @@ from promptbook import (
     dressing_rooms,
     expense_claims,
     finance_reports,
+    guest_list,
     house_reports,
     interval_orders,
     ledger_reports,
@@ -807,5 +808,36 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "dressing room summary",
         record_handler(lambda a, c: dressing_rooms.dressing_room_summary(require_conn(c), a.id)),
         ID_ARGS,
+    ),
+    (
+        "guest-add",
+        "add a guest to the door list",
+        record_handler(
+            lambda a, c: actor_call(
+                guest_list.add_guest,
+                c,
+                a.performance_id,
+                guest_name=a.guest_name,
+                host=a.host or "",
+                seats=a.seats or 1,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("guest_name", "text", None),
+                ("host", "text", None),
+                ("seats", "int", None),
+            ),
+            required=("performance_id", "guest_name"),
+        ),
+    ),
+    (
+        "guest-summary",
+        "guest list summary",
+        record_handler(
+            lambda a, c: guest_list.guest_list_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
     ),
 )
