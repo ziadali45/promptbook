@@ -66,5 +66,7 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                            "host", "seats", "status", "notes"),
     "follow_spot_assignments": ("id", "performance_id", "operator_name",
                                 "position", "target_role", "status", "notes"),
+    "stage_door_signins": ("id", "performance_id", "person_id",
+                           "signed_in_at", "signed_out_at", "status", "notes"),
 }
 # fmt: on

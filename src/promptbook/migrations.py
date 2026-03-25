@@ -50,6 +50,7 @@ from promptbook.migrations_core import (
     MIGRATION_84,
     MIGRATION_85,
     MIGRATION_86,
+    MIGRATION_87,
 )
 from promptbook.migrations_depth import (
     MIGRATION_44,
@@ -199,4 +200,5 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (84, "dressing room assignments", MIGRATION_84),
     (85, "guest list entries", MIGRATION_85),
     (86, "follow spot assignments", MIGRATION_86),
+    (87, "stage door signins", MIGRATION_87),
 )
