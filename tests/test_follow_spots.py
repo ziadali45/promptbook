@@ -1,0 +1,41 @@
+"""Follow spots: operator assignment and coverage."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from tests.conftest import act, make_performance, refuses
+
+from promptbook.follow_spots import assign_follow_spot, follow_spot_summary
+
+
+def test_follow_spot_summary(db: sqlite3.Connection) -> None:
+    _, performance_id = make_performance(db)
+    act(
+        assign_follow_spot,
+        db,
+        performance_id,
+        operator_name="Ruth",
+        position="FOH left",
+        target_role="Hamlet",
+    )
+    act(
+        assign_follow_spot,
+        db,
+        performance_id,
+        operator_name="Sam",
+        position="FOH right",
+        target_role="Ophelia",
+    )
+    refuses(
+        "follow_spot_taken",
+        assign_follow_spot,
+        db,
+        performance_id,
+        operator_name="Jo",
+        position="FOH left",
+    )
+    summary = follow_spot_summary(db, performance_id)
+    assert summary["assigned"] == 2
+    assert summary["positions"] == ["FOH left", "FOH right"]
+    assert summary["targets"] == ["Hamlet", "Ophelia"]
