@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.62.0] - 2024-12-28
+
+### Added
+
+- Dressing room assignments (migration 84) with room
+  summary, and guest list entries (migration 85) with
+  arrival and no-show summary, plus CLI leaves for both.
+
 ## [0.61.0] - 2024-12-28
 
 ### Added

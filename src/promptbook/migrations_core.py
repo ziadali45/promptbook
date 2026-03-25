@@ -391,3 +391,38 @@ MIGRATION_83 = (
     """,
     "CREATE INDEX quick_change_idx ON quick_changes (production_id, person_id)",
 )
+
+MIGRATION_84 = (
+    """
+    CREATE TABLE dressing_room_assignments (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        person_id INTEGER NOT NULL
+            REFERENCES people (id),
+        room TEXT NOT NULL,
+        mirror_number INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'assigned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX dressing_room_idx ON dressing_room_assignments (production_id, room)",
+)
+
+MIGRATION_85 = (
+    """
+    CREATE TABLE guest_list_entries (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        guest_name TEXT NOT NULL,
+        host TEXT NOT NULL DEFAULT '',
+        seats INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'listed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX guest_list_idx ON guest_list_entries (performance_id, status)",
+)
