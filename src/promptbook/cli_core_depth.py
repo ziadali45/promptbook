@@ -33,6 +33,7 @@ from promptbook import (
     receivables_reports,
     rehearsal_reports,
     script_versions,
+    stage_door,
     ticket_exchanges,
     waitlist,
 )
@@ -869,6 +870,35 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "follow spot summary",
         record_handler(
             lambda a, c: follow_spots.follow_spot_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "stage-door-signin",
+        "sign a company member in",
+        record_handler(
+            lambda a, c: actor_call(
+                stage_door.sign_in_stage_door,
+                c,
+                a.performance_id,
+                a.person_id,
+                signed_in_at=a.signed_in_at,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("person_id", "int", None),
+                ("signed_in_at", "text", None),
+            ),
+            required=("performance_id", "person_id", "signed_in_at"),
+        ),
+    ),
+    (
+        "stage-door-summary",
+        "stage door summary",
+        record_handler(
+            lambda a, c: stage_door.stage_door_summary(require_conn(c), a.performance_id)
         ),
         args_with((("performance_id", "int", None),), required=("performance_id",)),
     ),
