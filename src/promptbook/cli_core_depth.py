@@ -18,6 +18,7 @@ from promptbook import (
     dressing_rooms,
     expense_claims,
     finance_reports,
+    follow_spots,
     guest_list,
     house_reports,
     interval_orders,
@@ -837,6 +838,37 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "guest list summary",
         record_handler(
             lambda a, c: guest_list.guest_list_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "follow-spot",
+        "assign a follow spot operator",
+        record_handler(
+            lambda a, c: actor_call(
+                follow_spots.assign_follow_spot,
+                c,
+                a.performance_id,
+                operator_name=a.operator_name,
+                position=a.position or "",
+                target_role=a.target_role or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("operator_name", "text", None),
+                ("position", "text", None),
+                ("target_role", "text", None),
+            ),
+            required=("performance_id", "operator_name"),
+        ),
+    ),
+    (
+        "follow-spot-summary",
+        "follow spot summary",
+        record_handler(
+            lambda a, c: follow_spots.follow_spot_summary(require_conn(c), a.performance_id)
         ),
         args_with((("performance_id", "int", None),), required=("performance_id",)),
     ),
