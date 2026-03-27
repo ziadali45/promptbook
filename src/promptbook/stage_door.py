@@ -65,7 +65,6 @@ def sign_in_stage_door(
             "signed_in_at": parse_time("signed_in_at", signed_in_at),
             "signed_out_at": None,
             "status": "in_building",
-            "notes": "",
         },
         actor,
         now,

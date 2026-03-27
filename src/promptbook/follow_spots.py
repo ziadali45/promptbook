@@ -67,7 +67,6 @@ def assign_follow_spot(
             "position": position.strip(),
             "target_role": target_role.strip(),
             "status": "assigned",
-            "notes": "",
         },
         actor,
         now,

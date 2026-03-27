@@ -70,7 +70,6 @@ def assign_dressing_room(
             "room": room.strip(),
             "mirror_number": mirror_number,
             "status": "assigned",
-            "notes": "",
         },
         actor,
         now,
