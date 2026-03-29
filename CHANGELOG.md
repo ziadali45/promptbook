@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.63.0] - 2024-12-28
+
+### Added
+
+- Follow spot assignments (migration 86) with coverage
+  summary, and stage door sign-ins (migration 87) with
+  in-building summary, plus CLI leaves for both.
+
 ## [0.62.0] - 2024-12-28
 
 ### Added
