@@ -461,3 +461,21 @@ MIGRATION_87 = (
     """,
     "CREATE INDEX stage_door_idx ON stage_door_signins (performance_id, status)",
 )
+
+MIGRATION_88 = (
+    """
+    CREATE TABLE headset_loans (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        headset_number TEXT NOT NULL,
+        borrower TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'hearing_loop',
+        deposit_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'loaned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX headset_loan_idx ON headset_loans (performance_id, status)",
+)
