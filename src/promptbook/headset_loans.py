@@ -8,9 +8,13 @@ the next accessible performance.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
+from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
+from promptbook.store import Conn, Stamp
+from promptbook.validation import clean_value
 
 KINDS = ("hearing_loop", "audio_description", "captioning")
 STATUSES = ("loaned", "returned", "unreturned", "faulty")
@@ -32,3 +36,46 @@ get_headset_loan = _LOANS.get
 list_headset_loans = _LOANS.child_lister(
     get_performance, "performance_id", "headset_number", status_choices=STATUSES
 )
+
+_MONEY = ("money_cents", (0, 2_000_000_000, True))
+
+
+def loan_headset(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    headset_number: str,
+    borrower: str = "",
+    kind: str = "hearing_loop",
+    deposit_cents: Any = 0,
+    now: Stamp = None,
+) -> HeadsetLoan:
+    """Loan one access headset for a performance."""
+    get_performance(conn, performance_id)
+    if not headset_number.strip():
+        raise validation("headset_number_empty", "headset number is required")
+    if kind not in KINDS:
+        raise validation("headset_kind", "unknown headset kind")
+    out = conn.execute(
+        """
+        SELECT id FROM headset_loans
+        WHERE performance_id = ? AND headset_number = ? AND status = 'loaned'
+        """,
+        (performance_id, headset_number.strip()),
+    ).fetchone()
+    if out is not None:
+        raise conflict("headset_already_out", "headset is already on loan")
+    return _LOANS.create(
+        conn,
+        {
+            "performance_id": performance_id,
+            "headset_number": headset_number.strip(),
+            "borrower": borrower.strip(),
+            "kind": kind,
+            "deposit_cents": int(clean_value("deposit_cents", deposit_cents, _MONEY)),
+            "status": "loaned",
+        },
+        actor,
+        now,
+    )
