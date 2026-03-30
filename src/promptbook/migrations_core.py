@@ -426,3 +426,38 @@ MIGRATION_85 = (
     """,
     "CREATE INDEX guest_list_idx ON guest_list_entries (performance_id, status)",
 )
+
+MIGRATION_86 = (
+    """
+    CREATE TABLE follow_spot_assignments (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        operator_name TEXT NOT NULL,
+        position TEXT NOT NULL DEFAULT '',
+        target_role TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'assigned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX follow_spot_idx ON follow_spot_assignments (performance_id, position)",
+)
+
+MIGRATION_87 = (
+    """
+    CREATE TABLE stage_door_signins (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        person_id INTEGER NOT NULL
+            REFERENCES people (id),
+        signed_in_at TEXT NOT NULL,
+        signed_out_at TEXT,
+        status TEXT NOT NULL DEFAULT 'in_building',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX stage_door_idx ON stage_door_signins (performance_id, status)",
+)

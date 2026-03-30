@@ -68,7 +68,6 @@ def add_guest(
             "host": host.strip() or actor,
             "seats": seats,
             "status": "listed",
-            "notes": "",
         },
         actor,
         now,

@@ -16,8 +16,7 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                          "transferred_on", "approved_by", "notes"),
     "credit_notes": ("id", "invoice_id", "amount_cents",
                      "reason", "issued_on", "status", "notes"),
-    "period_closes": ("id", "period", "closed_by", "closed_on",
-                      "status", "notes"),
+    "period_closes": ("id", "period", "closed_by", "closed_on", "status", "notes"),
     "house_reports": ("id", "performance_id", "house_count",
                      "curtain_delay_minutes", "incidents",
                      "reported_by", "reported_on", "status", "notes"),
@@ -64,5 +63,9 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                                   "room", "mirror_number", "status", "notes"),
     "guest_list_entries": ("id", "performance_id", "guest_name",
                            "host", "seats", "status", "notes"),
+    "follow_spot_assignments": ("id", "performance_id", "operator_name",
+                                "position", "target_role", "status", "notes"),
+    "stage_door_signins": ("id", "performance_id", "person_id",
+                           "signed_in_at", "signed_out_at", "status", "notes"),
 }
 # fmt: on

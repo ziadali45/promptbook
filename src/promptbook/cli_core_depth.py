@@ -18,6 +18,7 @@ from promptbook import (
     dressing_rooms,
     expense_claims,
     finance_reports,
+    follow_spots,
     guest_list,
     house_reports,
     interval_orders,
@@ -32,6 +33,7 @@ from promptbook import (
     receivables_reports,
     rehearsal_reports,
     script_versions,
+    stage_door,
     ticket_exchanges,
     waitlist,
 )
@@ -837,6 +839,66 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         "guest list summary",
         record_handler(
             lambda a, c: guest_list.guest_list_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "follow-spot",
+        "assign a follow spot operator",
+        record_handler(
+            lambda a, c: actor_call(
+                follow_spots.assign_follow_spot,
+                c,
+                a.performance_id,
+                operator_name=a.operator_name,
+                position=a.position or "",
+                target_role=a.target_role or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("operator_name", "text", None),
+                ("position", "text", None),
+                ("target_role", "text", None),
+            ),
+            required=("performance_id", "operator_name"),
+        ),
+    ),
+    (
+        "follow-spot-summary",
+        "follow spot summary",
+        record_handler(
+            lambda a, c: follow_spots.follow_spot_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "stage-door-signin",
+        "sign a company member in",
+        record_handler(
+            lambda a, c: actor_call(
+                stage_door.sign_in_stage_door,
+                c,
+                a.performance_id,
+                a.person_id,
+                signed_in_at=a.signed_in_at,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("person_id", "int", None),
+                ("signed_in_at", "text", None),
+            ),
+            required=("performance_id", "person_id", "signed_in_at"),
+        ),
+    ),
+    (
+        "stage-door-summary",
+        "stage door summary",
+        record_handler(
+            lambda a, c: stage_door.stage_door_summary(require_conn(c), a.performance_id)
         ),
         args_with((("performance_id", "int", None),), required=("performance_id",)),
     ),
