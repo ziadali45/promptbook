@@ -13,7 +13,7 @@ from typing import Any
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.validation import clean_value
 
 KINDS = ("hearing_loop", "audio_description", "captioning")
@@ -79,3 +79,50 @@ def loan_headset(
         actor,
         now,
     )
+
+
+def return_headset(
+    conn: Conn,
+    loan_id: int,
+    *,
+    actor: str,
+    returned: bool = True,
+    now: Stamp = None,
+) -> HeadsetLoan:
+    """Mark a headset returned or unreturned after the show."""
+    loan = get_headset_loan(conn, loan_id)
+    if loan.status != "loaned":
+        raise conflict("headset_loan_closed", "loan is already settled")
+    return _LOANS.update(
+        conn,
+        loan_id,
+        {"status": "returned" if returned else "unreturned"},
+        actor,
+        now,
+    )
+
+
+def headset_loan_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Loans by kind, deposits held, and unreturned units."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT kind, deposit_cents, status
+        FROM headset_loans
+        WHERE performance_id = ?
+        """,
+        (performance_id,),
+    )
+    unreturned = [row for row in rows if row["status"] == "unreturned"]
+    by_kind = {kind: sum(1 for row in rows if row["kind"] == kind) for kind in KINDS}
+    return {
+        "performance_id": performance_id,
+        "loans": len(rows),
+        "by_kind": by_kind,
+        "returned": sum(1 for row in rows if row["status"] == "returned"),
+        "unreturned": len(unreturned),
+        "deposits_held_cents": sum(
+            int(row["deposit_cents"]) for row in rows if row["status"] == "loaned"
+        ),
+        "deposits_kept_cents": sum(int(row["deposit_cents"]) for row in unreturned),
+    }
