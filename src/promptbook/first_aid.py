@@ -8,11 +8,12 @@ handover at the end of the performance.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
-from promptbook.store import Conn, Stamp
+from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.timeutil import parse_time
 
 SEVERITIES = ("minor", "moderate", "serious")
@@ -70,3 +71,49 @@ def report_first_aid(
         actor,
         now,
     )
+
+
+def close_first_aid(
+    conn: Conn,
+    incident_id: int,
+    *,
+    actor: str,
+    referred: bool = False,
+    now: Stamp = None,
+) -> FirstAidIncident:
+    """Close an incident, or mark it referred onward."""
+    incident = get_first_aid_incident(conn, incident_id)
+    if incident.status != "open":
+        raise conflict("first_aid_closed", "incident is already closed")
+    return _INCIDENTS.update(
+        conn,
+        incident_id,
+        {"status": "referred" if referred else "closed"},
+        actor,
+        now,
+    )
+
+
+def first_aid_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Incidents by severity, ambulance calls, open cases."""
+    rows = query_dicts(
+        conn,
+        """
+        SELECT severity, ambulance_called, status, location
+        FROM first_aid_incidents
+        WHERE performance_id = ?
+        """,
+        (performance_id,),
+    )
+    by_severity = {
+        severity: sum(1 for row in rows if row["severity"] == severity) for severity in SEVERITIES
+    }
+    return {
+        "performance_id": performance_id,
+        "incidents": len(rows),
+        "by_severity": by_severity,
+        "ambulance_calls": sum(int(row["ambulance_called"]) for row in rows),
+        "open_cases": sum(1 for row in rows if row["status"] == "open"),
+        "referred": sum(1 for row in rows if row["status"] == "referred"),
+        "locations": sorted({str(row["location"]) for row in rows if str(row["location"]).strip()}),
+    }
