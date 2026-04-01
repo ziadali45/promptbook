@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.64.0] - 2024-12-28
+
+### Added
+
+- Headset loans (migration 88) for access equipment
+  with deposit summary, and first aid incidents
+  (migration 89) with severity summary, plus CLI
+  leaves for both.
+
 ## [0.63.0] - 2024-12-28
 
 ### Added
