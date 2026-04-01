@@ -61,7 +61,6 @@ def record_bank_deposit(
             "reference": reference.strip(),
             "deposited_by": deposited_by.strip() or actor,
             "status": "deposited",
-            "notes": "",
         },
         actor,
         now,

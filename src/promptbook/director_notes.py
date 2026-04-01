@@ -67,7 +67,6 @@ def add_director_note(
             "priority": priority,
             "status": "open",
             "addressed_on": None,
-            "notes": "",
         },
         actor,
         now,

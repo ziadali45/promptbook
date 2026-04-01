@@ -74,7 +74,6 @@ def approve_design(
             "approved_on": parse_date("approved_on", approved_on).isoformat(),
             "budget_cents": int(clean_value("budget_cents", budget_cents, _MONEY)),
             "status": "approved",
-            "notes": "",
         },
         actor,
         now,

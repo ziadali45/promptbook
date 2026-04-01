@@ -60,7 +60,6 @@ def place_interval_order(
             "items": items.strip(),
             "total_cents": int(clean_value("total_cents", total_cents, _MONEY)),
             "status": "placed",
-            "notes": "",
         },
         actor,
         now,

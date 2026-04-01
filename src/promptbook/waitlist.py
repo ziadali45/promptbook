@@ -70,7 +70,6 @@ def join_waitlist(
             "status": "waiting",
             "joined_on": parse_date("joined_on", joined_on).isoformat(),
             "offered_on": None,
-            "notes": "",
         },
         actor,
         now,

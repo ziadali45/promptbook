@@ -76,7 +76,6 @@ def count_box_float(
             "counted_by": counted_by.strip() or actor,
             "counted_on": parse_date("counted_on", counted_on).isoformat(),
             "status": "counted",
-            "notes": "",
         },
         actor,
         now,

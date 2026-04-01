@@ -68,7 +68,6 @@ def record_petty_cash(
             "receipt_ref": receipt_ref.strip(),
             "spent_by": spent_by.strip() or actor,
             "status": "recorded",
-            "notes": "",
         },
         actor,
         now,

@@ -71,7 +71,6 @@ def issue_script_version(
                 "page_count": page_count,
                 "change_summary": change_summary.strip(),
                 "status": "issued",
-                "notes": "",
             },
             actor,
             now,

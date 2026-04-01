@@ -72,7 +72,6 @@ def record_card_settlement(
             "settled_on": parse_date("settled_on", settled_on).isoformat(),
             "reference": reference.strip(),
             "status": "settled",
-            "notes": "",
         },
         actor,
         now,
