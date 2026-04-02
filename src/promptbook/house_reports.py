@@ -75,7 +75,6 @@ def file_house_report(
             "reported_by": reported_by.strip() or actor,
             "reported_on": parse_date("reported_on", reported_on).isoformat(),
             "status": "filed",
-            "notes": "",
         },
         actor,
         now,

@@ -67,7 +67,6 @@ def send_costume_laundry(
             "cost_cents": int(clean_value("cost_cents", cost_cents, _MONEY)),
             "cleaner": cleaner.strip(),
             "status": "sent",
-            "notes": "",
         },
         actor,
         now,

@@ -75,7 +75,6 @@ def announce_cast_change(
             "reason": reason.strip(),
             "announced_on": parse_date("announced_on", announced_on).isoformat(),
             "status": "announced",
-            "notes": "",
         },
         actor,
         now,

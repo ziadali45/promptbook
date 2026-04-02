@@ -18,8 +18,10 @@ from promptbook import (
     dressing_rooms,
     expense_claims,
     finance_reports,
+    first_aid,
     follow_spots,
     guest_list,
+    headset_loans,
     house_reports,
     interval_orders,
     ledger_reports,
@@ -900,6 +902,70 @@ CORE_REPORT_LEAVES: tuple[Leaf, ...] = (
         record_handler(
             lambda a, c: stage_door.stage_door_summary(require_conn(c), a.performance_id)
         ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "headset-loan",
+        "loan an access headset",
+        record_handler(
+            lambda a, c: actor_call(
+                headset_loans.loan_headset,
+                c,
+                a.performance_id,
+                headset_number=a.headset_number,
+                borrower=a.borrower or "",
+                kind=a.kind or "hearing_loop",
+                deposit_cents=a.deposit_cents or 0,
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("headset_number", "text", None),
+                ("borrower", "text", None),
+                ("kind", "text", None),
+                ("deposit_cents", "text", None),
+            ),
+            required=("performance_id", "headset_number"),
+        ),
+    ),
+    (
+        "headset-summary",
+        "headset loan summary",
+        record_handler(
+            lambda a, c: headset_loans.headset_loan_summary(require_conn(c), a.performance_id)
+        ),
+        args_with((("performance_id", "int", None),), required=("performance_id",)),
+    ),
+    (
+        "first-aid",
+        "report a first aid incident",
+        record_handler(
+            lambda a, c: actor_call(
+                first_aid.report_first_aid,
+                c,
+                a.performance_id,
+                reported_at=a.reported_at,
+                location=a.location or "",
+                severity=a.severity or "minor",
+                treated_by=a.treated_by or "",
+            )
+        ),
+        args_with(
+            (
+                ("performance_id", "int", None),
+                ("reported_at", "text", None),
+                ("location", "text", None),
+                ("severity", "text", None),
+                ("treated_by", "text", None),
+            ),
+            required=("performance_id", "reported_at"),
+        ),
+    ),
+    (
+        "first-aid-summary",
+        "first aid summary",
+        record_handler(lambda a, c: first_aid.first_aid_summary(require_conn(c), a.performance_id)),
         args_with((("performance_id", "int", None),), required=("performance_id",)),
     ),
 )

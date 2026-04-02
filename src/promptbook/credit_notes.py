@@ -68,7 +68,6 @@ def issue_credit_note(
                 "reason": reason.strip(),
                 "issued_on": parse_date("issued_on", issued_on).isoformat(),
                 "status": "issued",
-                "notes": "",
             },
             actor,
             now,

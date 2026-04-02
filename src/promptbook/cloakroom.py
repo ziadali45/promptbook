@@ -69,7 +69,6 @@ def check_cloakroom_item(
             "items": items.strip(),
             "fee_cents": int(clean_value("fee_cents", fee_cents, _MONEY)),
             "status": "checked",
-            "notes": "",
         },
         actor,
         now,

@@ -72,7 +72,6 @@ def plan_quick_change(
             "allowed_seconds": allowed_seconds,
             "dresser": dresser.strip(),
             "status": "planned",
-            "notes": "",
         },
         actor,
         now,

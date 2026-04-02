@@ -72,7 +72,6 @@ def record_programme_print(
             "unit_cost_cents": int(clean_value("unit_cost_cents", unit_cost_cents, _MONEY)),
             "printed_on": parse_date("printed_on", printed_on).isoformat(),
             "status": "printed",
-            "notes": "",
         },
         actor,
         now,

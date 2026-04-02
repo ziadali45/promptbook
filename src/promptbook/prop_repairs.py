@@ -69,7 +69,6 @@ def report_prop_repair(
             "cost_cents": 0,
             "repairer": repairer.strip(),
             "status": "reported",
-            "notes": "",
         },
         actor,
         now,

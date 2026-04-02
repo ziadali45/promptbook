@@ -78,7 +78,6 @@ def transfer_budget(
                 "reason": reason.strip(),
                 "transferred_on": parse_date("transferred_on", transferred_on).isoformat(),
                 "approved_by": approved_by.strip(),
-                "notes": "",
             },
             actor,
             now,

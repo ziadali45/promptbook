@@ -72,7 +72,6 @@ def submit_expense_claim(
             "receipt_ref": receipt_ref.strip(),
             "status": "submitted",
             "decided_on": None,
-            "notes": "",
         },
         actor,
         now,

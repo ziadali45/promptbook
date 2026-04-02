@@ -74,7 +74,6 @@ def exchange_tickets(
                 "fee_cents": int(clean_value("fee_cents", fee_cents, _MONEY)),
                 "exchanged_on": parse_date("exchanged_on", exchanged_on).isoformat(),
                 "status": "completed",
-                "notes": "",
             },
             actor,
             now,
