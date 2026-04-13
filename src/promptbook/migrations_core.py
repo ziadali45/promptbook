@@ -498,3 +498,21 @@ MIGRATION_89 = (
     """,
     "CREATE INDEX first_aid_idx ON first_aid_incidents (performance_id, severity)",
 )
+
+MIGRATION_90 = (
+    """
+    CREATE TABLE understudy_swaps (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        role_id INTEGER NOT NULL REFERENCES roles (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        reason TEXT NOT NULL DEFAULT 'illness',
+        announced INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'confirmed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX understudy_idx ON understudy_swaps (performance_id, role_id)",
+)
