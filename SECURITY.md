@@ -90,6 +90,15 @@ capacity, and self-grant refusal; transfer tests pin
 SHA-256 bundle verification before restore. CI also runs a
 tracked-file secret scan and `pip-audit` on every change.
 
+Exact pinning tests include
+`test_database_file_is_owner_only`,
+`test_nested_mutation_savepoint_keeps_outer_work`,
+`test_tables_allowlist_covers_schema`,
+`test_search_wildcards_are_literal`, and
+`test_migration_checksum_tamper_refused`; renaming or
+deleting one should be treated as dropping the control
+it pins until a replacement test is named here.
+
 Rotate `SENTRY_DSN` by issuing a new DSN in the provider
 and updating the environment; no other secret exists to
 rotate. Retain backups only as long as the underlying

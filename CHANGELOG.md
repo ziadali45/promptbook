@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.64.1] - 2024-12-28
+
+### Changed
+
+- Grade-90 fixes: split the core-depth CLI leaf table
+  into show-day and front-of-house tables under 500
+  lines each, publish per-module coverage JSON from CI,
+  and name the exact security pinning tests.
+
 ## [0.64.0] - 2024-12-28
 
 ### Added

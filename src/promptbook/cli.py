@@ -71,6 +71,7 @@ from promptbook.cli_front import (
     MERCH_SALE_LEAVES,
     SHIFT_LEAVES,
 )
+from promptbook.cli_front_depth import FRONT_DEPTH_LEAVES
 from promptbook.cli_funding import (
     DONATION_LEAVES,
     DONOR_LEAVES,
@@ -124,6 +125,7 @@ from promptbook.cli_procurement import ORDER_LEAVES, ORDER_LINE_LEAVES
 from promptbook.cli_productions import PEOPLE_LEAVES, PRODUCTION_LEAVES, REHEARSAL_LEAVES
 from promptbook.cli_scenes import ITEM_LEAVES, ITEM_REPORT_LEAVES, SCENE_LEAVES
 from promptbook.cli_seating import HOLD_LEAVES, SECTION_LEAVES
+from promptbook.cli_show_depth import SHOW_DEPTH_LEAVES
 from promptbook.cli_specs import Leaf
 from promptbook.cli_technical import (
     CHECK_LEAVES,
@@ -157,7 +159,11 @@ from promptbook.store import init_db
 # One row per command group: name, help, leaves. The
 # subcommand dest is always ``<name>_command``.
 _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
-    ("productions", "production management", PRODUCTION_LEAVES + CORE_REPORT_LEAVES),
+    (
+        "productions",
+        "production management",
+        PRODUCTION_LEAVES + CORE_REPORT_LEAVES + SHOW_DEPTH_LEAVES + FRONT_DEPTH_LEAVES,
+    ),
     ("people", "people register", PEOPLE_LEAVES),
     ("rehearsals", "rehearsal scheduling", REHEARSAL_LEAVES),
     ("roles", "role register", ROLE_LEAVES),
