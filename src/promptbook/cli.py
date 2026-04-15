@@ -71,6 +71,7 @@ from promptbook.cli_front import (
     MERCH_SALE_LEAVES,
     SHIFT_LEAVES,
 )
+from promptbook.cli_final_depth import FINAL_DEPTH_LEAVES
 from promptbook.cli_front_depth import FRONT_DEPTH_LEAVES
 from promptbook.cli_funding import (
     DONATION_LEAVES,
@@ -162,7 +163,11 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
     (
         "productions",
         "production management",
-        PRODUCTION_LEAVES + CORE_REPORT_LEAVES + SHOW_DEPTH_LEAVES + FRONT_DEPTH_LEAVES,
+        PRODUCTION_LEAVES
+        + CORE_REPORT_LEAVES
+        + SHOW_DEPTH_LEAVES
+        + FRONT_DEPTH_LEAVES
+        + FINAL_DEPTH_LEAVES,
     ),
     ("people", "people register", PEOPLE_LEAVES),
     ("rehearsals", "rehearsal scheduling", REHEARSAL_LEAVES),
