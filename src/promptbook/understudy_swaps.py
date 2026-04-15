@@ -77,3 +77,38 @@ def confirm_understudy_swap(
         actor,
         now,
     )
+
+
+def stand_down_swap(
+    conn: Conn, swap_id: int, *, actor: str, now: Stamp = None
+) -> UnderstudySwap:
+    """Stand a cover down when the principal returns."""
+    swap = get_understudy_swap(conn, swap_id)
+    if swap.status != "confirmed":
+        raise conflict("swap_not_confirmed", "only a confirmed swap can stand down")
+    return _SWAPS.update(conn, swap_id, {"status": "stood_down"}, actor, now)
+
+
+def swap_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Covers by reason and how many were announced."""
+    rows = query_dicts(
+        conn,
+        "SELECT reason, announced, status FROM understudy_swaps"
+        " WHERE performance_id = ?",
+        (performance_id,),
+    )
+    live = [row for row in rows if row["status"] == "confirmed"]
+    by_reason = {
+        reason: sum(1 for row in live if row["reason"] == reason)
+        for reason in SWAP_REASONS
+    }
+    announced = sum(int(row["announced"]) for row in live)
+    return {
+        "performance_id": performance_id,
+        "confirmed_covers": len(live),
+        "stood_down": len(rows) - len(live),
+        "by_reason": by_reason,
+        "announced": announced,
+        "unannounced": len(live) - announced,
+        "announced_share_bp": announced * 10000 // len(live) if live else 0,
+    }
