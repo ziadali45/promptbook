@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import share_bp
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
@@ -110,5 +111,5 @@ def swap_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         "by_reason": by_reason,
         "announced": announced,
         "unannounced": len(live) - announced,
-        "announced_share_bp": announced * 10000 // len(live) if live else 0,
+        "announced_share_bp": share_bp(announced, len(live)),
     }
