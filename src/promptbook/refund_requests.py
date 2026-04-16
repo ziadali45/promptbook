@@ -38,3 +38,37 @@ get_refund_request = _REQUESTS.get
 list_refund_requests = _REQUESTS.child_lister(
     get_sale, "sale_id", "requested_on", status_choices=REFUND_STATUSES
 )
+
+
+def request_refund(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    requested_on: str,
+    seats: int = 1,
+    amount_cents: int = 0,
+    reason: str = "customer_request",
+    now: Stamp = None,
+) -> RefundRequest:
+    """Open a refund request capped at the sale's own totals."""
+    sale = get_sale(conn, sale_id)
+    if reason not in REFUND_REASONS:
+        raise validation("refund_reason", "unknown refund reason")
+    if seats < 1 or seats > sale.quantity:
+        raise conflict("refund_seats", "refund seats exceed the sale")
+    if amount_cents < 0 or amount_cents > sale.total_cents:
+        raise conflict("refund_amount", "refund amount exceeds the sale total")
+    return _REQUESTS.create(
+        conn,
+        {
+            "sale_id": sale.id,
+            "requested_on": parse_date("requested_on", requested_on).isoformat(),
+            "seats": seats,
+            "amount_cents": amount_cents or seats * sale.unit_price_cents,
+            "reason": reason,
+            "status": "pending",
+        },
+        actor,
+        now,
+    )
