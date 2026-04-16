@@ -74,5 +74,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
                             "ambulance_called", "status", "notes"),
     "understudy_swaps": ("id", "performance_id", "role_id", "person_id",
                          "reason", "announced", "status", "notes"),
+    "ticket_refund_requests": ("id", "sale_id", "requested_on", "seats",
+                               "amount_cents", "reason", "status",
+                               "decided_by", "notes"),
 }
 # fmt: on
