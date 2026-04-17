@@ -72,3 +72,23 @@ def request_refund(
         actor,
         now,
     )
+
+
+def decide_refund(
+    conn: Conn,
+    request_id: int,
+    *,
+    actor: str,
+    approve: bool = True,
+    now: Stamp = None,
+) -> RefundRequest:
+    """Approve or refuse a pending refund request."""
+    pending = get_refund_request(conn, request_id)
+    if pending.status != "pending":
+        raise conflict("refund_decided", "refund request is already decided")
+    return _REQUESTS.update(
+        conn,
+        request_id,
+        {"status": "approved" if approve else "refused", "decided_by": actor},
+        actor,
+        now,
