@@ -38,3 +38,34 @@ def test_refund_liability(db: sqlite3.Connection) -> None:
     refuses(
         "refund_seats",
         request_refund,
+        db,
+        booking.id,
+        requested_on="2027-02-05",
+        seats=5,
+    )
+    refuses(
+        "refund_amount",
+        request_refund,
+        db,
+        booking.id,
+        requested_on="2027-02-05",
+        seats=1,
+        amount_cents=999999,
+    )
+    claim = act(
+        request_refund,
+        db,
+        booking.id,
+        requested_on="2027-02-05",
+        seats=2,
+        reason="duplicate",
+    )
+    assert claim.amount_cents == 5000
+    refuses("refund_unapproved", pay_refund, db, claim.id)
+    act(decide_refund, db, claim.id)
+    refuses("refund_decided", decide_refund, db, claim.id)
+    act(pay_refund, db, claim.id)
+    liability = refund_liability(db)
+    assert liability["paid_cents"] == 5000
+    assert liability["promised_cents"] == 0
+    assert liability["paid_share_bp"] == 10000
