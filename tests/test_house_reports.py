@@ -13,11 +13,11 @@ from promptbook.house_reports import (
 
 
 def test_file_house_report(db: sqlite3.Connection) -> None:
-    production_id, performance_id = make_performance(db)
+    house_production, house_performance = make_performance(db)
     report = act(
         file_house_report,
         db,
-        performance_id,
+        house_performance,
         house_count=8,
         reported_on="2027-03-01",
         curtain_delay_minutes=5,
@@ -25,8 +25,8 @@ def test_file_house_report(db: sqlite3.Connection) -> None:
     )
     assert report.status == "filed"
     assert report.reported_by == "sam"
-    assert list_house_reports(db, performance_id).total == 1
-    summary = curtain_delay_summary(db, production_id)
+    assert list_house_reports(db, house_performance).total == 1
+    summary = curtain_delay_summary(db, house_production)
     assert summary["reports"] == 1
     assert summary["late_curtains"] == 1
     assert summary["worst_delay_minutes"] == 5
@@ -34,12 +34,12 @@ def test_file_house_report(db: sqlite3.Connection) -> None:
 
 
 def test_house_report_guards(db: sqlite3.Connection) -> None:
-    _production_id, performance_id = make_performance(db)
+    _house_production, house_performance = make_performance(db)
     refuses(
         "house_count_negative",
         file_house_report,
         db,
-        performance_id,
+        house_performance,
         house_count=-1,
         reported_on="2027-03-01",
     )
@@ -47,7 +47,7 @@ def test_house_report_guards(db: sqlite3.Connection) -> None:
         "curtain_delay_negative",
         file_house_report,
         db,
-        performance_id,
+        house_performance,
         house_count=5,
         reported_on="2027-03-01",
         curtain_delay_minutes=-2,
@@ -56,16 +56,16 @@ def test_house_report_guards(db: sqlite3.Connection) -> None:
         "house_over_capacity",
         file_house_report,
         db,
-        performance_id,
+        house_performance,
         house_count=999,
         reported_on="2027-03-01",
     )
-    act(file_house_report, db, performance_id, house_count=5, reported_on="2027-03-01")
+    act(file_house_report, db, house_performance, house_count=5, reported_on="2027-03-01")
     refuses(
         "house_report_exists",
         file_house_report,
         db,
-        performance_id,
+        house_performance,
         house_count=5,
         reported_on="2027-03-02",
     )
@@ -92,11 +92,11 @@ def test_house_report_cli(cli: CliRunner) -> None:
 def test_amend_house_report(db: sqlite3.Connection) -> None:
     from promptbook.house_reports import amend_house_report
 
-    _production_id, performance_id = make_performance(db)
+    _house_production, house_performance = make_performance(db)
     filed = act(
         file_house_report,
         db,
-        performance_id,
+        house_performance,
         house_count=5,
         reported_on="2027-03-01",
         curtain_delay_minutes=2,
@@ -114,19 +114,19 @@ def test_amend_house_report(db: sqlite3.Connection) -> None:
 def test_missing_house_reports(db: sqlite3.Connection) -> None:
     from promptbook.house_reports import missing_house_reports
 
-    _production_id, performance_id = make_performance(db)
+    _house_production, house_performance = make_performance(db)
     gaps = missing_house_reports(db, as_of="2027-03-02")
-    assert [row["performance_id"] for row in gaps] == [performance_id]
+    assert [row["performance_id"] for row in gaps] == [house_performance]
     assert gaps[0]["production_code"] == "PROD-HAMLET"
-    act(file_house_report, db, performance_id, house_count=6, reported_on="2027-03-01")
+    act(file_house_report, db, house_performance, house_count=6, reported_on="2027-03-01")
     assert missing_house_reports(db, as_of="2027-03-02") == []
 
 
 def test_house_fill_by_venue(db: sqlite3.Connection) -> None:
     from promptbook.house_reports import house_fill_by_venue
 
-    _production_id, performance_id = make_performance(db)
-    act(file_house_report, db, performance_id, house_count=5, reported_on="2027-03-01")
+    _house_production, house_performance = make_performance(db)
+    act(file_house_report, db, house_performance, house_count=5, reported_on="2027-03-01")
     rows = house_fill_by_venue(db)
     assert rows[0]["reports"] == 1
     assert rows[0]["house_total"] == 5
