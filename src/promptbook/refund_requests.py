@@ -92,3 +92,39 @@ def decide_refund(
         {"status": "approved" if approve else "refused", "decided_by": actor},
         actor,
         now,
+    )
+
+
+def pay_refund(
+    conn: Conn, request_id: int, *, actor: str, now: Stamp = None
+) -> RefundRequest:
+    """Mark an approved refund as paid out."""
+    approved = get_refund_request(conn, request_id)
+    if approved.status != "approved":
+        raise conflict("refund_unapproved", "only approved refunds can be paid")
+    return _REQUESTS.update(conn, request_id, {"status": "paid"}, actor, now)
+
+
+def refund_liability(conn: Conn) -> dict[str, Any]:
+    """Promised versus paid refund money across all sales."""
+    refund_rows = query_dicts(
+        conn,
+        "SELECT status, amount_cents, seats FROM ticket_refund_requests",
+        (),
+    )
+    promised = sum(
+        int(row["amount_cents"])
+        for row in refund_rows
+        if row["status"] in ("pending", "approved")
+    )
+    paid_out = sum(
+        int(row["amount_cents"]) for row in refund_rows if row["status"] == "paid"
+    )
+    return {
+        "requests": len(refund_rows),
+        "promised_cents": promised,
+        "paid_cents": paid_out,
+        "refused": sum(1 for row in refund_rows if row["status"] == "refused"),
+        "seats_returned": sum(int(row["seats"]) for row in refund_rows),
+        "paid_share_bp": share_bp(paid_out, promised + paid_out),
+    }
