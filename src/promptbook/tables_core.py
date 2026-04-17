@@ -77,5 +77,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "ticket_refund_requests": ("id", "sale_id", "requested_on", "seats",
                                "amount_cents", "reason", "status",
                                "decided_by", "notes"),
+    "rehearsal_fight_calls": ("id", "rehearsal_id", "fight_director",
+                              "participants", "weapons_checked",
+                              "duration_minutes", "status", "notes"),
 }
 # fmt: on

@@ -534,3 +534,21 @@ MIGRATION_91 = (
     """,
     "CREATE INDEX refund_req_idx ON ticket_refund_requests (sale_id, status)",
 )
+
+MIGRATION_92 = (
+    """
+    CREATE TABLE rehearsal_fight_calls (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        fight_director TEXT NOT NULL DEFAULT '',
+        participants INTEGER NOT NULL DEFAULT 0,
+        weapons_checked INTEGER NOT NULL DEFAULT 0,
+        duration_minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX fight_call_idx ON rehearsal_fight_calls (rehearsal_id, status)",
+)
