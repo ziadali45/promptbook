@@ -38,3 +38,28 @@ list_fight_calls = _CALLS.child_lister(
 
 
 def schedule_fight_call(
+    conn: Conn,
+    rehearsal_id: int,
+    *,
+    actor: str,
+    fight_director: str = "",
+    participants: int = 0,
+    duration_minutes: int = 0,
+    now: Stamp = None,
+) -> FightCall:
+    """Schedule a stage-combat call inside a rehearsal."""
+    rehearsal = get_rehearsal(conn, rehearsal_id)
+    if participants < 0 or duration_minutes < 0:
+        raise validation("fight_call_size", "participants and minutes are counts")
+    return _CALLS.create(
+        conn,
+        {
+            "rehearsal_id": rehearsal.id,
+            "fight_director": fight_director.strip(),
+            "participants": participants,
+            "duration_minutes": duration_minutes,
+            "status": "scheduled",
+        },
+        actor,
+        now,
+    )
