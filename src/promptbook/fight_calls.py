@@ -87,3 +87,27 @@ def complete_fight_call(
         {"status": "completed", "weapons_checked": 1},
         actor,
         now,
+    )
+
+
+def fight_call_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Combat minutes banked across a production's rehearsals."""
+    fight_rows = query_dicts(
+        conn,
+        "SELECT f.status, f.duration_minutes, f.participants"
+        " FROM rehearsal_fight_calls f"
+        " JOIN rehearsals r ON r.id = f.rehearsal_id"
+        " WHERE r.production_id = ?",
+        (production_id,),
+    )
+    done = [row for row in fight_rows if row["status"] == "completed"]
+    return {
+        "production_id": production_id,
+        "fight_calls": len(fight_rows),
+        "completed": len(done),
+        "combat_minutes": sum(int(row["duration_minutes"]) for row in done),
+        "largest_call": max(
+            (int(row["participants"]) for row in fight_rows), default=0
+        ),
+        "completion_bp": share_bp(len(done), len(fight_rows)),
+    }
