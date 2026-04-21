@@ -63,3 +63,27 @@ def schedule_fight_call(
         actor,
         now,
     )
+
+
+def complete_fight_call(
+    conn: Conn,
+    call_id: int,
+    *,
+    actor: str,
+    weapons_checked: bool = False,
+    now: Stamp = None,
+) -> FightCall:
+    """Complete a fight call once weapons are checked."""
+    fight_call = get_fight_call(conn, call_id)
+    if fight_call.status != "scheduled":
+        raise conflict("fight_call_closed", "fight call is not scheduled")
+    if not weapons_checked:
+        raise conflict("fight_weapons", "weapons must be checked first")
+    if not fight_call.fight_director:
+        raise conflict("fight_director", "a fight director must be named")
+    return _CALLS.update(
+        conn,
+        call_id,
+        {"status": "completed", "weapons_checked": 1},
+        actor,
+        now,
