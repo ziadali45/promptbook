@@ -7,7 +7,7 @@ leaf tables.
 
 from __future__ import annotations
 
-from promptbook import refund_requests, understudy_swaps
+from promptbook import fight_calls, refund_requests, understudy_swaps
 from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
@@ -50,4 +50,24 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("refund-liability", "promised versus paid refunds",
      record_handler(lambda a, c: refund_requests.refund_liability(
          require_conn(c))), args_with(())),
+    ("fight-call", "schedule a rehearsal fight call",
+     record_handler(lambda a, c: actor_call(
+         fight_calls.schedule_fight_call, c, a.rehearsal_id,
+         fight_director=a.fight_director or "",
+         participants=a.participants or 0,
+         duration_minutes=a.duration_minutes or 0)),
+     args_with((("rehearsal_id", "int", None),
+                ("fight_director", "text", None),
+                ("participants", "int", None),
+                ("duration_minutes", "int", None)),
+               required=("rehearsal_id",))),
+    ("fight-complete", "complete a fight call",
+     record_handler(lambda a, c: actor_call(
+         fight_calls.complete_fight_call, c, a.id,
+         weapons_checked=a.weapons_checked == "yes")),
+     args_with((("id", "int", None), ("weapons_checked", "flag", None)),
+               required=("id",))),
+    ("fight-summary", "fight call summary for a production",
+     record_handler(lambda a, c: fight_calls.fight_call_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
