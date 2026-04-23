@@ -10,18 +10,18 @@ from promptbook.programme_prints import programme_waste, record_programme_print
 
 
 def test_programme_waste(db: sqlite3.Connection) -> None:
-    production_id, performance_id = make_performance(db)
+    print_production, print_performance = make_performance(db)
     run = act(
         record_programme_print,
         db,
-        performance_id,
+        print_performance,
         printed_count=100,
         distributed_count=82,
         unit_cost_cents="0.35",
         printed_on="2027-02-28",
     )
     assert run.unit_cost_cents == 35
-    summary = programme_waste(db, production_id)
+    summary = programme_waste(db, print_production)
     assert summary["waste"] == 18
     assert summary["waste_bp"] == 1800
     assert summary["waste_cost_cents"] == 630
@@ -29,7 +29,7 @@ def test_programme_waste(db: sqlite3.Connection) -> None:
         "programme_print_exists",
         record_programme_print,
         db,
-        performance_id,
+        print_performance,
         printed_count=10,
         printed_on="2027-02-28",
     )
