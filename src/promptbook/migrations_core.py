@@ -552,3 +552,22 @@ MIGRATION_92 = (
     """,
     "CREATE INDEX fight_call_idx ON rehearsal_fight_calls (rehearsal_id, status)",
 )
+
+MIGRATION_93 = (
+    """
+    CREATE TABLE royalty_statements (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        period_label TEXT NOT NULL,
+        gross_cents INTEGER NOT NULL DEFAULT 0,
+        rate_bp INTEGER NOT NULL DEFAULT 0,
+        royalty_cents INTEGER NOT NULL DEFAULT 0,
+        issued_on TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX royalty_idx ON royalty_statements (production_id, period_label)",
+)
