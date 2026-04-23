@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.65.0] - 2024-12-28
+
+### Added
+
+- Understudy swaps (migration 90) with announced-cover
+  summary, ticket refund requests (migration 91) with
+  approval, payment, and liability summary, and rehearsal
+  fight calls (migration 92) with weapons-check guard,
+  plus CLI leaves for all three.
+
 ## [0.64.1] - 2024-12-28
 
 ### Changed
