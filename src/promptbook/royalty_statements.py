@@ -103,3 +103,38 @@ def issue_royalty_statement(
         now,
     )
 
+
+def pay_royalty_statement(
+    conn: Conn, statement_id: int, *, actor: str, now: Stamp = None
+) -> RoyaltyStatement:
+    """Mark an issued royalty statement as paid."""
+    statement = get_royalty_statement(conn, statement_id)
+    if statement.status != "issued":
+        raise conflict("royalty_unissued", "only issued statements can be paid")
+    return _STATEMENTS.update(conn, statement_id, {"status": "paid"}, actor, now)
+
+
+def royalty_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Royalties drafted, issued, and paid for a production."""
+    royalty_rows = query_dicts(
+        conn,
+        "SELECT status, gross_cents, royalty_cents FROM royalty_statements"
+        " WHERE production_id = ?",
+        (production_id,),
+    )
+    owed = sum(
+        int(row["royalty_cents"])
+        for row in royalty_rows
+        if row["status"] == "issued"
+    )
+    settled = sum(
+        int(row["royalty_cents"]) for row in royalty_rows if row["status"] == "paid"
+    )
+    return {
+        "production_id": production_id,
+        "statements": len(royalty_rows),
+        "gross_cents": sum(int(row["gross_cents"]) for row in royalty_rows),
+        "owed_cents": owed,
+        "settled_cents": settled,
+        "settled_share_bp": share_bp(settled, owed + settled),
+    }
