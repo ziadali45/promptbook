@@ -73,3 +73,33 @@ def draft_royalty_statement(
             "gross_cents": gross_cents,
             "rate_bp": rate_bp,
             "royalty_cents": gross_cents * rate_bp // 10000,
+            "status": "draft",
+        },
+        actor,
+        now,
+    )
+
+
+def issue_royalty_statement(
+    conn: Conn,
+    statement_id: int,
+    *,
+    actor: str,
+    issued_on: str,
+    now: Stamp = None,
+) -> RoyaltyStatement:
+    """Issue a drafted statement to the rights holder."""
+    statement = get_royalty_statement(conn, statement_id)
+    if statement.status != "draft":
+        raise conflict("royalty_not_draft", "only drafts can be issued")
+    return _STATEMENTS.update(
+        conn,
+        statement_id,
+        {
+            "status": "issued",
+            "issued_on": parse_date("issued_on", issued_on).isoformat(),
+        },
+        actor,
+        now,
+    )
+
