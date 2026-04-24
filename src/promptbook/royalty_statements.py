@@ -36,3 +36,40 @@ _STATEMENTS = Family("royalty_statements", RoyaltyStatement, "royalty_statement"
 get_royalty_statement = _STATEMENTS.get
 list_royalty_statements = _STATEMENTS.child_lister(
     get_production, "production_id", "period_label", status_choices=ROYALTY_STATUSES
+)
+
+
+def draft_royalty_statement(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    period_label: str,
+    gross_cents: int,
+    rate_bp: int,
+    now: Stamp = None,
+) -> RoyaltyStatement:
+    """Draft a statement; royalty is gross times rate, floored."""
+    production = get_production(conn, production_id)
+    if not period_label.strip():
+        raise validation("royalty_period", "period label is required")
+    if gross_cents < 0:
+        raise validation("royalty_gross", "gross cannot be negative")
+    if not 0 <= rate_bp <= 10000:
+        raise validation("royalty_rate", "rate must be 0..10000 bp")
+    duplicate = query_dicts(
+        conn,
+        "SELECT id FROM royalty_statements WHERE production_id = ?"
+        " AND period_label = ?",
+        (production.id, period_label.strip()),
+    )
+    if duplicate:
+        raise conflict("royalty_period_exists", "period already has a statement")
+    return _STATEMENTS.create(
+        conn,
+        {
+            "production_id": production.id,
+            "period_label": period_label.strip(),
+            "gross_cents": gross_cents,
+            "rate_bp": rate_bp,
+            "royalty_cents": gross_cents * rate_bp // 10000,
