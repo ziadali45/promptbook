@@ -10,11 +10,11 @@ from promptbook.first_aid import close_first_aid, first_aid_summary, report_firs
 
 
 def test_first_aid_summary(db: sqlite3.Connection) -> None:
-    _, performance_id = make_performance(db)
+    _, aid_performance = make_performance(db)
     first = act(
         report_first_aid,
         db,
-        performance_id,
+        aid_performance,
         reported_at="19:40",
         location="stalls",
         severity="minor",
@@ -22,7 +22,7 @@ def test_first_aid_summary(db: sqlite3.Connection) -> None:
     act(
         report_first_aid,
         db,
-        performance_id,
+        aid_performance,
         reported_at="20:15",
         location="foyer",
         severity="serious",
@@ -33,13 +33,13 @@ def test_first_aid_summary(db: sqlite3.Connection) -> None:
         "first_aid_treater",
         report_first_aid,
         db,
-        performance_id,
+        aid_performance,
         reported_at="20:30",
         severity="serious",
         treated_by="",
     )
     act(close_first_aid, db, first.id)
-    summary = first_aid_summary(db, performance_id)
+    summary = first_aid_summary(db, aid_performance)
     assert summary["incidents"] == 2
     assert summary["by_severity"]["serious"] == 1
     assert summary["ambulance_calls"] == 1

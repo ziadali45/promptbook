@@ -10,11 +10,11 @@ from promptbook.guest_list import add_guest, guest_list_summary, mark_guest_arri
 
 
 def test_guest_list_summary(db: sqlite3.Connection) -> None:
-    _, performance_id = make_performance(db)
+    _, guest_performance = make_performance(db)
     first = act(
         add_guest,
         db,
-        performance_id,
+        guest_performance,
         guest_name="Maya Chen",
         host="director",
         seats=2,
@@ -22,7 +22,7 @@ def test_guest_list_summary(db: sqlite3.Connection) -> None:
     second = act(
         add_guest,
         db,
-        performance_id,
+        guest_performance,
         guest_name="Omar Farouk",
         host="producer",
         seats=1,
@@ -31,12 +31,12 @@ def test_guest_list_summary(db: sqlite3.Connection) -> None:
         "guest_already_listed",
         add_guest,
         db,
-        performance_id,
+        guest_performance,
         guest_name="maya chen",
     )
     act(mark_guest_arrived, db, first.id, arrived=True)
     act(mark_guest_arrived, db, second.id, arrived=False)
-    summary = guest_list_summary(db, performance_id)
+    summary = guest_list_summary(db, guest_performance)
     assert summary["parties"] == 2
     assert summary["seats_held"] == 3
     assert summary["arrived_seats"] == 2
