@@ -7,7 +7,12 @@ leaf tables.
 
 from __future__ import annotations
 
-from promptbook import fight_calls, refund_requests, understudy_swaps
+from promptbook import (
+    fight_calls,
+    refund_requests,
+    royalty_statements,
+    understudy_swaps,
+)
 from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
@@ -69,5 +74,25 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
                required=("id",))),
     ("fight-summary", "fight call summary for a production",
      record_handler(lambda a, c: fight_calls.fight_call_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("royalty-draft", "draft a royalty statement",
+     record_handler(lambda a, c: actor_call(
+         royalty_statements.draft_royalty_statement, c, a.id,
+         period_label=a.period_label, gross_cents=a.gross_cents or 0,
+         rate_bp=a.rate_bp or 0)),
+     args_with((("id", "int", None), ("period_label", "text", None),
+                ("gross_cents", "int", None), ("rate_bp", "int", None)),
+               required=("id", "period_label"))),
+    ("royalty-issue", "issue a royalty statement",
+     record_handler(lambda a, c: actor_call(
+         royalty_statements.issue_royalty_statement, c, a.id,
+         issued_on=a.issued_on)),
+     args_with((("id", "int", None), ("issued_on", "text", None)),
+               required=("id", "issued_on"))),
+    ("royalty-pay", "pay an issued royalty statement",
+     record_handler(lambda a, c: actor_call(
+         royalty_statements.pay_royalty_statement, c, a.id)), ID_ARGS),
+    ("royalty-summary", "royalty summary for a production",
+     record_handler(lambda a, c: royalty_statements.royalty_summary(
          require_conn(c), a.id)), ID_ARGS),
 )
