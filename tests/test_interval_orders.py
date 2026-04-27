@@ -14,11 +14,11 @@ from promptbook.interval_orders import (
 
 
 def test_interval_order_summary(db: sqlite3.Connection) -> None:
-    _, performance_id = make_performance(db)
+    _, interval_performance = make_performance(db)
     first = act(
         place_interval_order,
         db,
-        performance_id,
+        interval_performance,
         customer="Ana",
         items="2 red wine",
         total_cents="18.00",
@@ -26,7 +26,7 @@ def test_interval_order_summary(db: sqlite3.Connection) -> None:
     second = act(
         place_interval_order,
         db,
-        performance_id,
+        interval_performance,
         customer="Ben",
         items="1 lager",
         total_cents=600,
@@ -34,7 +34,7 @@ def test_interval_order_summary(db: sqlite3.Connection) -> None:
     act(settle_interval_order, db, first.id, collected=True)
     act(settle_interval_order, db, second.id, collected=False)
     refuses("interval_order_closed", settle_interval_order, db, first.id)
-    summary = interval_order_summary(db, performance_id)
+    summary = interval_order_summary(db, interval_performance)
     assert summary["orders"] == 2
     assert summary["takings_cents"] == 2400
     assert summary["waste_cents"] == 600
