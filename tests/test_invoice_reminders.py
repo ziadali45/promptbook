@@ -11,7 +11,7 @@ from promptbook.invoice_reminders import (
     reminder_summary,
     send_invoice_reminder,
 )
-from promptbook.invoices import create_invoice, record_payment
+from promptbook.invoices import create_invoice, record_payment, set_invoice_status
 
 
 def test_reminder_summary(db: sqlite3.Connection) -> None:
@@ -50,6 +50,7 @@ def test_reminder_summary(db: sqlite3.Connection) -> None:
     )
     act(acknowledge_reminder, db, first.id, bounced=True)
     refuses("reminder_answered", acknowledge_reminder, db, first.id)
+    act(set_invoice_status, db, hire_invoice.id, status="sent")
     act(
         record_payment,
         db,
