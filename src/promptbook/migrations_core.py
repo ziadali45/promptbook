@@ -587,3 +587,21 @@ MIGRATION_94 = (
     """,
     "CREATE INDEX reminder_idx ON invoice_reminders (invoice_id, sent_on)",
 )
+
+MIGRATION_95 = (
+    """
+    CREATE TABLE rehearsal_late_arrivals (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        minutes_late INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT 'transport',
+        excused INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'recorded',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX late_idx ON rehearsal_late_arrivals (rehearsal_id, person_id)",
+)
