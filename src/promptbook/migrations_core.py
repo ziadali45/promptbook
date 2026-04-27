@@ -571,3 +571,19 @@ MIGRATION_93 = (
     """,
     "CREATE INDEX royalty_idx ON royalty_statements (production_id, period_label)",
 )
+
+MIGRATION_94 = (
+    """
+    CREATE TABLE invoice_reminders (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        sent_on TEXT NOT NULL,
+        channel TEXT NOT NULL DEFAULT 'email',
+        amount_due_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'sent',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX reminder_idx ON invoice_reminders (invoice_id, sent_on)",
+)
