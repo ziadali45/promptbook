@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from promptbook import (
     fight_calls,
+    invoice_reminders,
     refund_requests,
     royalty_statements,
     understudy_swaps,
@@ -95,4 +96,20 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("royalty-summary", "royalty summary for a production",
      record_handler(lambda a, c: royalty_statements.royalty_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("reminder-send", "send an invoice reminder",
+     record_handler(lambda a, c: actor_call(
+         invoice_reminders.send_invoice_reminder, c, a.id,
+         sent_on=a.sent_on, channel=a.channel or "email")),
+     args_with((("id", "int", None), ("sent_on", "text", None),
+                ("channel", "text", None)),
+               required=("id", "sent_on"))),
+    ("reminder-ack", "record a reminder outcome",
+     record_handler(lambda a, c: actor_call(
+         invoice_reminders.acknowledge_reminder, c, a.id,
+         bounced=a.bounced == "yes")),
+     args_with((("id", "int", None), ("bounced", "flag", None)),
+               required=("id",))),
+    ("reminder-summary", "invoice reminder summary",
+     record_handler(lambda a, c: invoice_reminders.reminder_summary(
+         require_conn(c))), args_with(())),
 )
