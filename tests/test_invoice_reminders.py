@@ -34,3 +34,38 @@ def test_reminder_summary(db: sqlite3.Connection) -> None:
     assert first.amount_due_cents == 80000
     refuses(
         "reminder_duplicate",
+        send_invoice_reminder,
+        db,
+        hire_invoice.id,
+        sent_on="2027-04-02",
+        channel="email",
+    )
+    refuses(
+        "reminder_channel",
+        send_invoice_reminder,
+        db,
+        hire_invoice.id,
+        sent_on="2027-04-03",
+        channel="pigeon",
+    )
+    act(acknowledge_reminder, db, first.id, bounced=True)
+    refuses("reminder_answered", acknowledge_reminder, db, first.id)
+    act(
+        record_payment,
+        db,
+        paid_on="2027-04-10",
+        invoice_id=hire_invoice.id,
+        amount_cents="800.00",
+    )
+    refuses(
+        "reminder_settled",
+        send_invoice_reminder,
+        db,
+        hire_invoice.id,
+        sent_on="2027-04-11",
+    )
+    summary = reminder_summary(db)
+    assert summary["reminders"] == 1
+    assert summary["bounced"] == 1
+    assert summary["bounce_bp"] == 10000
+    assert summary["chased_cents"] == 80000
