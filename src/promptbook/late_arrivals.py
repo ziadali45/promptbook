@@ -70,3 +70,56 @@ def record_late_arrival(
             "rehearsal_id": rehearsal.id,
             "person_id": latecomer.id,
             "minutes_late": minutes_late,
+            "reason": reason,
+            "status": "recorded",
+        },
+        actor,
+        now,
+    )
+
+
+def excuse_late_arrival(
+    conn: Conn,
+    arrival_id: int,
+    *,
+    actor: str,
+    warn: bool = False,
+    now: Stamp = None,
+) -> LateArrival:
+    """Excuse a late arrival, or warn the latecomer."""
+    arrival = get_late_arrival(conn, arrival_id)
+    if arrival.status != "recorded":
+        raise conflict("late_decided", "late arrival already decided")
+    return _ARRIVALS.update(
+        conn,
+        arrival_id,
+        {
+            "status": "warned" if warn else "excused",
+            "excused": 0 if warn else 1,
+        },
+        actor,
+        now,
+    )
+
+
+def late_arrival_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Unexcused lateness across a production's rehearsals."""
+    late_rows = query_dicts(
+        conn,
+        "SELECT l.minutes_late, l.excused, l.reason"
+        " FROM rehearsal_late_arrivals l"
+        " JOIN rehearsals r ON r.id = l.rehearsal_id"
+        " WHERE r.production_id = ?",
+        (production_id,),
+    )
+    unexcused = [row for row in late_rows if not int(row["excused"])]
+    return {
+        "production_id": production_id,
+        "late_arrivals": len(late_rows),
+        "unexcused": len(unexcused),
+        "unexcused_minutes": sum(int(row["minutes_late"]) for row in unexcused),
+        "worst_minutes": max(
+            (int(row["minutes_late"]) for row in late_rows), default=0
+        ),
+        "excused_share_bp": share_bp(
+            len(late_rows) - len(unexcused), len(late_rows)
