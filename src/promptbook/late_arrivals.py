@@ -123,3 +123,5 @@ def late_arrival_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         ),
         "excused_share_bp": share_bp(
             len(late_rows) - len(unexcused), len(late_rows)
+        ),
+    }
