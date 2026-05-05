@@ -34,3 +34,36 @@ def test_late_arrival_summary(db: sqlite3.Connection, show: Production) -> None:
         actor_one.id,
         minutes_late=12,
         reason="transport",
+    )
+    act(
+        record_late_arrival,
+        db,
+        evening.id,
+        actor_two.id,
+        minutes_late=30,
+        reason="work",
+    )
+    refuses(
+        "late_recorded",
+        record_late_arrival,
+        db,
+        evening.id,
+        actor_one.id,
+        minutes_late=5,
+    )
+    refuses(
+        "late_minutes",
+        record_late_arrival,
+        db,
+        evening.id,
+        actor_two.id,
+        minutes_late=0,
+    )
+    act(excuse_late_arrival, db, first.id)
+    refuses("late_decided", excuse_late_arrival, db, first.id)
+    summary = late_arrival_summary(db, show.id)
+    assert summary["late_arrivals"] == 2
+    assert summary["unexcused"] == 1
+    assert summary["unexcused_minutes"] == 30
+    assert summary["worst_minutes"] == 30
+    assert summary["excused_share_bp"] == 5000
