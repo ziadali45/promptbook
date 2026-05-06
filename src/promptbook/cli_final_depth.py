@@ -10,6 +10,7 @@ from __future__ import annotations
 from promptbook import (
     fight_calls,
     invoice_reminders,
+    late_arrivals,
     refund_requests,
     royalty_statements,
     understudy_swaps,
@@ -112,4 +113,22 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("reminder-summary", "invoice reminder summary",
      record_handler(lambda a, c: invoice_reminders.reminder_summary(
          require_conn(c))), args_with(())),
+    ("late-record", "record a rehearsal late arrival",
+     record_handler(lambda a, c: actor_call(
+         late_arrivals.record_late_arrival, c, a.rehearsal_id,
+         a.person_id, minutes_late=a.minutes_late or 0,
+         reason=a.reason or "transport")),
+     args_with((("rehearsal_id", "int", None),
+                ("person_id", "int", None),
+                ("minutes_late", "int", None), ("reason", "text", None)),
+               required=("rehearsal_id", "person_id", "minutes_late"))),
+    ("late-excuse", "excuse or warn a late arrival",
+     record_handler(lambda a, c: actor_call(
+         late_arrivals.excuse_late_arrival, c, a.id,
+         warn=a.warn == "yes")),
+     args_with((("id", "int", None), ("warn", "flag", None)),
+               required=("id",))),
+    ("late-summary", "late arrival summary for a production",
+     record_handler(lambda a, c: late_arrivals.late_arrival_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
