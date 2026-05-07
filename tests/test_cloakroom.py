@@ -14,11 +14,11 @@ from promptbook.cloakroom import (
 
 
 def test_cloakroom_summary(db: sqlite3.Connection) -> None:
-    _, performance_id = make_performance(db)
+    _, cloak_performance = make_performance(db)
     first = act(
         check_cloakroom_item,
         db,
-        performance_id,
+        cloak_performance,
         ticket_number="C-101",
         items="wool coat",
         fee_cents="2.00",
@@ -26,7 +26,7 @@ def test_cloakroom_summary(db: sqlite3.Connection) -> None:
     second = act(
         check_cloakroom_item,
         db,
-        performance_id,
+        cloak_performance,
         ticket_number="C-102",
         items="umbrella",
         fee_cents=200,
@@ -35,12 +35,12 @@ def test_cloakroom_summary(db: sqlite3.Connection) -> None:
         "cloakroom_ticket_taken",
         check_cloakroom_item,
         db,
-        performance_id,
+        cloak_performance,
         ticket_number="C-101",
     )
     act(claim_cloakroom_item, db, first.id, claimed=True)
     act(claim_cloakroom_item, db, second.id, claimed=False)
-    summary = cloakroom_summary(db, performance_id)
+    summary = cloakroom_summary(db, cloak_performance)
     assert summary["tickets"] == 2
     assert summary["claimed"] == 1
     assert summary["unclaimed"] == 1

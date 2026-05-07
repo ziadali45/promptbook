@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.66.0] - 2024-12-28
+
+### Added
+
+- Royalty statements (migration 93) with issue/pay
+  guards, invoice reminders (migration 94) with amount
+  snapshots and bounce summary, and rehearsal late
+  arrivals (migration 95) with excused totals, plus CLI
+  leaves for all three.
+
 ## [0.65.0] - 2024-12-28
 
 ### Added

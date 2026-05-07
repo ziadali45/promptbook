@@ -66,14 +66,14 @@ def test_campaign_spend_budget(db: sqlite3.Connection) -> None:
 
 
 def test_press_and_assets(db: sqlite3.Connection, cli: CliRunner) -> None:
-    production_id, performance_id = make_performance(db)
-    invite = act(invite_press, db, performance_id, outlet="Daily Stage", reviewer="Jo")
+    marketing_production, marketing_performance = make_performance(db)
+    invite = act(invite_press, db, marketing_performance, outlet="Daily Stage", reviewer="Jo")
     with raises_code("press_already_invited"):
-        act(invite_press, db, performance_id, outlet="Daily Stage")
+        act(invite_press, db, marketing_performance, outlet="Daily Stage")
     act(set_press_invitation_status, db, invite.id, status="confirmed")
     act(set_press_invitation_status, db, invite.id, status="attended")
     act(update_press_invitation, db, invite.id, quote="A triumph")
-    assert press_quotes(db, production_id)[0]["quote"] == "A triumph"
+    assert press_quotes(db, marketing_production)[0]["quote"] == "A triumph"
     asset = act(create_asset, db, code="AST-POSTER", kind="poster", title="Poster")
     act(set_asset_status, db, asset.id, status="in_review")
     with raises_code("asset_approver_required"):

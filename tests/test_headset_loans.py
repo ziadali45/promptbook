@@ -14,11 +14,11 @@ from promptbook.headset_loans import (
 
 
 def test_headset_loan_summary(db: sqlite3.Connection) -> None:
-    _, performance_id = make_performance(db)
+    _, headset_performance = make_performance(db)
     first = act(
         loan_headset,
         db,
-        performance_id,
+        headset_performance,
         headset_number="HL-01",
         borrower="Ana",
         deposit_cents="10.00",
@@ -26,7 +26,7 @@ def test_headset_loan_summary(db: sqlite3.Connection) -> None:
     second = act(
         loan_headset,
         db,
-        performance_id,
+        headset_performance,
         headset_number="AD-01",
         borrower="Ben",
         kind="audio_description",
@@ -36,12 +36,12 @@ def test_headset_loan_summary(db: sqlite3.Connection) -> None:
         "headset_already_out",
         loan_headset,
         db,
-        performance_id,
+        headset_performance,
         headset_number="HL-01",
     )
     act(return_headset, db, first.id, returned=True)
     act(return_headset, db, second.id, returned=False)
-    summary = headset_loan_summary(db, performance_id)
+    summary = headset_loan_summary(db, headset_performance)
     assert summary["loans"] == 2
     assert summary["by_kind"]["audio_description"] == 1
     assert summary["unreturned"] == 1

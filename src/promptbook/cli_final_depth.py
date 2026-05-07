@@ -7,7 +7,14 @@ leaf tables.
 
 from __future__ import annotations
 
-from promptbook import fight_calls, refund_requests, understudy_swaps
+from promptbook import (
+    fight_calls,
+    invoice_reminders,
+    late_arrivals,
+    refund_requests,
+    royalty_statements,
+    understudy_swaps,
+)
 from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
@@ -69,5 +76,59 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
                required=("id",))),
     ("fight-summary", "fight call summary for a production",
      record_handler(lambda a, c: fight_calls.fight_call_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("royalty-draft", "draft a royalty statement",
+     record_handler(lambda a, c: actor_call(
+         royalty_statements.draft_royalty_statement, c, a.id,
+         period_label=a.period_label, gross_cents=a.gross_cents or 0,
+         rate_bp=a.rate_bp or 0)),
+     args_with((("id", "int", None), ("period_label", "text", None),
+                ("gross_cents", "int", None), ("rate_bp", "int", None)),
+               required=("id", "period_label"))),
+    ("royalty-issue", "issue a royalty statement",
+     record_handler(lambda a, c: actor_call(
+         royalty_statements.issue_royalty_statement, c, a.id,
+         issued_on=a.issued_on)),
+     args_with((("id", "int", None), ("issued_on", "text", None)),
+               required=("id", "issued_on"))),
+    ("royalty-pay", "pay an issued royalty statement",
+     record_handler(lambda a, c: actor_call(
+         royalty_statements.pay_royalty_statement, c, a.id)), ID_ARGS),
+    ("royalty-summary", "royalty summary for a production",
+     record_handler(lambda a, c: royalty_statements.royalty_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("reminder-send", "send an invoice reminder",
+     record_handler(lambda a, c: actor_call(
+         invoice_reminders.send_invoice_reminder, c, a.id,
+         sent_on=a.sent_on, channel=a.channel or "email")),
+     args_with((("id", "int", None), ("sent_on", "text", None),
+                ("channel", "text", None)),
+               required=("id", "sent_on"))),
+    ("reminder-ack", "record a reminder outcome",
+     record_handler(lambda a, c: actor_call(
+         invoice_reminders.acknowledge_reminder, c, a.id,
+         bounced=a.bounced == "yes")),
+     args_with((("id", "int", None), ("bounced", "flag", None)),
+               required=("id",))),
+    ("reminder-summary", "invoice reminder summary",
+     record_handler(lambda a, c: invoice_reminders.reminder_summary(
+         require_conn(c))), args_with(())),
+    ("late-record", "record a rehearsal late arrival",
+     record_handler(lambda a, c: actor_call(
+         late_arrivals.record_late_arrival, c, a.rehearsal_id,
+         a.person_id, minutes_late=a.minutes_late or 0,
+         reason=a.reason or "transport")),
+     args_with((("rehearsal_id", "int", None),
+                ("person_id", "int", None),
+                ("minutes_late", "int", None), ("reason", "text", None)),
+               required=("rehearsal_id", "person_id", "minutes_late"))),
+    ("late-excuse", "excuse or warn a late arrival",
+     record_handler(lambda a, c: actor_call(
+         late_arrivals.excuse_late_arrival, c, a.id,
+         warn=a.warn == "yes")),
+     args_with((("id", "int", None), ("warn", "flag", None)),
+               required=("id",))),
+    ("late-summary", "late arrival summary for a production",
+     record_handler(lambda a, c: late_arrivals.late_arrival_summary(
          require_conn(c), a.id)), ID_ARGS),
 )

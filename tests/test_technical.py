@@ -23,20 +23,20 @@ from promptbook.technical import create_cue, create_set_piece, create_show_repor
 
 
 def test_cues_unique_per_kind(db: sqlite3.Connection) -> None:
-    production_id, performance_id = make_performance(db)
-    act(create_cue, db, production_id, kind="LX", number="12")
-    act(create_cue, db, production_id, kind="SQ", number="12")
+    technical_production, technical_performance = make_performance(db)
+    act(create_cue, db, technical_production, kind="LX", number="12")
+    act(create_cue, db, technical_production, kind="SQ", number="12")
     with raises_code("cue_exists"):
-        act(create_cue, db, production_id, kind="LX", number="12")
-    sheet = cue_sheet(db, production_id)
+        act(create_cue, db, technical_production, kind="LX", number="12")
+    sheet = cue_sheet(db, technical_production)
     assert [row["kind"] for row in sheet] == ["LX", "SQ"]
-    piece = act(create_set_piece, db, production_id, code="SET-WALL", name="Wall")
+    piece = act(create_set_piece, db, technical_production, code="SET-WALL", name="Wall")
     assert piece.status == "planned"
     with raises_code("house_over_capacity"):
         act(
             create_show_report,
             db,
-            performance_id,
+            technical_performance,
             reported_by="Sam",
             house_count=11,
         )
@@ -97,11 +97,11 @@ def test_stock_and_risk(db: sqlite3.Connection, cli: CliRunner) -> None:
 
 
 def test_show_report_and_guards(db: sqlite3.Connection) -> None:
-    _production_id, performance_id = make_performance(db)
+    _technical_production, technical_performance = make_performance(db)
     report = act(
         create_show_report,
         db,
-        performance_id,
+        technical_performance,
         reported_by="Sam",
         house_count=9,
         started_at="19:30",
@@ -112,7 +112,7 @@ def test_show_report_and_guards(db: sqlite3.Connection) -> None:
         act(
             create_show_report,
             db,
-            performance_id,
+            technical_performance,
             reported_by="Sam",
             started_at="21:45",
             ended_at="19:30",
