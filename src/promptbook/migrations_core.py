@@ -605,3 +605,22 @@ MIGRATION_95 = (
     """,
     "CREATE INDEX late_idx ON rehearsal_late_arrivals (rehearsal_id, person_id)",
 )
+
+MIGRATION_96 = (
+    """
+    CREATE TABLE box_office_shifts (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        cashier TEXT NOT NULL,
+        opened_at TEXT NOT NULL,
+        closed_at TEXT,
+        expected_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX shift_idx ON box_office_shifts (performance_id, cashier)",
+)
