@@ -34,3 +34,39 @@ class BoxOfficeShift(TimestampedRecord):
 
 _SHIFTS = Family("box_office_shifts", BoxOfficeShift, "box_office_shift")
 get_box_office_shift = _SHIFTS.get
+list_box_office_shifts = _SHIFTS.child_lister(
+    get_performance, "performance_id", "opened_at", status_choices=SHIFT_STATUSES
+)
+
+
+def open_box_office_shift(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    cashier: str,
+    opened_at: str,
+    expected_cents: int = 0,
+    now: Stamp = None,
+) -> BoxOfficeShift:
+    """Open a cashier's shift for one performance."""
+    performance = get_performance(conn, performance_id)
+    if not cashier.strip():
+        raise validation("shift_cashier", "cashier is required")
+    if expected_cents < 0:
+        raise validation("shift_expected", "expected take cannot be negative")
+    open_shift = query_dicts(
+        conn,
+        "SELECT id FROM box_office_shifts WHERE performance_id = ?"
+        " AND cashier = ? AND status = 'open'",
+        (performance.id, cashier.strip()),
+    )
+    if open_shift:
+        raise conflict("shift_already_open", "cashier already has an open shift")
+    return _SHIFTS.create(
+        conn,
+        {
+            "performance_id": performance.id,
+            "cashier": cashier.strip(),
+            "opened_at": parse_time("opened_at", opened_at),
+            "expected_cents": expected_cents,
