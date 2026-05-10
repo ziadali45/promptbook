@@ -106,3 +106,25 @@ def close_box_office_shift(
     )
 
 
+def shift_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Shift variances for one performance's box office."""
+    shift_rows = query_dicts(
+        conn,
+        "SELECT status, expected_cents, counted_cents"
+        " FROM box_office_shifts WHERE performance_id = ?",
+        (performance_id,),
+    )
+    settled = [row for row in shift_rows if row["status"] != "open"]
+    variance = sum(
+        int(row["counted_cents"]) - int(row["expected_cents"]) for row in settled
+    )
+    return {
+        "performance_id": performance_id,
+        "shifts": len(shift_rows),
+        "open_shifts": len(shift_rows) - len(settled),
+        "disputed": sum(1 for row in shift_rows if row["status"] == "disputed"),
+        "variance_cents": variance,
+        "balanced_bp": share_bp(
+            sum(1 for row in settled if row["status"] == "closed"), len(settled)
+        ),
+    }
