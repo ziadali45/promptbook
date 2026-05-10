@@ -70,3 +70,39 @@ def open_box_office_shift(
             "cashier": cashier.strip(),
             "opened_at": parse_time("opened_at", opened_at),
             "expected_cents": expected_cents,
+            "status": "open",
+        },
+        actor,
+        now,
+    )
+
+
+def close_box_office_shift(
+    conn: Conn,
+    shift_id: int,
+    *,
+    actor: str,
+    closed_at: str,
+    counted_cents: int,
+    now: Stamp = None,
+) -> BoxOfficeShift:
+    """Close a shift; a variance over 500 cents disputes it."""
+    shift = get_box_office_shift(conn, shift_id)
+    if shift.status != "open":
+        raise conflict("shift_not_open", "shift is not open")
+    if counted_cents < 0:
+        raise validation("shift_counted", "counted take cannot be negative")
+    variance = counted_cents - shift.expected_cents
+    return _SHIFTS.update(
+        conn,
+        shift_id,
+        {
+            "closed_at": parse_time("closed_at", closed_at),
+            "counted_cents": counted_cents,
+            "status": "disputed" if abs(variance) > 500 else "closed",
+        },
+        actor,
+        now,
+    )
+
+
