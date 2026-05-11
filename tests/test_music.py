@@ -24,7 +24,7 @@ def test_royalty_arithmetic_floors_to_cents() -> None:
 
 
 def test_usage_records_computed_royalty(db: sqlite3.Connection) -> None:
-    production_id, performance_id = make_performance(db)
+    music_production, music_performance = make_performance(db)
     overture = act(
         create_work,
         db,
@@ -38,8 +38,8 @@ def test_usage_records_computed_royalty(db: sqlite3.Connection) -> None:
         record_usage,
         db,
         overture.id,
-        production_id=production_id,
-        performance_id=performance_id,
+        music_production=music_production,
+        music_performance=music_performance,
         used_on="2027-03-01",
         gross_cents=200000,
     )
@@ -51,8 +51,8 @@ def test_usage_records_computed_royalty(db: sqlite3.Connection) -> None:
             record_usage,
             db,
             overture.id,
-            production_id=other_show.id,
-            performance_id=performance_id,
+            music_production=other_show.id,
+            music_performance=music_performance,
             used_on="2027-03-02",
         )
     assert len(list_usages(db, overture.id).items) == 1
@@ -72,7 +72,7 @@ def test_inactive_work_and_zero_royalty_guards(db: sqlite3.Connection) -> None:
         record_usage,
         db,
         free_cue.id,
-        production_id=hamlet.id,
+        music_production=hamlet.id,
         used_on="2027-03-01",
         gross_cents=50000,
     )
@@ -85,7 +85,7 @@ def test_inactive_work_and_zero_royalty_guards(db: sqlite3.Connection) -> None:
             record_usage,
             db,
             free_cue.id,
-            production_id=hamlet.id,
+            music_production=hamlet.id,
             used_on="2027-03-03",
         )
 
@@ -104,7 +104,7 @@ def test_royalty_reports(db: sqlite3.Connection) -> None:
         record_usage,
         db,
         score.id,
-        production_id=hamlet.id,
+        music_production=hamlet.id,
         used_on="2027-03-01",
         gross_cents=100000,
     )
