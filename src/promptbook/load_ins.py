@@ -34,3 +34,39 @@ class LoadIn(TimestampedRecord):
 
 _LOAD_INS = Family("production_load_ins", LoadIn, "load_in")
 get_load_in = _LOAD_INS.get
+list_load_ins = _LOAD_INS.child_lister(
+    get_production, "production_id", "load_in_on", status_choices=LOAD_IN_STATUSES
+)
+
+
+def plan_load_in(
+    conn: Conn,
+    production_id: int,
+    venue_id: int,
+    *,
+    actor: str,
+    load_in_on: str,
+    crew_size: int = 0,
+    truck_count: int = 0,
+    now: Stamp = None,
+) -> LoadIn:
+    """Plan a load-in day at a venue."""
+    production = get_production(conn, production_id)
+    venue = get_venue(conn, venue_id)
+    if crew_size < 0 or truck_count < 0:
+        raise validation("load_in_size", "crew and trucks are counts")
+    clash = query_dicts(
+        conn,
+        "SELECT id FROM production_load_ins WHERE production_id = ?"
+        " AND venue_id = ? AND load_in_on = ? AND status != 'cancelled'",
+        (
+            production.id,
+            venue.id,
+            parse_date("load_in_on", load_in_on).isoformat(),
+        ),
+    )
+    if clash:
+        raise conflict("load_in_clash", "load-in already planned that day")
+    return _LOAD_INS.create(
+        conn,
+        {
