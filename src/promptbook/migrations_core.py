@@ -624,3 +624,21 @@ MIGRATION_96 = (
     """,
     "CREATE INDEX shift_idx ON box_office_shifts (performance_id, cashier)",
 )
+
+MIGRATION_97 = (
+    """
+    CREATE TABLE production_load_ins (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        venue_id INTEGER NOT NULL REFERENCES venues (id),
+        load_in_on TEXT NOT NULL,
+        crew_size INTEGER NOT NULL DEFAULT 0,
+        truck_count INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX load_in_idx ON production_load_ins (production_id, load_in_on)",
+)
