@@ -8,6 +8,7 @@ leaf tables.
 from __future__ import annotations
 
 from promptbook import (
+    box_office_shifts,
     fight_calls,
     invoice_reminders,
     late_arrivals,
@@ -131,4 +132,24 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("late-summary", "late arrival summary for a production",
      record_handler(lambda a, c: late_arrivals.late_arrival_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("shift-open", "open a box office shift",
+     record_handler(lambda a, c: actor_call(
+         box_office_shifts.open_box_office_shift, c, a.performance_id,
+         cashier=a.cashier, opened_at=a.opened_at,
+         expected_cents=a.expected_cents or 0)),
+     args_with((_PERF, ("cashier", "text", None),
+                ("opened_at", "text", None),
+                ("expected_cents", "int", None)),
+               required=("performance_id", "cashier", "opened_at"))),
+    ("shift-close", "close a box office shift",
+     record_handler(lambda a, c: actor_call(
+         box_office_shifts.close_box_office_shift, c, a.id,
+         closed_at=a.closed_at, counted_cents=a.counted_cents or 0)),
+     args_with((("id", "int", None), ("closed_at", "text", None),
+                ("counted_cents", "int", None)),
+               required=("id", "closed_at"))),
+    ("shift-summary", "box office shift summary",
+     record_handler(lambda a, c: box_office_shifts.shift_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
 )
