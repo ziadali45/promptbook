@@ -67,19 +67,19 @@ def test_membership_overlap_and_expiry(db: sqlite3.Connection) -> None:
 
 
 def test_group_and_access_capacity(db: sqlite3.Connection) -> None:
-    _production_id, performance_id = make_performance(db, capacity=20)
+    _audience_production, audience_performance = make_performance(db, capacity=20)
     with raises_code("group_too_small"):
         act(
             create_group_booking,
             db,
-            performance_id,
+            audience_performance,
             organiser="School",
             seats=4,
         )
     act(
         create_group_booking,
         db,
-        performance_id,
+        audience_performance,
         organiser="School",
         seats=16,
         deposit_cents="100.00",
@@ -88,7 +88,7 @@ def test_group_and_access_capacity(db: sqlite3.Connection) -> None:
         act(
             create_access_booking,
             db,
-            performance_id,
+            audience_performance,
             kind="wheelchair",
             seats=1,
             companion_seats=2,
@@ -96,19 +96,19 @@ def test_group_and_access_capacity(db: sqlite3.Connection) -> None:
     act(
         create_access_booking,
         db,
-        performance_id,
+        audience_performance,
         kind="wheelchair",
         seats=2,
         companion_seats=2,
     )
-    summary = house_summary(db, performance_id)
+    summary = house_summary(db, audience_performance)
     assert summary["seats_taken"] == 20
     assert summary["seats_free"] == 0
     with raises_code("group_over_capacity"):
         act(
             create_group_booking,
             db,
-            performance_id,
+            audience_performance,
             organiser="Late group",
             seats=8,
         )
@@ -202,14 +202,14 @@ def test_audience_guards(db: sqlite3.Connection) -> None:
         )
     with raises_code("expiry_window_invalid"):
         expiring_memberships(db, as_of="2027-01-01", days=400)
-    _production_id, performance_id = make_performance(db, capacity=10)
+    _audience_production, audience_performance = make_performance(db, capacity=10)
     with raises_code("group_too_small"):
-        act(create_group_booking, db, performance_id, organiser="School", seats=4)
+        act(create_group_booking, db, audience_performance, organiser="School", seats=4)
     with raises_code("group_over_capacity"):
         act(
             create_group_booking,
             db,
-            performance_id,
+            audience_performance,
             organiser="School",
             seats=11,
         )
@@ -217,7 +217,7 @@ def test_audience_guards(db: sqlite3.Connection) -> None:
         act(
             create_access_booking,
             db,
-            performance_id,
+            audience_performance,
             kind="wheelchair",
             seats=1,
             companion_seats=2,
@@ -226,7 +226,7 @@ def test_audience_guards(db: sqlite3.Connection) -> None:
         act(
             create_access_booking,
             db,
-            performance_id,
+            audience_performance,
             kind="wheelchair",
             seats=6,
             companion_seats=6,

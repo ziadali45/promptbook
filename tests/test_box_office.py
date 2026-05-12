@@ -10,32 +10,32 @@ from promptbook.ticketing import box_office_yield, create_ticket_type, sell_tick
 
 
 def _on_sale(db: sqlite3.Connection) -> tuple[int, int]:
-    _production_id, performance_id = make_performance(db)
-    act(set_performance_status, db, performance_id, status="on_sale")
+    _box_production, box_performance = make_performance(db)
+    act(set_performance_status, db, box_performance, status="on_sale")
     standard = act(
         create_ticket_type,
         db,
-        performance_id,
+        box_performance,
         code="STD",
         name="Standard",
         price_cents="20.00",
     )
-    return performance_id, standard.id
+    return box_performance, standard.id
 
 
 def test_box_office_yield(db: sqlite3.Connection) -> None:
-    performance_id, type_id = _on_sale(db)
-    act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=4)
+    box_performance, type_id = _on_sale(db)
+    act(sell_tickets, db, box_performance, type_id, sold_on="2027-02-01", quantity=4)
     act(
         sell_tickets,
         db,
-        performance_id,
+        box_performance,
         type_id,
         sold_on="2027-02-01",
         quantity=1,
         channel="comp",
     )
-    figures = box_office_yield(db, performance_id)
+    figures = box_office_yield(db, box_performance)
     assert figures["sold"] == 5
     assert figures["comp_tickets"] == 1
     assert figures["gross_cents"] == 8000
@@ -47,11 +47,11 @@ def test_box_office_yield(db: sqlite3.Connection) -> None:
 def test_buyer_history_matches_email_case(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import buyer_history
 
-    performance_id, type_id = _on_sale(db)
+    box_performance, type_id = _on_sale(db)
     act(
         sell_tickets,
         db,
-        performance_id,
+        box_performance,
         type_id,
         sold_on="2027-02-01",
         quantity=2,
@@ -67,11 +67,11 @@ def test_buyer_history_matches_email_case(db: sqlite3.Connection) -> None:
 def test_refund_queue_after_cancellation(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import refund_queue
 
-    performance_id, type_id = _on_sale(db)
-    act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=2)
-    assert refund_queue(db, performance_id) == []
-    act(set_performance_status, db, performance_id, status="cancelled")
-    queue = refund_queue(db, performance_id)
+    box_performance, type_id = _on_sale(db)
+    act(sell_tickets, db, box_performance, type_id, sold_on="2027-02-01", quantity=2)
+    assert refund_queue(db, box_performance) == []
+    act(set_performance_status, db, box_performance, status="cancelled")
+    queue = refund_queue(db, box_performance)
     assert len(queue) == 1
     assert queue[0]["total_cents"] == 4000
 
@@ -79,19 +79,19 @@ def test_refund_queue_after_cancellation(db: sqlite3.Connection) -> None:
 def test_partial_refund_splits_sale(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import get_sale, partial_refund, sold_quantity
 
-    performance_id, type_id = _on_sale(db)
-    sale = act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=4)
+    box_performance, type_id = _on_sale(db)
+    sale = act(sell_tickets, db, box_performance, type_id, sold_on="2027-02-01", quantity=4)
     refunded = act(partial_refund, db, sale.id, quantity=1)
     assert refunded.status == "refunded"
     assert refunded.total_cents == 2000
     assert get_sale(db, sale.id).quantity == 3
-    assert sold_quantity(db, performance_id) == 3
+    assert sold_quantity(db, box_performance) == 3
 
 
 def test_group_quote_tiers(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import group_quote
 
-    _performance_id, type_id = _on_sale(db)
+    _box_performance, type_id = _on_sale(db)
     assert group_quote(db, type_id, quantity=5)["total_cents"] == 10000
     assert group_quote(db, type_id, quantity=10)["total_cents"] == 18000
     assert group_quote(db, type_id, quantity=20)["discount_bp"] == 2000
@@ -100,16 +100,16 @@ def test_group_quote_tiers(db: sqlite3.Connection) -> None:
 def test_exchange_sale(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import create_ticket_type, exchange_sale, get_sale
 
-    performance_id, type_id = _on_sale(db)
+    box_performance, type_id = _on_sale(db)
     premium = act(
         create_ticket_type,
         db,
-        performance_id,
+        box_performance,
         code="PREM",
         name="Premium",
         price_cents="30.00",
     )
-    sale = act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-01", quantity=2)
+    sale = act(sell_tickets, db, box_performance, type_id, sold_on="2027-02-01", quantity=2)
     exchanged = act(exchange_sale, db, sale.id, ticket_type_id=premium.id, sold_on="2027-02-05")
     assert exchanged.total_cents == 6000
     assert get_sale(db, sale.id).status == "exchanged"
@@ -118,17 +118,17 @@ def test_exchange_sale(db: sqlite3.Connection) -> None:
 def test_comp_limit_status(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import comp_limit_status
 
-    performance_id, type_id = _on_sale(db)
+    box_performance, type_id = _on_sale(db)
     act(
         sell_tickets,
         db,
-        performance_id,
+        box_performance,
         type_id,
         sold_on="2027-02-01",
         quantity=2,
         channel="comp",
     )
-    status = comp_limit_status(db, performance_id)
+    status = comp_limit_status(db, box_performance)
     assert status["comp_tickets"] == 2
     assert status["allowed_comps"] == 1
     assert status["over_limit"] is True
@@ -137,9 +137,9 @@ def test_comp_limit_status(db: sqlite3.Connection) -> None:
 def test_sales_velocity(db: sqlite3.Connection) -> None:
     from promptbook.ticketing import sales_velocity
 
-    performance_id, type_id = _on_sale(db)
-    act(sell_tickets, db, performance_id, type_id, sold_on="2027-02-05", quantity=4)
-    pace = sales_velocity(db, performance_id, as_of="2027-02-07", days=7)
+    box_performance, type_id = _on_sale(db)
+    act(sell_tickets, db, box_performance, type_id, sold_on="2027-02-05", quantity=4)
+    pace = sales_velocity(db, box_performance, as_of="2027-02-07", days=7)
     assert pace["seats_sold"] == 4
     assert pace["remaining_seats"] == 6
     assert pace["days_to_sell_out"] == 11
@@ -288,7 +288,7 @@ def test_channel_mix(db: sqlite3.Connection) -> None:
         sold_on="2027-02-01",
         channel="online",
     )
-    rows = channel_mix(db, get_performance(db, evening_id).production_id)
+    rows = channel_mix(db, get_performance(db, evening_id).box_production)
     assert rows[0]["channel"] == "box_office"
     assert rows[0]["ticket_share_bp"] == 7500
     assert rows[1]["channel"] == "online"
@@ -301,7 +301,7 @@ def test_refund_rate_by_channel(db: sqlite3.Connection) -> None:
 
     evening_id, standard_id = _on_sale(db)
     act(sell_tickets, db, evening_id, standard_id, quantity=4, sold_on="2027-02-01")
-    rows = refund_rate_by_channel(db, get_performance(db, evening_id).production_id)
+    rows = refund_rate_by_channel(db, get_performance(db, evening_id).box_production)
     assert rows[0]["channel"] == "box_office"
     assert rows[0]["sold"] == 4
     assert rows[0]["refund_bp"] == 0
