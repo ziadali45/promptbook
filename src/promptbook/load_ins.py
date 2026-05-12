@@ -70,3 +70,39 @@ def plan_load_in(
     return _LOAD_INS.create(
         conn,
         {
+            "production_id": production.id,
+            "venue_id": venue.id,
+            "load_in_on": parse_date("load_in_on", load_in_on).isoformat(),
+            "crew_size": crew_size,
+            "truck_count": truck_count,
+            "status": "planned",
+        },
+        actor,
+        now,
+    )
+
+
+def advance_load_in(
+    conn: Conn,
+    load_in_id: int,
+    *,
+    actor: str,
+    complete: bool = False,
+    now: Stamp = None,
+) -> LoadIn:
+    """Mark a load-in arrived, then complete."""
+    load_in = get_load_in(conn, load_in_id)
+    if complete and load_in.status != "arrived":
+        raise conflict("load_in_not_arrived", "load-in has not arrived yet")
+    if not complete and load_in.status != "planned":
+        raise conflict("load_in_not_planned", "load-in is not planned")
+    return _LOAD_INS.update(
+        conn,
+        load_in_id,
+        {"status": "complete" if complete else "arrived"},
+        actor,
+        now,
+    )
+
+
+def load_in_summary(conn: Conn, production_id: int) -> dict[str, Any]:
