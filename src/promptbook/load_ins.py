@@ -106,3 +106,20 @@ def advance_load_in(
 
 
 def load_in_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Crew and truck commitment across a production's load-ins."""
+    load_rows = query_dicts(
+        conn,
+        "SELECT status, crew_size, truck_count FROM production_load_ins"
+        " WHERE production_id = ?",
+        (production_id,),
+    )
+    live = [row for row in load_rows if row["status"] != "cancelled"]
+    complete = sum(1 for row in live if row["status"] == "complete")
+    return {
+        "production_id": production_id,
+        "load_ins": len(live),
+        "complete": complete,
+        "crew_total": sum(int(row["crew_size"]) for row in live),
+        "trucks_total": sum(int(row["truck_count"]) for row in live),
+        "complete_bp": share_bp(complete, len(live)),
+    }
