@@ -288,7 +288,7 @@ def test_channel_mix(db: sqlite3.Connection) -> None:
         sold_on="2027-02-01",
         channel="online",
     )
-    rows = channel_mix(db, get_performance(db, evening_id).box_production)
+    rows = channel_mix(db, get_performance(db, evening_id).production_id)
     assert rows[0]["channel"] == "box_office"
     assert rows[0]["ticket_share_bp"] == 7500
     assert rows[1]["channel"] == "online"
@@ -301,7 +301,7 @@ def test_refund_rate_by_channel(db: sqlite3.Connection) -> None:
 
     evening_id, standard_id = _on_sale(db)
     act(sell_tickets, db, evening_id, standard_id, quantity=4, sold_on="2027-02-01")
-    rows = refund_rate_by_channel(db, get_performance(db, evening_id).box_production)
+    rows = refund_rate_by_channel(db, get_performance(db, evening_id).production_id)
     assert rows[0]["channel"] == "box_office"
     assert rows[0]["sold"] == 4
     assert rows[0]["refund_bp"] == 0
