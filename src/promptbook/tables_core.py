@@ -94,5 +94,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "production_load_ins": ("id", "production_id", "venue_id",
                             "load_in_on", "crew_size", "truck_count",
                             "status", "notes"),
+    "ticket_price_changes": ("id", "ticket_type_id", "changed_on",
+                             "old_price_cents", "new_price_cents",
+                             "reason", "status", "notes"),
 }
 # fmt: on

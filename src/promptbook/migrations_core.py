@@ -642,3 +642,21 @@ MIGRATION_97 = (
     """,
     "CREATE INDEX load_in_idx ON production_load_ins (production_id, load_in_on)",
 )
+
+MIGRATION_98 = (
+    """
+    CREATE TABLE ticket_price_changes (
+        id INTEGER PRIMARY KEY,
+        ticket_type_id INTEGER NOT NULL
+            REFERENCES ticket_types (id),
+        changed_on TEXT NOT NULL,
+        old_price_cents INTEGER NOT NULL DEFAULT 0,
+        new_price_cents INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT 'dynamic',
+        status TEXT NOT NULL DEFAULT 'applied',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX price_idx ON ticket_price_changes (ticket_type_id, changed_on)",
+)
