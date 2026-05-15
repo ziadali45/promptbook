@@ -12,6 +12,7 @@ from promptbook import (
     fight_calls,
     invoice_reminders,
     late_arrivals,
+    load_ins,
     refund_requests,
     royalty_statements,
     understudy_swaps,
@@ -152,4 +153,22 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
      record_handler(lambda a, c: box_office_shifts.shift_summary(
          require_conn(c), a.performance_id)),
      args_with((_PERF,), required=("performance_id",))),
+    ("load-in-plan", "plan a production load-in",
+     record_handler(lambda a, c: actor_call(
+         load_ins.plan_load_in, c, a.id, a.venue_id,
+         load_in_on=a.load_in_on, crew_size=a.crew_size or 0,
+         truck_count=a.truck_count or 0)),
+     args_with((("id", "int", None), ("venue_id", "int", None),
+                ("load_in_on", "text", None), ("crew_size", "int", None),
+                ("truck_count", "int", None)),
+               required=("id", "venue_id", "load_in_on"))),
+    ("load-in-advance", "arrive or complete a load-in",
+     record_handler(lambda a, c: actor_call(
+         load_ins.advance_load_in, c, a.id,
+         complete=a.complete == "yes")),
+     args_with((("id", "int", None), ("complete", "flag", None)),
+               required=("id",))),
+    ("load-in-summary", "load-in summary for a production",
+     record_handler(lambda a, c: load_ins.load_in_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
