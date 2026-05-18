@@ -70,3 +70,39 @@ def change_ticket_price(
                 "new_price_cents": new_price_cents,
                 "reason": reason,
                 "status": "applied",
+            },
+            actor,
+            now,
+        )
+
+
+def revert_price_change(
+    conn: Conn, change_id: int, *, actor: str, now: Stamp = None
+) -> PriceChange:
+    """Restore the old price and mark the change reverted."""
+    change = get_price_change(conn, change_id)
+    if change.status != "applied":
+        raise conflict("price_reverted", "price change already reverted")
+    with mutation(conn, actor, now):
+        update_row(
+            conn,
+            "ticket_types",
+            change.ticket_type_id,
+            {"price_cents": change.old_price_cents},
+        )
+        return _CHANGES.update(conn, change_id, {"status": "reverted"}, actor, now)
+
+
+def price_change_summary(conn: Conn) -> dict[str, Any]:
+    """Price movement across all ticket types."""
+    price_rows = query_dicts(
+        conn,
+        "SELECT status, old_price_cents, new_price_cents"
+        " FROM ticket_price_changes",
+        (),
+    )
+    applied = [row for row in price_rows if row["status"] == "applied"]
+    rises = sum(
+        1 for row in applied if int(row["new_price_cents"]) > int(row["old_price_cents"])
+    )
+    return {
