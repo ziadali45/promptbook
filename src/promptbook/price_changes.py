@@ -106,3 +106,13 @@ def price_change_summary(conn: Conn) -> dict[str, Any]:
         1 for row in applied if int(row["new_price_cents"]) > int(row["old_price_cents"])
     )
     return {
+        "changes": len(price_rows),
+        "applied": len(applied),
+        "rises": rises,
+        "falls": len(applied) - rises,
+        "net_movement_cents": sum(
+            int(row["new_price_cents"]) - int(row["old_price_cents"])
+            for row in applied
+        ),
+        "rise_share_bp": share_bp(rises, len(applied)),
+    }
