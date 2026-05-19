@@ -30,3 +30,24 @@ def test_price_change_summary(db: sqlite3.Connection) -> None:
         "price_unchanged",
         change_ticket_price,
         db,
+        circle.id,
+        changed_on="2027-02-10",
+        new_price_cents=3000,
+    )
+    rise = act(
+        change_ticket_price,
+        db,
+        circle.id,
+        changed_on="2027-02-10",
+        new_price_cents=3600,
+        reason="dynamic",
+    )
+    assert rise.old_price_cents == 3000
+    assert get_ticket_type(db, circle.id).price_cents == 3600
+    summary = price_change_summary(db)
+    assert summary["rises"] == 1
+    assert summary["net_movement_cents"] == 600
+    assert summary["rise_share_bp"] == 10000
+    act(revert_price_change, db, rise.id)
+    assert get_ticket_type(db, circle.id).price_cents == 3000
+    refuses("price_reverted", revert_price_change, db, rise.id)
