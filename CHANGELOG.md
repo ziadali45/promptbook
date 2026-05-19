@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.67.0] - 2024-12-28
+
+### Added
+
+- Box office shifts (migration 96) with variance
+  disputes, production load-ins (migration 97) with
+  arrival flow, and ticket price changes (migration 98)
+  applied and reverted atomically, plus CLI leaves.
+
 ## [0.66.0] - 2024-12-28
 
 ### Added
