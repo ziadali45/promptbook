@@ -13,6 +13,7 @@ from promptbook import (
     invoice_reminders,
     late_arrivals,
     load_ins,
+    price_changes,
     refund_requests,
     royalty_statements,
     understudy_swaps,
@@ -171,4 +172,19 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("load-in-summary", "load-in summary for a production",
      record_handler(lambda a, c: load_ins.load_in_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("price-change", "change a ticket type price",
+     record_handler(lambda a, c: actor_call(
+         price_changes.change_ticket_price, c, a.id,
+         changed_on=a.changed_on,
+         new_price_cents=a.new_price_cents or 0,
+         reason=a.reason or "dynamic")),
+     args_with((("id", "int", None), ("changed_on", "text", None),
+                ("new_price_cents", "int", None), ("reason", "text", None)),
+               required=("id", "changed_on", "new_price_cents"))),
+    ("price-revert", "revert a ticket price change",
+     record_handler(lambda a, c: actor_call(
+         price_changes.revert_price_change, c, a.id)), ID_ARGS),
+    ("price-summary", "ticket price movement summary",
+     record_handler(lambda a, c: price_changes.price_change_summary(
+         require_conn(c))), args_with(())),
 )
