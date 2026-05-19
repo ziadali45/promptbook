@@ -8,9 +8,12 @@ leaf tables.
 from __future__ import annotations
 
 from promptbook import (
+    box_office_shifts,
     fight_calls,
     invoice_reminders,
     late_arrivals,
+    load_ins,
+    price_changes,
     refund_requests,
     royalty_statements,
     understudy_swaps,
@@ -131,4 +134,57 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("late-summary", "late arrival summary for a production",
      record_handler(lambda a, c: late_arrivals.late_arrival_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("shift-open", "open a box office shift",
+     record_handler(lambda a, c: actor_call(
+         box_office_shifts.open_box_office_shift, c, a.performance_id,
+         cashier=a.cashier, opened_at=a.opened_at,
+         expected_cents=a.expected_cents or 0)),
+     args_with((_PERF, ("cashier", "text", None),
+                ("opened_at", "text", None),
+                ("expected_cents", "int", None)),
+               required=("performance_id", "cashier", "opened_at"))),
+    ("shift-close", "close a box office shift",
+     record_handler(lambda a, c: actor_call(
+         box_office_shifts.close_box_office_shift, c, a.id,
+         closed_at=a.closed_at, counted_cents=a.counted_cents or 0)),
+     args_with((("id", "int", None), ("closed_at", "text", None),
+                ("counted_cents", "int", None)),
+               required=("id", "closed_at"))),
+    ("shift-summary", "box office shift summary",
+     record_handler(lambda a, c: box_office_shifts.shift_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
+    ("load-in-plan", "plan a production load-in",
+     record_handler(lambda a, c: actor_call(
+         load_ins.plan_load_in, c, a.id, a.venue_id,
+         load_in_on=a.load_in_on, crew_size=a.crew_size or 0,
+         truck_count=a.truck_count or 0)),
+     args_with((("id", "int", None), ("venue_id", "int", None),
+                ("load_in_on", "text", None), ("crew_size", "int", None),
+                ("truck_count", "int", None)),
+               required=("id", "venue_id", "load_in_on"))),
+    ("load-in-advance", "arrive or complete a load-in",
+     record_handler(lambda a, c: actor_call(
+         load_ins.advance_load_in, c, a.id,
+         complete=a.complete == "yes")),
+     args_with((("id", "int", None), ("complete", "flag", None)),
+               required=("id",))),
+    ("load-in-summary", "load-in summary for a production",
+     record_handler(lambda a, c: load_ins.load_in_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("price-change", "change a ticket type price",
+     record_handler(lambda a, c: actor_call(
+         price_changes.change_ticket_price, c, a.id,
+         changed_on=a.changed_on,
+         new_price_cents=a.new_price_cents or 0,
+         reason=a.reason or "dynamic")),
+     args_with((("id", "int", None), ("changed_on", "text", None),
+                ("new_price_cents", "int", None), ("reason", "text", None)),
+               required=("id", "changed_on", "new_price_cents"))),
+    ("price-revert", "revert a ticket price change",
+     record_handler(lambda a, c: actor_call(
+         price_changes.revert_price_change, c, a.id)), ID_ARGS),
+    ("price-summary", "ticket price movement summary",
+     record_handler(lambda a, c: price_changes.price_change_summary(
+         require_conn(c))), args_with(())),
 )

@@ -17,7 +17,7 @@ from promptbook.venues import create_venue
 
 
 def _stalls(conn: sqlite3.Connection) -> tuple[int, int]:
-    _production_id, performance_id = make_performance(conn, capacity=40)
+    _seating_production, seating_performance = make_performance(conn, capacity=40)
     venue_rows = conn.execute("SELECT venue_id FROM performances").fetchone()
     stalls = act(
         create_section,
@@ -28,16 +28,16 @@ def _stalls(conn: sqlite3.Connection) -> tuple[int, int]:
         capacity=10,
         price_cents=2500,
     )
-    return stalls.id, performance_id
+    return stalls.id, seating_performance
 
 
 def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
-    stalls_id, performance_id = _stalls(db)
+    stalls_id, seating_performance = _stalls(db)
     school_hold = act(
         place_hold,
         db,
         stalls_id,
-        performance_id=performance_id,
+        performance_id=seating_performance,
         holder="School Group",
         seats=7,
         held_on="2027-02-01",
@@ -48,7 +48,7 @@ def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
             place_hold,
             db,
             stalls_id,
-            performance_id=performance_id,
+            performance_id=seating_performance,
             holder="Late Group",
             seats=4,
             held_on="2027-02-02",
@@ -58,7 +58,7 @@ def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
         place_hold,
         db,
         stalls_id,
-        performance_id=performance_id,
+        performance_id=seating_performance,
         holder="Late Group",
         seats=4,
         held_on="2027-02-02",
@@ -70,7 +70,7 @@ def test_holds_cannot_pass_section_capacity(db: sqlite3.Connection) -> None:
 
 
 def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
-    _stalls_id, performance_id = _stalls(db)
+    _stalls_id, seating_performance = _stalls(db)
     other_venue = act(create_venue, db, code="VEN-OTHER", name="Other Hall", capacity=80)
     balcony = act(
         create_section,
@@ -85,7 +85,7 @@ def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
             place_hold,
             db,
             balcony.id,
-            performance_id=performance_id,
+            performance_id=seating_performance,
             holder="Wrong Hall",
             seats=2,
             held_on="2027-02-01",
@@ -95,7 +95,7 @@ def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
             place_hold,
             db,
             _stalls_id,
-            performance_id=performance_id,
+            performance_id=seating_performance,
             holder="Backwards",
             seats=1,
             held_on="2027-02-10",
@@ -104,18 +104,18 @@ def test_hold_venue_mismatch_refused(db: sqlite3.Connection) -> None:
 
 
 def test_availability_and_expiry_reports(db: sqlite3.Connection) -> None:
-    stalls_id, performance_id = _stalls(db)
+    stalls_id, seating_performance = _stalls(db)
     act(
         place_hold,
         db,
         stalls_id,
-        performance_id=performance_id,
+        performance_id=seating_performance,
         holder="Press Row",
         seats=3,
         held_on="2027-02-01",
         expires_on="2027-02-05",
     )
-    availability = section_availability(db, performance_id)
+    availability = section_availability(db, seating_performance)
     assert availability[0]["reserved"] == 3
     assert availability[0]["free"] == 7
     expiring = holds_expiring(db, as_of="2027-02-07")

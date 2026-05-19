@@ -24,11 +24,11 @@ from promptbook.people import Person, set_person_active
 
 
 def test_usher_shift_overlap(db: sqlite3.Connection, person: Person) -> None:
-    _production_id, performance_id = make_performance(db)
+    _front_production, front_performance = make_performance(db)
     act(
         create_shift,
         db,
-        performance_id,
+        front_performance,
         person_id=person.id,
         starts_at="18:30",
         ends_at="22:30",
@@ -38,7 +38,7 @@ def test_usher_shift_overlap(db: sqlite3.Connection, person: Person) -> None:
         act(
             create_shift,
             db,
-            performance_id,
+            front_performance,
             person_id=person.id,
             starts_at="19:00",
             ends_at="20:00",
@@ -47,7 +47,7 @@ def test_usher_shift_overlap(db: sqlite3.Connection, person: Person) -> None:
         act(
             create_shift,
             db,
-            performance_id,
+            front_performance,
             person_id=person.id,
             starts_at="23:00",
             ends_at="22:00",
@@ -135,13 +135,13 @@ def test_merchandise_stock_and_cli(db: sqlite3.Connection, cli: CliRunner) -> No
 
 
 def test_front_house_guards(db: sqlite3.Connection, person: Person) -> None:
-    _production_id, performance_id = make_performance(db)
+    _front_production, front_performance = make_performance(db)
     act(set_person_active, db, person.id, active=False)
     with raises_code("person_inactive"):
         act(
             create_shift,
             db,
-            performance_id,
+            front_performance,
             person_id=person.id,
             starts_at="18:30",
             ends_at="22:30",
