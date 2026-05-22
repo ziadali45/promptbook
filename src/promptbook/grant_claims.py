@@ -70,3 +70,39 @@ def submit_grant_claim(
         {
             "grant_id": grant.id,
             "claimed_on": parse_date("claimed_on", claimed_on).isoformat(),
+            "amount_cents": amount_cents,
+            "evidence_ref": evidence_ref.strip(),
+            "status": "submitted",
+        },
+        actor,
+        now,
+    )
+
+
+def decide_grant_claim(
+    conn: Conn,
+    claim_id: int,
+    *,
+    actor: str,
+    approve: bool = True,
+    now: Stamp = None,
+) -> GrantClaim:
+    """Approve or reject a submitted grant claim."""
+    claim = get_grant_claim(conn, claim_id)
+    if claim.status != "submitted":
+        raise conflict("claim_decided", "grant claim already decided")
+    return _CLAIMS.update(
+        conn,
+        claim_id,
+        {"status": "approved" if approve else "rejected"},
+        actor,
+        now,
+    )
+
+
+def pay_grant_claim(
+    conn: Conn, claim_id: int, *, actor: str, now: Stamp = None
+) -> GrantClaim:
+    """Mark an approved grant claim as paid by the funder."""
+    claim = get_grant_claim(conn, claim_id)
+    if claim.status != "approved":
