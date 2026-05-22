@@ -34,3 +34,39 @@ _CLAIMS = Family("grant_claims", GrantClaim, "grant_claim")
 get_grant_claim = _CLAIMS.get
 list_grant_claims = _CLAIMS.child_lister(
     get_grant, "grant_id", "claimed_on", status_choices=CLAIM_STATUSES
+)
+
+
+def _claimed_total(conn: Conn, grant_id: int) -> int:
+    claim_rows = query_dicts(
+        conn,
+        "SELECT amount_cents FROM grant_claims WHERE grant_id = ?"
+        " AND status != 'rejected'",
+        (grant_id,),
+    )
+    return sum(int(row["amount_cents"]) for row in claim_rows)
+
+
+def submit_grant_claim(
+    conn: Conn,
+    grant_id: int,
+    *,
+    actor: str,
+    claimed_on: str,
+    amount_cents: int,
+    evidence_ref: str = "",
+    now: Stamp = None,
+) -> GrantClaim:
+    """Submit a drawdown claim against an awarded grant."""
+    grant = get_grant(conn, grant_id)
+    if amount_cents <= 0:
+        raise validation("claim_amount", "claim amount must be positive")
+    if grant.restricted and not evidence_ref.strip():
+        raise conflict("claim_evidence", "restricted grants need evidence")
+    if _claimed_total(conn, grant.id) + amount_cents > grant.amount_cents:
+        raise conflict("claim_overdrawn", "claims exceed the grant amount")
+    return _CLAIMS.create(
+        conn,
+        {
+            "grant_id": grant.id,
+            "claimed_on": parse_date("claimed_on", claimed_on).isoformat(),
