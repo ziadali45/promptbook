@@ -106,3 +106,27 @@ def pay_grant_claim(
     """Mark an approved grant claim as paid by the funder."""
     claim = get_grant_claim(conn, claim_id)
     if claim.status != "approved":
+        raise conflict("claim_unapproved", "only approved claims can be paid")
+    return _CLAIMS.update(conn, claim_id, {"status": "paid"}, actor, now)
+
+
+def grant_claim_summary(conn: Conn, grant_id: int) -> dict[str, Any]:
+    """Drawdown progress against one grant's award."""
+    grant = get_grant(conn, grant_id)
+    claim_rows = query_dicts(
+        conn,
+        "SELECT status, amount_cents FROM grant_claims WHERE grant_id = ?",
+        (grant_id,),
+    )
+    paid = sum(
+        int(row["amount_cents"]) for row in claim_rows if row["status"] == "paid"
+    )
+    claimed = _claimed_total(conn, grant_id)
+    return {
+        "grant_id": grant_id,
+        "claims": len(claim_rows),
+        "claimed_cents": claimed,
+        "paid_cents": paid,
+        "unclaimed_cents": grant.amount_cents - claimed,
+        "drawn_bp": share_bp(claimed, grant.amount_cents),
+    }
