@@ -10,6 +10,7 @@ from __future__ import annotations
 from promptbook import (
     box_office_shifts,
     fight_calls,
+    grant_claims,
     invoice_reminders,
     late_arrivals,
     load_ins,
@@ -187,4 +188,25 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("price-summary", "ticket price movement summary",
      record_handler(lambda a, c: price_changes.price_change_summary(
          require_conn(c))), args_with(())),
+    ("claim-submit", "submit a grant claim",
+     record_handler(lambda a, c: actor_call(
+         grant_claims.submit_grant_claim, c, a.id,
+         claimed_on=a.claimed_on, amount_cents=a.amount_cents or 0,
+         evidence_ref=a.evidence_ref or "")),
+     args_with((("id", "int", None), ("claimed_on", "text", None),
+                ("amount_cents", "int", None),
+                ("evidence_ref", "text", None)),
+               required=("id", "claimed_on", "amount_cents"))),
+    ("claim-decide", "approve or reject a grant claim",
+     record_handler(lambda a, c: actor_call(
+         grant_claims.decide_grant_claim, c, a.id,
+         approve=a.approve != "no")),
+     args_with((("id", "int", None), ("approve", "flag", None)),
+               required=("id",))),
+    ("claim-pay", "pay an approved grant claim",
+     record_handler(lambda a, c: actor_call(
+         grant_claims.pay_grant_claim, c, a.id)), ID_ARGS),
+    ("claim-summary", "grant claim summary",
+     record_handler(lambda a, c: grant_claims.grant_claim_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
