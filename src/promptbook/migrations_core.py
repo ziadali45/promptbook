@@ -676,3 +676,20 @@ MIGRATION_99 = (
     """,
     "CREATE INDEX claim_idx ON grant_claims (grant_id, status)",
 )
+
+MIGRATION_100 = (
+    """
+    CREATE TABLE rehearsal_scene_timings (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        scene_id INTEGER NOT NULL REFERENCES scenes (id),
+        timed_seconds INTEGER NOT NULL DEFAULT 0,
+        target_seconds INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'timed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX timing_idx ON rehearsal_scene_timings (rehearsal_id, scene_id)",
+)
