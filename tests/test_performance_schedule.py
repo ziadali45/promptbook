@@ -9,8 +9,8 @@ from promptbook.performances import get_performance, venue_day_sheet
 
 
 def test_venue_day_sheet(db: sqlite3.Connection) -> None:
-    _production_id, performance_id = make_performance(db)
-    venue_id = get_performance(db, performance_id).venue_id
+    _schedule_production, schedule_performance = make_performance(db)
+    venue_id = get_performance(db, schedule_performance).venue_id
     sheet = venue_day_sheet(db, venue_id, on="2027-03-01")
     assert len(sheet) == 1
     assert sheet[0]["production_code"] == "PROD-HAMLET"
@@ -22,11 +22,11 @@ def test_reschedule_performance(db: sqlite3.Connection) -> None:
     from conftest import act, raises_code
     from promptbook.performances import reschedule_performance
 
-    _production_id, performance_id = make_performance(db)
+    _schedule_production, schedule_performance = make_performance(db)
     moved = act(
         reschedule_performance,
         db,
-        performance_id,
+        schedule_performance,
         performance_on="2027-03-02",
         starts_at="20:00",
         doors_at="19:30",
@@ -37,7 +37,7 @@ def test_reschedule_performance(db: sqlite3.Connection) -> None:
         act(
             reschedule_performance,
             db,
-            performance_id,
+            schedule_performance,
             performance_on="2027-03-03",
             starts_at="19:00",
             doors_at="19:30",
@@ -48,8 +48,8 @@ def test_clone_performance(db: sqlite3.Connection) -> None:
     from conftest import act
     from promptbook.performances import clone_performance
 
-    _production_id, performance_id = make_performance(db)
-    added = act(clone_performance, db, performance_id, performance_on="2027-03-02")
+    _schedule_production, schedule_performance = make_performance(db)
+    added = act(clone_performance, db, schedule_performance, performance_on="2027-03-02")
     assert added.performance_on == "2027-03-02"
     assert added.starts_at == "19:30"
     assert added.capacity == 10
@@ -60,8 +60,8 @@ def test_change_capacity(db: sqlite3.Connection) -> None:
     from conftest import act
     from promptbook.performances import change_capacity
 
-    _production_id, performance_id = make_performance(db)
-    resized = act(change_capacity, db, performance_id, capacity=12)
+    _schedule_production, schedule_performance = make_performance(db)
+    resized = act(change_capacity, db, schedule_performance, capacity=12)
     assert resized.capacity == 12
 
 
@@ -69,12 +69,12 @@ def test_venue_turnarounds(db: sqlite3.Connection) -> None:
     from conftest import act
     from promptbook.performances import get_performance, schedule_performance, venue_turnarounds
 
-    production_id, performance_id = make_performance(db)
-    venue_id = get_performance(db, performance_id).venue_id
+    schedule_production, schedule_performance = make_performance(db)
+    venue_id = get_performance(db, schedule_performance).venue_id
     act(
         schedule_performance,
         db,
-        production_id,
+        schedule_production,
         venue_id,
         performance_on="2027-03-01",
         starts_at="14:00",
@@ -94,17 +94,17 @@ def test_double_performance_days(db: sqlite3.Connection) -> None:
         schedule_performance,
     )
 
-    production_id, performance_id = make_performance(db)
-    venue_id = get_performance(db, performance_id).venue_id
+    schedule_production, schedule_performance = make_performance(db)
+    venue_id = get_performance(db, schedule_performance).venue_id
     act(
         schedule_performance,
         db,
-        production_id,
+        schedule_production,
         venue_id,
         performance_on="2027-03-01",
         starts_at="14:00",
     )
-    days = double_performance_days(db, production_id)
+    days = double_performance_days(db, schedule_production)
     assert len(days) == 1
     assert days[0]["performances"] == 2
 
@@ -113,9 +113,9 @@ def test_dark_days(db: sqlite3.Connection) -> None:
     from conftest import act
     from promptbook.performances import clone_performance, dark_days
 
-    production_id, performance_id = make_performance(db)
-    act(clone_performance, db, performance_id, performance_on="2027-03-05")
-    assert dark_days(db, production_id) == [
+    schedule_production, schedule_performance = make_performance(db)
+    act(clone_performance, db, schedule_performance, performance_on="2027-03-05")
+    assert dark_days(db, schedule_production) == [
         {"after": "2027-03-01", "before": "2027-03-05", "dark_days": 3}
     ]
 
@@ -135,8 +135,8 @@ def test_run_bookends(db: sqlite3.Connection) -> None:
 def test_occupancy_by_performance(db: sqlite3.Connection) -> None:
     from promptbook.performance_reports import occupancy_by_performance
 
-    production_id, _performance_id = make_performance(db)
-    rows = occupancy_by_performance(db, production_id)
+    schedule_production, _schedule_performance = make_performance(db)
+    rows = occupancy_by_performance(db, schedule_production)
     assert len(rows) == 1
     assert rows[0]["sold"] == 0
     assert rows[0]["occupancy_bp"] == 0
@@ -146,15 +146,15 @@ def test_occupancy_by_performance(db: sqlite3.Connection) -> None:
 def test_sellout_performances_empty(db: sqlite3.Connection) -> None:
     from promptbook.performance_reports import sellout_performances
 
-    production_id, _performance_id = make_performance(db)
-    assert sellout_performances(db, production_id) == []
+    schedule_production, _schedule_performance = make_performance(db)
+    assert sellout_performances(db, schedule_production) == []
 
 
 def test_curtain_pattern(db: sqlite3.Connection) -> None:
     from promptbook.performance_reports import curtain_pattern
 
-    production_id, _performance_id = make_performance(db)
-    pattern = curtain_pattern(db, production_id)
+    schedule_production, _schedule_performance = make_performance(db)
+    pattern = curtain_pattern(db, schedule_production)
     assert pattern["performances"] == 1
     assert pattern["evenings"] == 1
     assert pattern["matinees"] == 0
@@ -163,8 +163,8 @@ def test_curtain_pattern(db: sqlite3.Connection) -> None:
 def test_weekday_sales(db: sqlite3.Connection) -> None:
     from promptbook.performance_reports import weekday_sales
 
-    production_id, _performance_id = make_performance(db)
-    rows = weekday_sales(db, production_id)
+    schedule_production, _schedule_performance = make_performance(db)
+    rows = weekday_sales(db, schedule_production)
     assert len(rows) == 1
     assert rows[0]["performances"] == 1
     assert rows[0]["sold"] == 0
@@ -178,18 +178,18 @@ def test_performance_guards(db: sqlite3.Connection) -> None:
         set_performance_status,
     )
 
-    _production_id, performance_id = make_performance(db)
-    refuses("capacity_negative", change_capacity, db, performance_id, capacity=-1)
-    act(set_performance_status, db, performance_id, status="cancelled")
+    _schedule_production, schedule_performance = make_performance(db)
+    refuses("capacity_negative", change_capacity, db, schedule_performance, capacity=-1)
+    act(set_performance_status, db, schedule_performance, status="cancelled")
     refuses(
         "performance_finished",
         reschedule_performance,
         db,
-        performance_id,
+        schedule_performance,
         performance_on="2027-03-05",
         starts_at="19:30",
     )
-    refuses("performance_finished", change_capacity, db, performance_id, capacity=5)
+    refuses("performance_finished", change_capacity, db, schedule_performance, capacity=5)
 
 
 def test_matinee_evening_split(db: sqlite3.Connection) -> None:
@@ -197,18 +197,18 @@ def test_matinee_evening_split(db: sqlite3.Connection) -> None:
     from promptbook.performance_reports import matinee_evening_split
     from promptbook.performances import get_performance, schedule_performance
 
-    production_id, performance_id = make_performance(db)
-    venue_id = get_performance(db, performance_id).venue_id
+    schedule_production, schedule_performance = make_performance(db)
+    venue_id = get_performance(db, schedule_performance).venue_id
     act(
         schedule_performance,
         db,
-        production_id,
+        schedule_production,
         venue_id,
         performance_on="2027-03-02",
         starts_at="14:00",
         capacity=10,
     )
-    split = matinee_evening_split(db, production_id)
+    split = matinee_evening_split(db, schedule_production)
     assert split["performances"] == 2
     assert split["matinees"] == 1
     assert split["evenings"] == 1
