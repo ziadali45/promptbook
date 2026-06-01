@@ -106,3 +106,11 @@ def scene_timing_summary(conn: Conn, rehearsal_id: int) -> dict[str, Any]:
         "rehearsal_id": rehearsal_id,
         "scenes_timed": len(timing_rows),
         "timed_seconds": timed_total,
+        "target_seconds": target_total,
+        "overrun_seconds": timed_total - target_total,
+        "scenes_over": len(over),
+        "locked_bp": share_bp(
+            sum(1 for row in timing_rows if row["status"] == "locked"),
+            len(timing_rows),
+        ),
+    }
