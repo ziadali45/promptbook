@@ -70,3 +70,39 @@ def record_scene_timing(
             "timed_seconds": timed_seconds,
             "target_seconds": target_seconds,
             "status": "timed",
+        },
+        actor,
+        now,
+    )
+
+
+def lock_scene_timing(
+    conn: Conn, timing_id: int, *, actor: str, now: Stamp = None
+) -> SceneTiming:
+    """Lock a timing once the director accepts the pace."""
+    timing = get_scene_timing(conn, timing_id)
+    if timing.status != "timed":
+        raise conflict("timing_locked", "scene timing already locked")
+    return _TIMINGS.update(conn, timing_id, {"status": "locked"}, actor, now)
+
+
+def scene_timing_summary(conn: Conn, rehearsal_id: int) -> dict[str, Any]:
+    """Total timed against target for one rehearsal."""
+    timing_rows = query_dicts(
+        conn,
+        "SELECT timed_seconds, target_seconds, status"
+        " FROM rehearsal_scene_timings WHERE rehearsal_id = ?",
+        (rehearsal_id,),
+    )
+    timed_total = sum(int(row["timed_seconds"]) for row in timing_rows)
+    target_total = sum(int(row["target_seconds"]) for row in timing_rows)
+    over = [
+        row
+        for row in timing_rows
+        if int(row["target_seconds"])
+        and int(row["timed_seconds"]) > int(row["target_seconds"])
+    ]
+    return {
+        "rehearsal_id": rehearsal_id,
+        "scenes_timed": len(timing_rows),
+        "timed_seconds": timed_total,
