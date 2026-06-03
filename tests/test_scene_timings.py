@@ -32,3 +32,37 @@ def test_scene_timing_summary(db: sqlite3.Connection, show: Production) -> None:
         show.id,
         act_number=1,
         scene_number=1,
+        title="Battlements",
+        estimated_minutes=10,
+    )
+    timing = act(
+        record_scene_timing,
+        db,
+        run_through.id,
+        battlements.id,
+        timed_seconds=720,
+        target_seconds=600,
+    )
+    refuses(
+        "timing_recorded",
+        record_scene_timing,
+        db,
+        run_through.id,
+        battlements.id,
+        timed_seconds=700,
+    )
+    refuses(
+        "timing_seconds",
+        record_scene_timing,
+        db,
+        run_through.id,
+        battlements.id,
+        timed_seconds=0,
+    )
+    act(lock_scene_timing, db, timing.id)
+    refuses("timing_locked", lock_scene_timing, db, timing.id)
+    summary = scene_timing_summary(db, run_through.id)
+    assert summary["timed_seconds"] == 720
+    assert summary["overrun_seconds"] == 120
+    assert summary["scenes_over"] == 1
+    assert summary["locked_bp"] == 10000
