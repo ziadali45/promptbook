@@ -17,6 +17,7 @@ from promptbook import (
     price_changes,
     refund_requests,
     royalty_statements,
+    scene_timings,
     understudy_swaps,
 )
 from promptbook.cli_core import actor_call, record_handler, require_conn
@@ -208,5 +209,20 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
          grant_claims.pay_grant_claim, c, a.id)), ID_ARGS),
     ("claim-summary", "grant claim summary",
      record_handler(lambda a, c: grant_claims.grant_claim_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("timing-record", "record a rehearsal scene timing",
+     record_handler(lambda a, c: actor_call(
+         scene_timings.record_scene_timing, c, a.rehearsal_id,
+         a.scene_id, timed_seconds=a.timed_seconds or 0,
+         target_seconds=a.target_seconds or 0)),
+     args_with((("rehearsal_id", "int", None), ("scene_id", "int", None),
+                ("timed_seconds", "int", None),
+                ("target_seconds", "int", None)),
+               required=("rehearsal_id", "scene_id", "timed_seconds"))),
+    ("timing-lock", "lock a scene timing",
+     record_handler(lambda a, c: actor_call(
+         scene_timings.lock_scene_timing, c, a.id)), ID_ARGS),
+    ("timing-summary", "scene timing summary for a rehearsal",
+     record_handler(lambda a, c: scene_timings.scene_timing_summary(
          require_conn(c), a.id)), ID_ARGS),
 )
