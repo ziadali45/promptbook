@@ -34,3 +34,39 @@ class CrewCall(TimestampedRecord):
 
 _CALLS = Family("performance_crew_calls", CrewCall, "crew_call")
 get_crew_call = _CALLS.get
+list_crew_calls = _CALLS.child_lister(
+    get_performance, "performance_id", "call_at", status_choices=CREW_STATUSES
+)
+
+
+def call_crew(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    department: str,
+    call_at: str,
+    headcount: int,
+    now: Stamp = None,
+) -> CrewCall:
+    """Call one department for a performance."""
+    performance = get_performance(conn, performance_id)
+    if department not in DEPARTMENTS:
+        raise validation("crew_department", "unknown department")
+    if headcount < 1:
+        raise validation("crew_headcount", "headcount must be positive")
+    existing = query_dicts(
+        conn,
+        "SELECT id FROM performance_crew_calls WHERE performance_id = ?"
+        " AND department = ?",
+        (performance.id, department),
+    )
+    if existing:
+        raise conflict("crew_called", "department already called")
+    return _CALLS.create(
+        conn,
+        {
+            "performance_id": performance.id,
+            "department": department,
+            "call_at": parse_time("call_at", call_at),
+            "headcount": headcount,
