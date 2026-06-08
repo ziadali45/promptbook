@@ -70,3 +70,39 @@ def call_crew(
             "department": department,
             "call_at": parse_time("call_at", call_at),
             "headcount": headcount,
+            "status": "called",
+        },
+        actor,
+        now,
+    )
+
+
+def record_crew_arrivals(
+    conn: Conn,
+    call_id: int,
+    *,
+    actor: str,
+    arrived_count: int,
+    now: Stamp = None,
+) -> CrewCall:
+    """Record how many of the called crew arrived."""
+    crew_call = get_crew_call(conn, call_id)
+    if crew_call.status != "called":
+        raise conflict("crew_counted", "arrivals already recorded")
+    if arrived_count < 0 or arrived_count > crew_call.headcount:
+        raise conflict("crew_arrivals", "arrivals exceed the headcount")
+    return _CALLS.update(
+        conn,
+        call_id,
+        {
+            "arrived_count": arrived_count,
+            "status": "complete" if arrived_count == crew_call.headcount else "short",
+        },
+        actor,
+        now,
+    )
+
+
+def crew_call_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Crew completeness for one performance."""
+    crew_rows = query_dicts(
