@@ -106,3 +106,20 @@ def record_crew_arrivals(
 def crew_call_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Crew completeness for one performance."""
     crew_rows = query_dicts(
+        conn,
+        "SELECT department, headcount, arrived_count, status"
+        " FROM performance_crew_calls WHERE performance_id = ?",
+        (performance_id,),
+    )
+    called_total = sum(int(row["headcount"]) for row in crew_rows)
+    arrived_total = sum(int(row["arrived_count"]) for row in crew_rows)
+    return {
+        "performance_id": performance_id,
+        "departments": len(crew_rows),
+        "called": called_total,
+        "arrived": arrived_total,
+        "short_departments": sorted(
+            str(row["department"]) for row in crew_rows if row["status"] == "short"
+        ),
+        "arrived_bp": share_bp(arrived_total, called_total),
+    }
