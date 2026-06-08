@@ -30,3 +30,27 @@ def test_crew_call_summary(db: sqlite3.Connection) -> None:
     refuses(
         "crew_called",
         call_crew,
+        db,
+        crew_performance,
+        department="stage",
+        call_at="18:30",
+        headcount=2,
+    )
+    refuses(
+        "crew_department",
+        call_crew,
+        db,
+        crew_performance,
+        department="catering",
+        call_at="18:30",
+        headcount=2,
+    )
+    refuses("crew_arrivals", record_crew_arrivals, db, stage.id, arrived_count=7)
+    act(record_crew_arrivals, db, stage.id, arrived_count=6)
+    act(record_crew_arrivals, db, lighting.id, arrived_count=2)
+    refuses("crew_counted", record_crew_arrivals, db, stage.id, arrived_count=6)
+    summary = crew_call_summary(db, crew_performance)
+    assert summary["called"] == 9
+    assert summary["arrived"] == 8
+    assert summary["short_departments"] == ["lighting"]
+    assert summary["arrived_bp"] == 8888
