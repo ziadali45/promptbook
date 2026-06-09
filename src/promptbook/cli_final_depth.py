@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from promptbook import (
     box_office_shifts,
+    crew_calls,
     fight_calls,
     grant_claims,
     invoice_reminders,
@@ -225,4 +226,23 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("timing-summary", "scene timing summary for a rehearsal",
      record_handler(lambda a, c: scene_timings.scene_timing_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("crew-call", "call a crew department",
+     record_handler(lambda a, c: actor_call(
+         crew_calls.call_crew, c, a.performance_id,
+         department=a.department, call_at=a.call_at,
+         headcount=a.headcount or 0)),
+     args_with((_PERF, ("department", "text", None),
+                ("call_at", "text", None), ("headcount", "int", None)),
+               required=("performance_id", "department", "call_at",
+                         "headcount"))),
+    ("crew-arrivals", "record crew arrivals",
+     record_handler(lambda a, c: actor_call(
+         crew_calls.record_crew_arrivals, c, a.id,
+         arrived_count=a.arrived_count or 0)),
+     args_with((("id", "int", None), ("arrived_count", "int", None)),
+               required=("id", "arrived_count"))),
+    ("crew-summary", "crew call summary",
+     record_handler(lambda a, c: crew_calls.crew_call_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
 )
