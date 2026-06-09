@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.68.0] - 2024-12-28
+
+### Added
+
+- Grant claims (migration 99) with evidence and
+  overdraw guards, rehearsal scene timings
+  (migration 100) with overrun summary, and performance
+  crew calls (migration 101) with arrival counts, plus
+  CLI leaves for all three.
+
 ## [0.67.0] - 2024-12-28
 
 ### Added
