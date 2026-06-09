@@ -34,3 +34,39 @@ _APPROVALS = Family("bill_approvals", BillApproval, "bill_approval")
 get_bill_approval = _APPROVALS.get
 list_bill_approvals = _APPROVALS.child_lister(
     get_bill, "bill_id", "decided_on", status_choices=APPROVAL_STATUSES
+)
+
+
+def approve_bill(
+    conn: Conn,
+    bill_id: int,
+    *,
+    actor: str,
+    approver: str,
+    decided_on: str,
+    approve: bool = True,
+    now: Stamp = None,
+) -> BillApproval:
+    """Record an approval decision for one supplier bill."""
+    bill = get_bill(conn, bill_id)
+    if not approver.strip():
+        raise validation("approval_approver", "approver is required")
+    if approver.strip() == actor:
+        raise conflict("approval_self", "approver cannot be the recording actor")
+    decided = query_dicts(
+        conn,
+        "SELECT id FROM bill_approvals WHERE bill_id = ?",
+        (bill.id,),
+    )
+    if decided:
+        raise conflict("approval_decided", "bill already has a decision")
+    return _APPROVALS.create(
+        conn,
+        {
+            "bill_id": bill.id,
+            "approver": approver.strip(),
+            "decided_on": parse_date("decided_on", decided_on).isoformat(),
+            "amount_cents": bill.amount_cents,
+            "status": "approved" if approve else "rejected",
+        },
+        actor,
