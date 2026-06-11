@@ -70,3 +70,23 @@ def approve_bill(
             "status": "approved" if approve else "rejected",
         },
         actor,
+        now,
+    )
+
+
+def bill_approval_summary(conn: Conn) -> dict[str, Any]:
+    """Approval volume and rejection rate across bills."""
+    approval_rows = query_dicts(
+        conn,
+        "SELECT status, amount_cents, approver FROM bill_approvals",
+        (),
+    )
+    approved = [row for row in approval_rows if row["status"] == "approved"]
+    return {
+        "decisions": len(approval_rows),
+        "approved": len(approved),
+        "rejected": len(approval_rows) - len(approved),
+        "approved_cents": sum(int(row["amount_cents"]) for row in approved),
+        "approvers": sorted({str(row["approver"]) for row in approval_rows}),
+        "approval_bp": share_bp(len(approved), len(approval_rows)),
+    }
