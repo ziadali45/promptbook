@@ -19,7 +19,7 @@ from promptbook.rehearsal_calls import (
 from promptbook.rehearsals import schedule_rehearsal
 
 
-def _rehearsal(db: sqlite3.Connection, production_id: int, **overrides: object) -> int:
+def _rehearsal(db: sqlite3.Connection, calls_production: int, **overrides: object) -> int:
     values: dict[str, object] = {
         "rehearsal_on": "2027-02-01",
         "starts_at": "10:00",
@@ -28,7 +28,7 @@ def _rehearsal(db: sqlite3.Connection, production_id: int, **overrides: object) 
         "venue": "Studio A",
     }
     values.update(overrides)
-    return act(schedule_rehearsal, db, production_id, **values).id
+    return act(schedule_rehearsal, db, calls_production, **values).id
 
 
 def test_call_defaults_to_rehearsal_start(
