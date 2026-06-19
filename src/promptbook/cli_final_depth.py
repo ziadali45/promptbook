@@ -8,6 +8,7 @@ leaf tables.
 from __future__ import annotations
 
 from promptbook import (
+    bill_approvals,
     box_office_shifts,
     crew_calls,
     fight_calls,
@@ -245,4 +246,14 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
      record_handler(lambda a, c: crew_calls.crew_call_summary(
          require_conn(c), a.performance_id)),
      args_with((_PERF,), required=("performance_id",))),
+    ("bill-approve", "approve or reject a supplier bill",
+     record_handler(lambda a, c: actor_call(
+         bill_approvals.approve_bill, c, a.id, approver=a.approver,
+         decided_on=a.decided_on, approve=a.approve != "no")),
+     args_with((("id", "int", None), ("approver", "text", None),
+                ("decided_on", "text", None), ("approve", "flag", None)),
+               required=("id", "approver", "decided_on"))),
+    ("bill-approval-summary", "bill approval summary",
+     record_handler(lambda a, c: bill_approvals.bill_approval_summary(
+         require_conn(c))), args_with(())),
 )
