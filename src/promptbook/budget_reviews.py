@@ -70,3 +70,39 @@ def review_production_budget(
             "actual_cents": actual,
             "status": "flagged" if over_bp > 1000 else "reviewed",
         },
+        actor,
+        now,
+    )
+
+
+def close_budget_review(
+    conn: Conn, review_id: int, *, actor: str, now: Stamp = None
+) -> BudgetReview:
+    """Close a budget review once actions are agreed."""
+    review = get_budget_review(conn, review_id)
+    if review.status == "closed":
+        raise conflict("review_closed", "budget review already closed")
+    return _REVIEWS.update(conn, review_id, {"status": "closed"}, actor, now)
+
+
+def budget_review_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Latest review variance for a production."""
+    review_rows = query_dicts(
+        conn,
+        "SELECT planned_cents, actual_cents, status"
+        " FROM production_budget_reviews WHERE production_id = ?"
+        " ORDER BY reviewed_on, id",
+        (production_id,),
+    )
+    latest = review_rows[-1] if review_rows else None
+    return {
+        "production_id": production_id,
+        "reviews": len(review_rows),
+        "flagged": sum(1 for row in review_rows if row["status"] == "flagged"),
+        "latest_planned_cents": int(latest["planned_cents"]) if latest else 0,
+        "latest_actual_cents": int(latest["actual_cents"]) if latest else 0,
+        "latest_variance_cents": (
+            int(latest["actual_cents"]) - int(latest["planned_cents"])
+            if latest
+            else 0
+        ),
