@@ -34,3 +34,39 @@ class BudgetReview(TimestampedRecord):
 _REVIEWS = Family("production_budget_reviews", BudgetReview, "budget_review")
 get_budget_review = _REVIEWS.get
 list_budget_reviews = _REVIEWS.child_lister(
+    get_production, "production_id", "reviewed_on", status_choices=REVIEW_STATUSES
+)
+
+
+def review_production_budget(
+    conn: Conn,
+    production_id: int,
+    *,
+    actor: str,
+    reviewed_on: str,
+    reviewer: str,
+    now: Stamp = None,
+) -> BudgetReview:
+    """Snapshot planned and actual budget totals for review."""
+    production = get_production(conn, production_id)
+    if not reviewer.strip():
+        raise validation("review_reviewer", "reviewer is required")
+    totals = query_dicts(
+        conn,
+        "SELECT planned_cents, actual_cents FROM budget_lines"
+        " WHERE production_id = ?",
+        (production.id,),
+    )
+    planned = sum(int(row["planned_cents"]) for row in totals)
+    actual = sum(int(row["actual_cents"]) for row in totals)
+    over_bp = share_bp(actual - planned, planned) if actual > planned else 0
+    return _REVIEWS.create(
+        conn,
+        {
+            "production_id": production.id,
+            "reviewed_on": parse_date("reviewed_on", reviewed_on).isoformat(),
+            "reviewer": reviewer.strip(),
+            "planned_cents": planned,
+            "actual_cents": actual,
+            "status": "flagged" if over_bp > 1000 else "reviewed",
+        },
