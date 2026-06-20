@@ -106,3 +106,4 @@ def budget_review_summary(conn: Conn, production_id: int) -> dict[str, Any]:
             if latest
             else 0
         ),
+    }
