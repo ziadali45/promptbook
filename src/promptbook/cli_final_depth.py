@@ -10,6 +10,7 @@ from __future__ import annotations
 from promptbook import (
     bill_approvals,
     box_office_shifts,
+    budget_reviews,
     crew_calls,
     fight_calls,
     grant_claims,
@@ -256,4 +257,17 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("bill-approval-summary", "bill approval summary",
      record_handler(lambda a, c: bill_approvals.bill_approval_summary(
          require_conn(c))), args_with(())),
+    ("budget-review", "review a production budget",
+     record_handler(lambda a, c: actor_call(
+         budget_reviews.review_production_budget, c, a.id,
+         reviewed_on=a.reviewed_on, reviewer=a.reviewer)),
+     args_with((("id", "int", None), ("reviewed_on", "text", None),
+                ("reviewer", "text", None)),
+               required=("id", "reviewed_on", "reviewer"))),
+    ("budget-review-close", "close a budget review",
+     record_handler(lambda a, c: actor_call(
+         budget_reviews.close_budget_review, c, a.id)), ID_ARGS),
+    ("budget-review-summary", "budget review summary",
+     record_handler(lambda a, c: budget_reviews.budget_review_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
