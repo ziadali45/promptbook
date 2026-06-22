@@ -745,3 +745,21 @@ MIGRATION_103 = (
     """,
     "CREATE INDEX review_idx ON production_budget_reviews (production_id, reviewed_on)",
 )
+
+MIGRATION_104 = (
+    """
+    CREATE TABLE ticket_comp_approvals (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        requested_by TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        reason TEXT NOT NULL DEFAULT 'press',
+        approved_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX comp_idx ON ticket_comp_approvals (performance_id, status)",
+)
