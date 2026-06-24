@@ -70,3 +70,39 @@ def request_comp_tickets(
         conn,
         {
             "performance_id": performance.id,
+            "requested_by": actor,
+            "seats": seats,
+            "reason": reason,
+            "status": "pending",
+        },
+        actor,
+        now,
+    )
+
+
+def decide_comp_tickets(
+    conn: Conn,
+    comp_id: int,
+    *,
+    actor: str,
+    approve: bool = True,
+    now: Stamp = None,
+) -> CompApproval:
+    """Approve or refuse a comp request, never your own."""
+    comp = get_comp_approval(conn, comp_id)
+    if comp.status != "pending":
+        raise conflict("comp_decided", "comp request already decided")
+    if actor == comp.requested_by:
+        raise conflict("comp_self", "requester cannot approve their own comps")
+    return _COMPS.update(
+        conn,
+        comp_id,
+        {
+            "status": "approved" if approve else "refused",
+            "approved_by": actor,
+        },
+        actor,
+        now,
+    )
+
+
