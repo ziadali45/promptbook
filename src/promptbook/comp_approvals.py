@@ -106,3 +106,26 @@ def decide_comp_tickets(
     )
 
 
+def comp_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Comp seats held against the cap for one performance."""
+    performance = get_performance(conn, performance_id)
+    comp_rows = query_dicts(
+        conn,
+        "SELECT seats, status, reason FROM ticket_comp_approvals"
+        " WHERE performance_id = ?",
+        (performance_id,),
+    )
+    approved_seats = sum(
+        int(row["seats"]) for row in comp_rows if row["status"] == "approved"
+    )
+    cap = max(1, performance.capacity // 10)
+    return {
+        "performance_id": performance_id,
+        "requests": len(comp_rows),
+        "approved_seats": approved_seats,
+        "pending_seats": sum(
+            int(row["seats"]) for row in comp_rows if row["status"] == "pending"
+        ),
+        "cap_seats": cap,
+        "cap_used_bp": share_bp(_held_seats(conn, performance_id), cap),
+    }
