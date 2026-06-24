@@ -34,3 +34,39 @@ class CompApproval(TimestampedRecord):
 _COMPS = Family("ticket_comp_approvals", CompApproval, "comp_approval")
 get_comp_approval = _COMPS.get
 list_comp_approvals = _COMPS.child_lister(
+    get_performance, "performance_id", "id", status_choices=COMP_STATUSES
+)
+
+
+def _held_seats(conn: Conn, performance_id: int) -> int:
+    comp_rows = query_dicts(
+        conn,
+        "SELECT seats FROM ticket_comp_approvals WHERE performance_id = ?"
+        " AND status != 'refused'",
+        (performance_id,),
+    )
+    return sum(int(row["seats"]) for row in comp_rows)
+
+
+def request_comp_tickets(
+    conn: Conn,
+    performance_id: int,
+    *,
+    actor: str,
+    seats: int = 1,
+    reason: str = "press",
+    now: Stamp = None,
+) -> CompApproval:
+    """Request complimentary seats within the comp cap."""
+    performance = get_performance(conn, performance_id)
+    if reason not in COMP_REASONS:
+        raise validation("comp_reason", "unknown comp reason")
+    if seats < 1:
+        raise validation("comp_seats", "comp seats must be positive")
+    cap = max(1, performance.capacity // 10)
+    if _held_seats(conn, performance.id) + seats > cap:
+        raise conflict("comp_cap", "comps exceed a tenth of capacity")
+    return _COMPS.create(
+        conn,
+        {
+            "performance_id": performance.id,
