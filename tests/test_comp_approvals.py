@@ -28,3 +28,33 @@ def test_comp_summary(db: sqlite3.Connection) -> None:
         db,
         comp_performance,
         seats=5,
+        reason="sponsor",
+    )
+    refuses(
+        "comp_reason",
+        request_comp_tickets,
+        db,
+        comp_performance,
+        seats=1,
+        reason="friends",
+    )
+    refuses("comp_self", decide_comp_tickets, db, press.id)
+    decided = act(
+        decide_comp_tickets,
+        db,
+        press.id,
+        actor="producer",
+    )
+    assert decided.status == "approved"
+    assert decided.approved_by == "producer"
+    refuses(
+        "comp_decided",
+        decide_comp_tickets,
+        db,
+        press.id,
+        actor="producer",
+    )
+    summary = comp_summary(db, comp_performance)
+    assert summary["approved_seats"] == 6
+    assert summary["cap_seats"] == 10
+    assert summary["cap_used_bp"] == 6000
