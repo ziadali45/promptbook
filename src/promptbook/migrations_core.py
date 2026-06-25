@@ -763,3 +763,20 @@ MIGRATION_104 = (
     """,
     "CREATE INDEX comp_idx ON ticket_comp_approvals (performance_id, status)",
 )
+
+MIGRATION_105 = (
+    """
+    CREATE TABLE performance_latecomer_holds (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        party_name TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        held_until TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'held',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX hold_idx ON performance_latecomer_holds (performance_id, status)",
+)
