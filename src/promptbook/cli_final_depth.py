@@ -11,6 +11,7 @@ from promptbook import (
     bill_approvals,
     box_office_shifts,
     budget_reviews,
+    comp_approvals,
     crew_calls,
     fight_calls,
     grant_claims,
@@ -270,4 +271,20 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("budget-review-summary", "budget review summary",
      record_handler(lambda a, c: budget_reviews.budget_review_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("comp-request", "request complimentary tickets",
+     record_handler(lambda a, c: actor_call(
+         comp_approvals.request_comp_tickets, c, a.performance_id,
+         seats=a.seats or 1, reason=a.reason or "press")),
+     args_with((_PERF, ("seats", "int", None), ("reason", "text", None)),
+               required=("performance_id",))),
+    ("comp-decide", "approve or refuse comp tickets",
+     record_handler(lambda a, c: actor_call(
+         comp_approvals.decide_comp_tickets, c, a.id,
+         approve=a.approve != "no")),
+     args_with((("id", "int", None), ("approve", "flag", None)),
+               required=("id",))),
+    ("comp-summary", "comp ticket summary",
+     record_handler(lambda a, c: comp_approvals.comp_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
 )
