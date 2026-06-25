@@ -711,3 +711,55 @@ MIGRATION_101 = (
     """,
     "CREATE INDEX crew_idx ON performance_crew_calls (performance_id, department)",
 )
+
+MIGRATION_102 = (
+    """
+    CREATE TABLE bill_approvals (
+        id INTEGER PRIMARY KEY,
+        bill_id INTEGER NOT NULL REFERENCES bills (id),
+        approver TEXT NOT NULL,
+        decided_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'approved',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX approval_idx ON bill_approvals (bill_id, status)",
+)
+
+MIGRATION_103 = (
+    """
+    CREATE TABLE production_budget_reviews (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        reviewed_on TEXT NOT NULL,
+        reviewer TEXT NOT NULL,
+        planned_cents INTEGER NOT NULL DEFAULT 0,
+        actual_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'reviewed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX review_idx ON production_budget_reviews (production_id, reviewed_on)",
+)
+
+MIGRATION_104 = (
+    """
+    CREATE TABLE ticket_comp_approvals (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        requested_by TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        reason TEXT NOT NULL DEFAULT 'press',
+        approved_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX comp_idx ON ticket_comp_approvals (performance_id, status)",
+)

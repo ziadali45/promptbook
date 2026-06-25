@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.69.0] - 2024-12-28
+
+### Added
+
+- Bill approvals (migration 102) with segregation of
+  duties, production budget reviews (migration 103)
+  with variance flagging, and ticket comp approvals
+  (migration 104) capped at a tenth of capacity, plus
+  CLI leaves for all three.
+
 ## [0.68.0] - 2024-12-28
 
 ### Added
