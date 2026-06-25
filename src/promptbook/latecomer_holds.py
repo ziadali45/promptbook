@@ -70,3 +70,39 @@ def hold_latecomer_seats(
 def settle_latecomer_hold(
     conn: Conn,
     hold_id: int,
+    *,
+    actor: str,
+    outcome: str = "seated",
+    now: Stamp = None,
+) -> LatecomerHold:
+    """Seat, release, or no-show a latecomer hold."""
+    hold = get_latecomer_hold(conn, hold_id)
+    if outcome not in ("seated", "released", "no_show"):
+        raise validation("hold_outcome", "unknown hold outcome")
+    if hold.status != "held":
+        raise conflict("hold_settled", "latecomer hold already settled")
+    return _HOLDS.update(conn, hold_id, {"status": outcome}, actor, now)
+
+
+def latecomer_hold_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
+    """Held, seated, and lost seats for one performance."""
+    hold_rows = query_dicts(
+        conn,
+        "SELECT seats, status FROM performance_latecomer_holds"
+        " WHERE performance_id = ?",
+        (performance_id,),
+    )
+    seated = sum(
+        int(row["seats"]) for row in hold_rows if row["status"] == "seated"
+    )
+    return {
+        "performance_id": performance_id,
+        "holds": len(hold_rows),
+        "seats_held": sum(
+            int(row["seats"]) for row in hold_rows if row["status"] == "held"
+        ),
+        "seats_seated": seated,
+        "seats_lost": sum(
+            int(row["seats"])
+            for row in hold_rows
+            if row["status"] in ("released", "no_show")
