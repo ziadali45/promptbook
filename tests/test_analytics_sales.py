@@ -43,7 +43,7 @@ def test_capacity_fill_share(db: sqlite3.Connection) -> None:
     _sale(db, perf, 4)
     _sale(db, perf, 3, status="refunded")
     rows = capacity_by_production(db, since="2027-03-01", until="2027-03-31")
-    assert rows[0]["production_id"] == production
+    assert rows[0]["sales_production"] == production
     assert rows[0]["seats_offered"] == 10
     assert rows[0]["seats_sold"] == 4
     assert rows[0]["fill_bp"] == 4000
