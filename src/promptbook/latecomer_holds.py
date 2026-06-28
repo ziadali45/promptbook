@@ -106,3 +106,8 @@ def latecomer_hold_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
             int(row["seats"])
             for row in hold_rows
             if row["status"] in ("released", "no_show")
+        ),
+        "seated_bp": share_bp(
+            seated, sum(int(row["seats"]) for row in hold_rows)
+        ),
+    }
