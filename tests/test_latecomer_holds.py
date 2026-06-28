@@ -28,3 +28,24 @@ def test_latecomer_hold_summary(db: sqlite3.Connection) -> None:
         db,
         hold_performance,
         party_name="Jones party",
+        held_until="19:50",
+        seats=2,
+    )
+    refuses(
+        "hold_seats",
+        hold_latecomer_seats,
+        db,
+        hold_performance,
+        party_name="Huge party",
+        held_until="20:00",
+        seats=51,
+    )
+    refuses("hold_outcome", settle_latecomer_hold, db, smiths.id, outcome="lost")
+    act(settle_latecomer_hold, db, smiths.id, outcome="seated")
+    act(settle_latecomer_hold, db, jones.id, outcome="no_show")
+    refuses("hold_settled", settle_latecomer_hold, db, smiths.id)
+    summary = latecomer_hold_summary(db, hold_performance)
+    assert summary["holds"] == 2
+    assert summary["seats_seated"] == 4
+    assert summary["seats_lost"] == 2
+    assert summary["seated_bp"] == 6666
