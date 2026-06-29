@@ -17,6 +17,7 @@ from promptbook import (
     grant_claims,
     invoice_reminders,
     late_arrivals,
+    latecomer_holds,
     load_ins,
     price_changes,
     refund_requests,
@@ -285,6 +286,24 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
                required=("id",))),
     ("comp-summary", "comp ticket summary",
      record_handler(lambda a, c: comp_approvals.comp_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
+    ("hold-seats", "hold seats for latecomers",
+     record_handler(lambda a, c: actor_call(
+         latecomer_holds.hold_latecomer_seats, c, a.performance_id,
+         party_name=a.party_name, held_until=a.held_until,
+         seats=a.seats or 1)),
+     args_with((_PERF, ("party_name", "text", None),
+                ("held_until", "text", None), ("seats", "int", None)),
+               required=("performance_id", "party_name", "held_until"))),
+    ("hold-settle", "settle a latecomer hold",
+     record_handler(lambda a, c: actor_call(
+         latecomer_holds.settle_latecomer_hold, c, a.id,
+         outcome=a.outcome or "seated")),
+     args_with((("id", "int", None), ("outcome", "text", None)),
+               required=("id",))),
+    ("hold-summary", "latecomer hold summary",
+     record_handler(lambda a, c: latecomer_holds.latecomer_hold_summary(
          require_conn(c), a.performance_id)),
      args_with((_PERF,), required=("performance_id",))),
 )
