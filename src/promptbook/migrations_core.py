@@ -780,3 +780,20 @@ MIGRATION_105 = (
     """,
     "CREATE INDEX hold_idx ON performance_latecomer_holds (performance_id, status)",
 )
+
+MIGRATION_106 = (
+    """
+    CREATE TABLE invoice_payment_plans (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        instalments INTEGER NOT NULL DEFAULT 1,
+        instalment_cents INTEGER NOT NULL DEFAULT 0,
+        first_due_on TEXT NOT NULL,
+        paid_instalments INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX plan_idx ON invoice_payment_plans (invoice_id, status)",
+)
