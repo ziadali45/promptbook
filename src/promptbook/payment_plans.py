@@ -106,3 +106,18 @@ def payment_plan_summary(conn: Conn) -> dict[str, Any]:
     )
     due = sum(
         int(row["instalments"]) * int(row["instalment_cents"])
+        for row in plan_rows
+        if row["status"] != "defaulted"
+    )
+    collected = sum(
+        int(row["paid_instalments"]) * int(row["instalment_cents"])
+        for row in plan_rows
+    )
+    return {
+        "plans": len(plan_rows),
+        "active": sum(1 for row in plan_rows if row["status"] == "active"),
+        "complete": sum(1 for row in plan_rows if row["status"] == "complete"),
+        "scheduled_cents": due,
+        "collected_cents": collected,
+        "collected_bp": share_bp(collected, due),
+    }
