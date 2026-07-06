@@ -34,3 +34,39 @@ class PaymentPlan(TimestampedRecord):
 _PLANS = Family("invoice_payment_plans", PaymentPlan, "payment_plan")
 get_payment_plan = _PLANS.get
 list_payment_plans = _PLANS.child_lister(
+    get_invoice, "invoice_id", "first_due_on", status_choices=PLAN_STATUSES
+)
+
+
+def create_payment_plan(
+    conn: Conn,
+    invoice_id: int,
+    *,
+    actor: str,
+    instalments: int,
+    first_due_on: str,
+    now: Stamp = None,
+) -> PaymentPlan:
+    """Split an invoice's outstanding balance into instalments."""
+    invoice = get_invoice(conn, invoice_id)
+    if instalments < 2 or instalments > 24:
+        raise validation("plan_instalments", "instalments must be 2..24")
+    if invoice.outstanding_cents <= 0:
+        raise conflict("plan_settled", "invoice has nothing outstanding")
+    active = query_dicts(
+        conn,
+        "SELECT id FROM invoice_payment_plans WHERE invoice_id = ?"
+        " AND status = 'active'",
+        (invoice.id,),
+    )
+    if active:
+        raise conflict("plan_active", "invoice already has an active plan")
+    instalment = -(-invoice.outstanding_cents // instalments)
+    return _PLANS.create(
+        conn,
+        {
+            "invoice_id": invoice.id,
+            "instalments": instalments,
+            "instalment_cents": instalment,
+            "first_due_on": parse_date("first_due_on", first_due_on).isoformat(),
+            "status": "active",
