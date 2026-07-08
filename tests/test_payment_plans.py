@@ -28,3 +28,34 @@ def test_payment_plan_summary(db: sqlite3.Connection) -> None:
         "plan_instalments",
         create_payment_plan,
         db,
+        hire.id,
+        instalments=1,
+        first_due_on="2027-04-01",
+    )
+    plan = act(
+        create_payment_plan,
+        db,
+        hire.id,
+        instalments=4,
+        first_due_on="2027-04-01",
+    )
+    assert plan.instalment_cents == 25000
+    refuses(
+        "plan_active",
+        create_payment_plan,
+        db,
+        hire.id,
+        instalments=2,
+        first_due_on="2027-04-01",
+    )
+    act(pay_instalment, db, plan.id)
+    act(pay_instalment, db, plan.id)
+    summary = payment_plan_summary(db)
+    assert summary["active"] == 1
+    assert summary["scheduled_cents"] == 100000
+    assert summary["collected_cents"] == 50000
+    assert summary["collected_bp"] == 5000
+    act(pay_instalment, db, plan.id)
+    done = act(pay_instalment, db, plan.id)
+    assert done.status == "complete"
+    refuses("plan_not_active", pay_instalment, db, plan.id)
