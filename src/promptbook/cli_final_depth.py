@@ -19,6 +19,7 @@ from promptbook import (
     late_arrivals,
     latecomer_holds,
     load_ins,
+    payment_plans,
     price_changes,
     refund_requests,
     royalty_statements,
@@ -306,4 +307,17 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
      record_handler(lambda a, c: latecomer_holds.latecomer_hold_summary(
          require_conn(c), a.performance_id)),
      args_with((_PERF,), required=("performance_id",))),
+    ("plan-create", "create an invoice payment plan",
+     record_handler(lambda a, c: actor_call(
+         payment_plans.create_payment_plan, c, a.id,
+         instalments=a.instalments or 0, first_due_on=a.first_due_on)),
+     args_with((("id", "int", None), ("instalments", "int", None),
+                ("first_due_on", "text", None)),
+               required=("id", "instalments", "first_due_on"))),
+    ("plan-pay", "pay one plan instalment",
+     record_handler(lambda a, c: actor_call(
+         payment_plans.pay_instalment, c, a.id)), ID_ARGS),
+    ("plan-summary", "payment plan summary",
+     record_handler(lambda a, c: payment_plans.payment_plan_summary(
+         require_conn(c))), args_with(())),
 )
