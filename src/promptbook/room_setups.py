@@ -34,3 +34,39 @@ class RoomSetup(TimestampedRecord):
 _SETUPS = Family("rehearsal_room_setups", RoomSetup, "room_setup")
 get_room_setup = _SETUPS.get
 list_room_setups = _SETUPS.child_lister(
+    get_rehearsal, "rehearsal_id", "id", status_choices=SETUP_STATUSES
+)
+
+
+def plan_room_setup(
+    conn: Conn,
+    rehearsal_id: int,
+    *,
+    actor: str,
+    layout: str = "thrust",
+    chairs: int = 0,
+    tables: int = 0,
+    setup_minutes: int = 0,
+    now: Stamp = None,
+) -> RoomSetup:
+    """Plan the room layout for one rehearsal."""
+    rehearsal = get_rehearsal(conn, rehearsal_id)
+    if layout not in LAYOUTS:
+        raise validation("setup_layout", "unknown room layout")
+    if chairs < 0 or tables < 0 or setup_minutes < 0:
+        raise validation("setup_counts", "setup counts cannot be negative")
+    existing = query_dicts(
+        conn,
+        "SELECT id FROM rehearsal_room_setups WHERE rehearsal_id = ?",
+        (rehearsal.id,),
+    )
+    if existing:
+        raise conflict("setup_planned", "rehearsal already has a setup")
+    return _SETUPS.create(
+        conn,
+        {
+            "rehearsal_id": rehearsal.id,
+            "layout": layout,
+            "chairs": chairs,
+            "tables": tables,
+            "setup_minutes": setup_minutes,
