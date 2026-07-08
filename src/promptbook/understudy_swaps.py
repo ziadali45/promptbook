@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.analytics_common import share_bp
+from promptbook.analytics_common import count_by, share_bp
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
@@ -99,10 +99,7 @@ def swap_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         (performance_id,),
     )
     live = [row for row in rows if row["status"] == "confirmed"]
-    by_reason = {
-        reason: sum(1 for row in live if row["reason"] == reason)
-        for reason in SWAP_REASONS
-    }
+    by_reason = count_by(live, "reason", SWAP_REASONS)
     announced = sum(int(row["announced"]) for row in live)
     return {
         "performance_id": performance_id,

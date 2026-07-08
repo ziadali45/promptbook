@@ -56,3 +56,13 @@ def with_total_share(records: list[dict[str, Any]], field: str, part: str) -> li
     for record in records:
         record[field] = share_bp(int(record[part] or 0), total)
     return records
+
+
+def count_by(
+    rows: list[dict[str, Any]], field: str, choices: tuple[str, ...]
+) -> dict[str, int]:
+    """Count rows per choice, keeping zero counts visible."""
+    return {
+        choice: sum(1 for row in rows if row[field] == choice)
+        for choice in choices
+    }
