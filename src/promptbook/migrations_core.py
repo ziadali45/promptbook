@@ -797,3 +797,21 @@ MIGRATION_106 = (
     """,
     "CREATE INDEX plan_idx ON invoice_payment_plans (invoice_id, status)",
 )
+
+MIGRATION_107 = (
+    """
+    CREATE TABLE rehearsal_room_setups (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        layout TEXT NOT NULL DEFAULT 'thrust',
+        chairs INTEGER NOT NULL DEFAULT 0,
+        tables INTEGER NOT NULL DEFAULT 0,
+        setup_minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX setup_idx ON rehearsal_room_setups (rehearsal_id, layout)",
+)

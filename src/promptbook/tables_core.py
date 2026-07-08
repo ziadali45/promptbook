@@ -119,5 +119,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "invoice_payment_plans": ("id", "invoice_id", "instalments",
                               "instalment_cents", "first_due_on",
                               "paid_instalments", "status", "notes"),
+    "rehearsal_room_setups": ("id", "rehearsal_id", "layout", "chairs",
+                              "tables", "setup_minutes", "status",
+                              "notes"),
 }
 # fmt: on
