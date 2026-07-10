@@ -70,3 +70,39 @@ def plan_room_setup(
             "chairs": chairs,
             "tables": tables,
             "setup_minutes": setup_minutes,
+            "status": "planned",
+        },
+        actor,
+        now,
+    )
+
+
+def advance_room_setup(
+    conn: Conn,
+    setup_id: int,
+    *,
+    actor: str,
+    strike: bool = False,
+    now: Stamp = None,
+) -> RoomSetup:
+    """Mark a setup ready, then struck after the rehearsal."""
+    setup = get_room_setup(conn, setup_id)
+    if strike and setup.status != "ready":
+        raise conflict("setup_not_ready", "setup is not ready to strike")
+    if not strike and setup.status != "planned":
+        raise conflict("setup_not_planned", "setup is not planned")
+    return _SETUPS.update(
+        conn,
+        setup_id,
+        {"status": "struck" if strike else "ready"},
+        actor,
+        now,
+    )
+
+
+def room_setup_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Setup labour across a production's rehearsals."""
+    setup_rows = query_dicts(
+        conn,
+        "SELECT s.layout, s.setup_minutes, s.status"
+        " FROM rehearsal_room_setups s"
