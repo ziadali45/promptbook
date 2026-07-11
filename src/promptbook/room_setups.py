@@ -106,3 +106,15 @@ def room_setup_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         conn,
         "SELECT s.layout, s.setup_minutes, s.status"
         " FROM rehearsal_room_setups s"
+        " JOIN rehearsals r ON r.id = s.rehearsal_id"
+        " WHERE r.production_id = ?",
+        (production_id,),
+    )
+    ready = sum(1 for row in setup_rows if row["status"] in ("ready", "struck"))
+    return {
+        "production_id": production_id,
+        "setups": len(setup_rows),
+        "by_layout": count_by(setup_rows, "layout", LAYOUTS),
+        "setup_minutes": sum(int(row["setup_minutes"]) for row in setup_rows),
+        "ready_bp": share_bp(ready, len(setup_rows)),
+    }
