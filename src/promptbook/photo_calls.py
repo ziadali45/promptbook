@@ -70,3 +70,39 @@ def complete_photo_call(
     conn: Conn,
     call_id: int,
     *,
+    actor: str,
+    scenes_shot: int,
+    now: Stamp = None,
+) -> PhotoCall:
+    """Complete a photo call with its scenes shot."""
+    call = get_photo_call(conn, call_id)
+    if call.status != "planned":
+        raise conflict("photo_closed", "photo call is not planned")
+    if scenes_shot < 1:
+        raise conflict("photo_empty", "a photo call must shoot something")
+    return _CALLS.update(
+        conn,
+        call_id,
+        {"scenes_shot": scenes_shot, "status": "shot"},
+        actor,
+        now,
+    )
+
+
+def photo_call_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Planned against shot scenes for a production."""
+    photo_rows = query_dicts(
+        conn,
+        "SELECT scenes_planned, scenes_shot, status, photographer"
+        " FROM production_photo_calls WHERE production_id = ?",
+        (production_id,),
+    )
+    planned = sum(int(row["scenes_planned"]) for row in photo_rows)
+    shot = sum(int(row["scenes_shot"]) for row in photo_rows)
+    return {
+        "production_id": production_id,
+        "photo_calls": len(photo_rows),
+        "scenes_planned": planned,
+        "scenes_shot": shot,
+        "coverage_bp": share_bp(shot, planned),
+        "photographers": len(
