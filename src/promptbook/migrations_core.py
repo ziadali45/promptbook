@@ -815,3 +815,21 @@ MIGRATION_107 = (
     """,
     "CREATE INDEX setup_idx ON rehearsal_room_setups (rehearsal_id, layout)",
 )
+
+MIGRATION_108 = (
+    """
+    CREATE TABLE production_photo_calls (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        called_on TEXT NOT NULL,
+        photographer TEXT NOT NULL DEFAULT '',
+        scenes_planned INTEGER NOT NULL DEFAULT 0,
+        scenes_shot INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX photo_idx ON production_photo_calls (production_id, called_on)",
+)
