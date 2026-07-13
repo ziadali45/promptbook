@@ -22,6 +22,7 @@ from promptbook import (
     payment_plans,
     price_changes,
     refund_requests,
+    room_setups,
     royalty_statements,
     scene_timings,
     understudy_swaps,
@@ -320,4 +321,22 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("plan-summary", "payment plan summary",
      record_handler(lambda a, c: payment_plans.payment_plan_summary(
          require_conn(c))), args_with(())),
+    ("setup-plan", "plan a rehearsal room setup",
+     record_handler(lambda a, c: actor_call(
+         room_setups.plan_room_setup, c, a.rehearsal_id,
+         layout=a.layout or "thrust", chairs=a.chairs or 0,
+         tables=a.tables or 0, setup_minutes=a.setup_minutes or 0)),
+     args_with((("rehearsal_id", "int", None), ("layout", "text", None),
+                ("chairs", "int", None), ("tables", "int", None),
+                ("setup_minutes", "int", None)),
+               required=("rehearsal_id",))),
+    ("setup-advance", "ready or strike a room setup",
+     record_handler(lambda a, c: actor_call(
+         room_setups.advance_room_setup, c, a.id,
+         strike=a.strike == "yes")),
+     args_with((("id", "int", None), ("strike", "flag", None)),
+               required=("id",))),
+    ("setup-summary", "room setup summary for a production",
+     record_handler(lambda a, c: room_setups.room_setup_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
