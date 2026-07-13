@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_by
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -105,9 +106,7 @@ def first_aid_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    by_severity = {
-        severity: sum(1 for row in rows if row["severity"] == severity) for severity in SEVERITIES
-    }
+    by_severity = count_by(rows, "severity", SEVERITIES)
     return {
         "performance_id": performance_id,
         "incidents": len(rows),
