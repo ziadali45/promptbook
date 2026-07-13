@@ -28,3 +28,19 @@ def test_room_setup_summary(db: sqlite3.Connection, show: Production) -> None:
     setup = act(
         plan_room_setup,
         db,
+        evening.id,
+        layout="thrust",
+        chairs=20,
+        tables=2,
+        setup_minutes=35,
+    )
+    refuses("setup_planned", plan_room_setup, db, evening.id, layout="studio")
+    refuses("setup_not_ready", advance_room_setup, db, setup.id, strike=True)
+    act(advance_room_setup, db, setup.id)
+    refuses("setup_not_planned", advance_room_setup, db, setup.id)
+    act(advance_room_setup, db, setup.id, strike=True)
+    summary = room_setup_summary(db, show.id)
+    assert summary["setups"] == 1
+    assert summary["by_layout"]["thrust"] == 1
+    assert summary["setup_minutes"] == 35
+    assert summary["ready_bp"] == 10000
