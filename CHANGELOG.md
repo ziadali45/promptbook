@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.70.0] - 2024-12-28
+
+### Added
+
+- Performance latecomer holds (migration 105),
+  invoice payment plans (migration 106) with
+  instalment collection, and rehearsal room setups
+  (migration 107) with layout labour totals, plus CLI
+  leaves for all three.
+
 ## [0.69.0] - 2024-12-28
 
 ### Added

@@ -17,9 +17,12 @@ from promptbook import (
     grant_claims,
     invoice_reminders,
     late_arrivals,
+    latecomer_holds,
     load_ins,
+    payment_plans,
     price_changes,
     refund_requests,
+    room_setups,
     royalty_statements,
     scene_timings,
     understudy_swaps,
@@ -287,4 +290,53 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
      record_handler(lambda a, c: comp_approvals.comp_summary(
          require_conn(c), a.performance_id)),
      args_with((_PERF,), required=("performance_id",))),
+    ("hold-seats", "hold seats for latecomers",
+     record_handler(lambda a, c: actor_call(
+         latecomer_holds.hold_latecomer_seats, c, a.performance_id,
+         party_name=a.party_name, held_until=a.held_until,
+         seats=a.seats or 1)),
+     args_with((_PERF, ("party_name", "text", None),
+                ("held_until", "text", None), ("seats", "int", None)),
+               required=("performance_id", "party_name", "held_until"))),
+    ("hold-settle", "settle a latecomer hold",
+     record_handler(lambda a, c: actor_call(
+         latecomer_holds.settle_latecomer_hold, c, a.id,
+         outcome=a.outcome or "seated")),
+     args_with((("id", "int", None), ("outcome", "text", None)),
+               required=("id",))),
+    ("hold-summary", "latecomer hold summary",
+     record_handler(lambda a, c: latecomer_holds.latecomer_hold_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
+    ("plan-create", "create an invoice payment plan",
+     record_handler(lambda a, c: actor_call(
+         payment_plans.create_payment_plan, c, a.id,
+         instalments=a.instalments or 0, first_due_on=a.first_due_on)),
+     args_with((("id", "int", None), ("instalments", "int", None),
+                ("first_due_on", "text", None)),
+               required=("id", "instalments", "first_due_on"))),
+    ("plan-pay", "pay one plan instalment",
+     record_handler(lambda a, c: actor_call(
+         payment_plans.pay_instalment, c, a.id)), ID_ARGS),
+    ("plan-summary", "payment plan summary",
+     record_handler(lambda a, c: payment_plans.payment_plan_summary(
+         require_conn(c))), args_with(())),
+    ("setup-plan", "plan a rehearsal room setup",
+     record_handler(lambda a, c: actor_call(
+         room_setups.plan_room_setup, c, a.rehearsal_id,
+         layout=a.layout or "thrust", chairs=a.chairs or 0,
+         tables=a.tables or 0, setup_minutes=a.setup_minutes or 0)),
+     args_with((("rehearsal_id", "int", None), ("layout", "text", None),
+                ("chairs", "int", None), ("tables", "int", None),
+                ("setup_minutes", "int", None)),
+               required=("rehearsal_id",))),
+    ("setup-advance", "ready or strike a room setup",
+     record_handler(lambda a, c: actor_call(
+         room_setups.advance_room_setup, c, a.id,
+         strike=a.strike == "yes")),
+     args_with((("id", "int", None), ("strike", "flag", None)),
+               required=("id",))),
+    ("setup-summary", "room setup summary for a production",
+     record_handler(lambda a, c: room_setups.room_setup_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )

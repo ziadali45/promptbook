@@ -763,3 +763,55 @@ MIGRATION_104 = (
     """,
     "CREATE INDEX comp_idx ON ticket_comp_approvals (performance_id, status)",
 )
+
+MIGRATION_105 = (
+    """
+    CREATE TABLE performance_latecomer_holds (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        party_name TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        held_until TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'held',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX hold_idx ON performance_latecomer_holds (performance_id, status)",
+)
+
+MIGRATION_106 = (
+    """
+    CREATE TABLE invoice_payment_plans (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        instalments INTEGER NOT NULL DEFAULT 1,
+        instalment_cents INTEGER NOT NULL DEFAULT 0,
+        first_due_on TEXT NOT NULL,
+        paid_instalments INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX plan_idx ON invoice_payment_plans (invoice_id, status)",
+)
+
+MIGRATION_107 = (
+    """
+    CREATE TABLE rehearsal_room_setups (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        layout TEXT NOT NULL DEFAULT 'thrust',
+        chairs INTEGER NOT NULL DEFAULT 0,
+        tables INTEGER NOT NULL DEFAULT 0,
+        setup_minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX setup_idx ON rehearsal_room_setups (rehearsal_id, layout)",
+)

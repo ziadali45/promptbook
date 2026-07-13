@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.analytics_common import share_bp
+from promptbook.analytics_common import count_by, share_bp
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.invoices import get_invoice
@@ -104,10 +104,7 @@ def reminder_summary(conn: Conn) -> dict[str, Any]:
         (),
     )
     bounced = sum(1 for row in reminder_rows if row["status"] == "bounced")
-    by_channel = {
-        channel: sum(1 for row in reminder_rows if row["channel"] == channel)
-        for channel in REMINDER_CHANNELS
-    }
+    by_channel = count_by(reminder_rows, "channel", REMINDER_CHANNELS)
     return {
         "reminders": len(reminder_rows),
         "by_channel": by_channel,
