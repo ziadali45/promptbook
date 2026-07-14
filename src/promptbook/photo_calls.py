@@ -106,3 +106,6 @@ def photo_call_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "scenes_shot": shot,
         "coverage_bp": share_bp(shot, planned),
         "photographers": len(
+            {str(row["photographer"]) for row in photo_rows if row["photographer"]}
+        ),
+    }
