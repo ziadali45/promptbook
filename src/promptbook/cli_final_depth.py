@@ -20,6 +20,7 @@ from promptbook import (
     latecomer_holds,
     load_ins,
     payment_plans,
+    photo_calls,
     price_changes,
     refund_requests,
     room_setups,
@@ -338,5 +339,23 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
                required=("id",))),
     ("setup-summary", "room setup summary for a production",
      record_handler(lambda a, c: room_setups.room_setup_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("photo-plan", "plan a production photo call",
+     record_handler(lambda a, c: actor_call(
+         photo_calls.plan_photo_call, c, a.id, called_on=a.called_on,
+         photographer=a.photographer or "",
+         scenes_planned=a.scenes_planned or 0)),
+     args_with((("id", "int", None), ("called_on", "text", None),
+                ("photographer", "text", None),
+                ("scenes_planned", "int", None)),
+               required=("id", "called_on", "scenes_planned"))),
+    ("photo-complete", "complete a photo call",
+     record_handler(lambda a, c: actor_call(
+         photo_calls.complete_photo_call, c, a.id,
+         scenes_shot=a.scenes_shot or 0)),
+     args_with((("id", "int", None), ("scenes_shot", "int", None)),
+               required=("id", "scenes_shot"))),
+    ("photo-summary", "photo call summary for a production",
+     record_handler(lambda a, c: photo_calls.photo_call_summary(
          require_conn(c), a.id)), ID_ARGS),
 )
