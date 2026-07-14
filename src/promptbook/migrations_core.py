@@ -833,3 +833,21 @@ MIGRATION_108 = (
     """,
     "CREATE INDEX photo_idx ON production_photo_calls (production_id, called_on)",
 )
+
+MIGRATION_109 = (
+    """
+    CREATE TABLE box_office_discrepancies (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        reported_on TEXT NOT NULL,
+        expected_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        explained_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX discrepancy_idx ON box_office_discrepancies (performance_id, status)",
+)
