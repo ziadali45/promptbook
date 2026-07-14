@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -111,8 +112,8 @@ def cloakroom_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     return {
         "performance_id": performance_id,
         "tickets": len(rows),
-        "claimed": sum(1 for row in rows if row["status"] == "claimed"),
+        "claimed": count_status(rows, "claimed"),
         "unclaimed": len(unclaimed),
-        "still_checked": sum(1 for row in rows if row["status"] == "checked"),
+        "still_checked": count_status(rows, "checked"),
         "fees_cents": sum(int(row["fee_cents"]) for row in rows),
     }

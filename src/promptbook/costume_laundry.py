@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.costumes import get_costume
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
@@ -117,8 +118,8 @@ def laundry_turnaround(conn: Conn) -> dict[str, Any]:
     ]
     return {
         "runs": len(rows),
-        "out_now": sum(1 for row in rows if row["status"] == "sent"),
-        "lost": sum(1 for row in rows if row["status"] == "lost"),
+        "out_now": count_status(rows, "sent"),
+        "lost": count_status(rows, "lost"),
         "cost_cents": sum(int(row["cost_cents"]) for row in rows),
         "average_turnaround_days": sum(spans) / len(spans) if spans else 0,
         "slowest_turnaround_days": max(spans) if spans else 0,
