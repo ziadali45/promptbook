@@ -70,3 +70,39 @@ def report_discrepancy(
         },
         actor,
         now,
+    )
+
+
+def explain_discrepancy(
+    conn: Conn,
+    discrepancy_id: int,
+    *,
+    actor: str,
+    write_off: bool = False,
+    now: Stamp = None,
+) -> Discrepancy:
+    """Explain a discrepancy, or write it off with a name."""
+    discrepancy = get_discrepancy(conn, discrepancy_id)
+    if discrepancy.status != "open":
+        raise conflict("discrepancy_closed", "discrepancy already closed")
+    return _DISCREPANCIES.update(
+        conn,
+        discrepancy_id,
+        {
+            "status": "written_off" if write_off else "explained",
+            "explained_by": actor,
+        },
+        actor,
+        now,
+    )
+
+
+def discrepancy_summary(conn: Conn) -> dict[str, Any]:
+    """Open and explained till differences across performances."""
+    discrepancy_rows = query_dicts(
+        conn,
+        "SELECT expected_cents, counted_cents, status"
+        " FROM box_office_discrepancies",
+        (),
+    )
+    open_rows = [row for row in discrepancy_rows if row["status"] == "open"]
