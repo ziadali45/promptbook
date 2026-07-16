@@ -128,5 +128,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "box_office_discrepancies": ("id", "performance_id", "reported_on",
                                  "expected_cents", "counted_cents",
                                  "explained_by", "status", "notes"),
+    "performance_recording_consents": ("id", "production_id", "person_id",
+                                       "scope", "granted_on",
+                                       "expires_on", "status", "notes"),
 }
 # fmt: on
