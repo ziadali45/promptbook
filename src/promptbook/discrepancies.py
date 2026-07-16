@@ -106,3 +106,15 @@ def discrepancy_summary(conn: Conn) -> dict[str, Any]:
         (),
     )
     open_rows = [row for row in discrepancy_rows if row["status"] == "open"]
+    return {
+        "discrepancies": len(discrepancy_rows),
+        "open": len(open_rows),
+        "explained": count_status(discrepancy_rows, "explained"),
+        "open_variance_cents": sum(
+            int(row["counted_cents"]) - int(row["expected_cents"])
+            for row in open_rows
+        ),
+        "explained_bp": share_bp(
+            len(discrepancy_rows) - len(open_rows), len(discrepancy_rows)
+        ),
+    }
