@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -112,5 +113,5 @@ def float_variance(conn: Conn, production_id: int) -> dict[str, Any]:
         "over_counts": sum(1 for variance in variances if variance > 0),
         "net_variance_cents": sum(variances),
         "worst_shortfall_cents": min(variances) if variances else 0,
-        "disputed": sum(1 for row in rows if row["status"] == "disputed"),
+        "disputed": count_status(rows, "disputed"),
     }

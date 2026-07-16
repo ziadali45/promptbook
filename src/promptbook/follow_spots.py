@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -96,5 +97,5 @@ def follow_spot_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
             {str(row["target_role"]) for row in assigned if str(row["target_role"]).strip()}
         ),
         "without_position": sum(1 for row in assigned if not str(row["position"]).strip()),
-        "relieved": sum(1 for row in rows if row["status"] == "relieved"),
+        "relieved": count_status(rows, "relieved"),
     }
