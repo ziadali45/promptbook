@@ -70,3 +70,39 @@ def grant_recording_consent(
         "SELECT id FROM performance_recording_consents"
         " WHERE production_id = ? AND person_id = ? AND scope = ?"
         " AND status = 'granted'",
+        (production.id, person.id, scope),
+    )
+    if existing:
+        raise conflict("consent_granted", "consent already granted")
+    return _CONSENTS.create(
+        conn,
+        {
+            "production_id": production.id,
+            "person_id": person.id,
+            "scope": scope,
+            "granted_on": granted,
+            "expires_on": expires,
+            "status": "granted",
+        },
+        actor,
+        now,
+    )
+
+
+def withdraw_recording_consent(
+    conn: Conn, consent_id: int, *, actor: str, now: Stamp = None
+) -> RecordingConsent:
+    """Withdraw a granted recording consent."""
+    consent = get_recording_consent(conn, consent_id)
+    if consent.status != "granted":
+        raise conflict("consent_not_granted", "consent is not granted")
+    return _CONSENTS.update(conn, consent_id, {"status": "withdrawn"}, actor, now)
+
+
+def recording_consent_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Consent coverage by scope for one production."""
+    consent_rows = query_dicts(
+        conn,
+        "SELECT scope, status, person_id"
+        " FROM performance_recording_consents WHERE production_id = ?",
+        (production_id,),
