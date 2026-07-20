@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
@@ -100,7 +101,7 @@ def petty_cash_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "total_cents": total,
         "unreceipted_cents": unreceipted,
         "unreceipted_bp": int(unreceipted * 10000 / total) if total else 0,
-        "queried": sum(1 for row in rows if row["status"] == "queried"),
+        "queried": count_status(rows, "queried"),
         "top_category": top[0],
         "top_category_cents": top[1],
     }
