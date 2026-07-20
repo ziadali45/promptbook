@@ -106,3 +106,13 @@ def recording_consent_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "SELECT scope, status, person_id"
         " FROM performance_recording_consents WHERE production_id = ?",
         (production_id,),
+    )
+    granted_rows = [row for row in consent_rows if row["status"] == "granted"]
+    return {
+        "production_id": production_id,
+        "consents": len(consent_rows),
+        "granted": len(granted_rows),
+        "by_scope": count_by(granted_rows, "scope", CONSENT_SCOPES),
+        "people_covered": len({int(row["person_id"]) for row in granted_rows}),
+        "granted_bp": share_bp(len(granted_rows), len(consent_rows)),
+    }
