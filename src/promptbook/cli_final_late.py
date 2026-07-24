@@ -48,3 +48,53 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
          decided_on=a.decided_on, approve=a.approve != "no")),
      args_with((("id", "int", None), ("approver", "text", None),
                 ("decided_on", "text", None), ("approve", "flag", None)),
+               required=("id", "approver", "decided_on"))),
+    ("bill-approval-summary", "bill approval summary",
+     record_handler(lambda a, c: bill_approvals.bill_approval_summary(
+         require_conn(c))), args_with(())),
+    ("budget-review", "review a production budget",
+     record_handler(lambda a, c: actor_call(
+         budget_reviews.review_production_budget, c, a.id,
+         reviewed_on=a.reviewed_on, reviewer=a.reviewer)),
+     args_with((("id", "int", None), ("reviewed_on", "text", None),
+                ("reviewer", "text", None)),
+               required=("id", "reviewed_on", "reviewer"))),
+    ("budget-review-close", "close a budget review",
+     record_handler(lambda a, c: actor_call(
+         budget_reviews.close_budget_review, c, a.id)), ID_ARGS),
+    ("budget-review-summary", "budget review summary",
+     record_handler(lambda a, c: budget_reviews.budget_review_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("comp-request", "request complimentary tickets",
+     record_handler(lambda a, c: actor_call(
+         comp_approvals.request_comp_tickets, c, a.performance_id,
+         seats=a.seats or 1, reason=a.reason or "press")),
+     args_with((_PERF, ("seats", "int", None), ("reason", "text", None)),
+               required=("performance_id",))),
+    ("comp-decide", "approve or refuse comp tickets",
+     record_handler(lambda a, c: actor_call(
+         comp_approvals.decide_comp_tickets, c, a.id,
+         approve=a.approve != "no")),
+     args_with((("id", "int", None), ("approve", "flag", None)),
+               required=("id",))),
+    ("comp-summary", "comp ticket summary",
+     record_handler(lambda a, c: comp_approvals.comp_summary(
+         require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
+    ("hold-seats", "hold seats for latecomers",
+     record_handler(lambda a, c: actor_call(
+         latecomer_holds.hold_latecomer_seats, c, a.performance_id,
+         party_name=a.party_name, held_until=a.held_until,
+         seats=a.seats or 1)),
+     args_with((_PERF, ("party_name", "text", None),
+                ("held_until", "text", None), ("seats", "int", None)),
+               required=("performance_id", "party_name", "held_until"))),
+    ("hold-settle", "settle a latecomer hold",
+     record_handler(lambda a, c: actor_call(
+         latecomer_holds.settle_latecomer_hold, c, a.id,
+         outcome=a.outcome or "seated")),
+     args_with((("id", "int", None), ("outcome", "text", None)),
+               required=("id",))),
+    ("hold-summary", "latecomer hold summary",
+     record_handler(lambda a, c: latecomer_holds.latecomer_hold_summary(
+         require_conn(c), a.performance_id)),
