@@ -98,3 +98,53 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
     ("hold-summary", "latecomer hold summary",
      record_handler(lambda a, c: latecomer_holds.latecomer_hold_summary(
          require_conn(c), a.performance_id)),
+     args_with((_PERF,), required=("performance_id",))),
+    ("plan-create", "create an invoice payment plan",
+     record_handler(lambda a, c: actor_call(
+         payment_plans.create_payment_plan, c, a.id,
+         instalments=a.instalments or 0, first_due_on=a.first_due_on)),
+     args_with((("id", "int", None), ("instalments", "int", None),
+                ("first_due_on", "text", None)),
+               required=("id", "instalments", "first_due_on"))),
+    ("plan-pay", "pay one plan instalment",
+     record_handler(lambda a, c: actor_call(
+         payment_plans.pay_instalment, c, a.id)), ID_ARGS),
+    ("plan-summary", "payment plan summary",
+     record_handler(lambda a, c: payment_plans.payment_plan_summary(
+         require_conn(c))), args_with(())),
+    ("setup-plan", "plan a rehearsal room setup",
+     record_handler(lambda a, c: actor_call(
+         room_setups.plan_room_setup, c, a.rehearsal_id,
+         layout=a.layout or "thrust", chairs=a.chairs or 0,
+         tables=a.tables or 0, setup_minutes=a.setup_minutes or 0)),
+     args_with((("rehearsal_id", "int", None), ("layout", "text", None),
+                ("chairs", "int", None), ("tables", "int", None),
+                ("setup_minutes", "int", None)),
+               required=("rehearsal_id",))),
+    ("setup-advance", "ready or strike a room setup",
+     record_handler(lambda a, c: actor_call(
+         room_setups.advance_room_setup, c, a.id,
+         strike=a.strike == "yes")),
+     args_with((("id", "int", None), ("strike", "flag", None)),
+               required=("id",))),
+    ("setup-summary", "room setup summary for a production",
+     record_handler(lambda a, c: room_setups.room_setup_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("photo-plan", "plan a production photo call",
+     record_handler(lambda a, c: actor_call(
+         photo_calls.plan_photo_call, c, a.id, called_on=a.called_on,
+         photographer=a.photographer or "",
+         scenes_planned=a.scenes_planned or 0)),
+     args_with((("id", "int", None), ("called_on", "text", None),
+                ("photographer", "text", None),
+                ("scenes_planned", "int", None)),
+               required=("id", "called_on", "scenes_planned"))),
+    ("photo-complete", "complete a photo call",
+     record_handler(lambda a, c: actor_call(
+         photo_calls.complete_photo_call, c, a.id,
+         scenes_shot=a.scenes_shot or 0)),
+     args_with((("id", "int", None), ("scenes_shot", "int", None)),
+               required=("id", "scenes_shot"))),
+    ("photo-summary", "photo call summary for a production",
+     record_handler(lambda a, c: photo_calls.photo_call_summary(
+         require_conn(c), a.id)), ID_ARGS),
