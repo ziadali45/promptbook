@@ -72,6 +72,7 @@ from promptbook.cli_front import (
     SHIFT_LEAVES,
 )
 from promptbook.cli_final_depth import FINAL_DEPTH_LEAVES
+from promptbook.cli_final_late import FINAL_LATE_LEAVES
 from promptbook.cli_front_depth import FRONT_DEPTH_LEAVES
 from promptbook.cli_funding import (
     DONATION_LEAVES,
@@ -167,7 +168,8 @@ _GROUPS: tuple[tuple[str, str, tuple[Leaf, ...]], ...] = (
         + CORE_REPORT_LEAVES
         + SHOW_DEPTH_LEAVES
         + FRONT_DEPTH_LEAVES
-        + FINAL_DEPTH_LEAVES,
+        + FINAL_DEPTH_LEAVES
+        + FINAL_LATE_LEAVES,
     ),
     ("people", "people register", PEOPLE_LEAVES),
     ("rehearsals", "rehearsal scheduling", REHEARSAL_LEAVES),
