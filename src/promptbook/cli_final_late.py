@@ -148,3 +148,23 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
     ("photo-summary", "photo call summary for a production",
      record_handler(lambda a, c: photo_calls.photo_call_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("discrepancy-report", "report a till discrepancy",
+     record_handler(lambda a, c: actor_call(
+         discrepancies.report_discrepancy, c, a.performance_id,
+         reported_on=a.reported_on,
+         expected_cents=a.expected_cents or 0,
+         counted_cents=a.counted_cents or 0)),
+     args_with((_PERF, ("reported_on", "text", None),
+                ("expected_cents", "int", None),
+                ("counted_cents", "int", None)),
+               required=("performance_id", "reported_on"))),
+    ("discrepancy-explain", "explain a till discrepancy",
+     record_handler(lambda a, c: actor_call(
+         discrepancies.explain_discrepancy, c, a.id,
+         write_off=a.write_off == "yes")),
+     args_with((("id", "int", None), ("write_off", "flag", None)),
+               required=("id",))),
+    ("discrepancy-summary", "till discrepancy summary",
+     record_handler(lambda a, c: discrepancies.discrepancy_summary(
+         require_conn(c))), args_with(())),
+)
