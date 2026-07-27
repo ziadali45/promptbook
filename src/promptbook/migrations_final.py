@@ -48,3 +48,53 @@ MIGRATION_92 = (
     """
     CREATE TABLE rehearsal_fight_calls (
         id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        fight_director TEXT NOT NULL DEFAULT '',
+        participants INTEGER NOT NULL DEFAULT 0,
+        weapons_checked INTEGER NOT NULL DEFAULT 0,
+        duration_minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX fight_call_idx ON rehearsal_fight_calls (rehearsal_id, status)",
+)
+
+MIGRATION_93 = (
+    """
+    CREATE TABLE royalty_statements (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        period_label TEXT NOT NULL,
+        gross_cents INTEGER NOT NULL DEFAULT 0,
+        rate_bp INTEGER NOT NULL DEFAULT 0,
+        royalty_cents INTEGER NOT NULL DEFAULT 0,
+        issued_on TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX royalty_idx ON royalty_statements (production_id, period_label)",
+)
+
+MIGRATION_94 = (
+    """
+    CREATE TABLE invoice_reminders (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        sent_on TEXT NOT NULL,
+        channel TEXT NOT NULL DEFAULT 'email',
+        amount_due_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'sent',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX reminder_idx ON invoice_reminders (invoice_id, sent_on)",
+)
+
+MIGRATION_95 = (
