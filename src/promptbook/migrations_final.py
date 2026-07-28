@@ -298,3 +298,53 @@ MIGRATION_106 = (
         instalments INTEGER NOT NULL DEFAULT 1,
         instalment_cents INTEGER NOT NULL DEFAULT 0,
         first_due_on TEXT NOT NULL,
+        paid_instalments INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX plan_idx ON invoice_payment_plans (invoice_id, status)",
+)
+
+MIGRATION_107 = (
+    """
+    CREATE TABLE rehearsal_room_setups (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        layout TEXT NOT NULL DEFAULT 'thrust',
+        chairs INTEGER NOT NULL DEFAULT 0,
+        tables INTEGER NOT NULL DEFAULT 0,
+        setup_minutes INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX setup_idx ON rehearsal_room_setups (rehearsal_id, layout)",
+)
+
+MIGRATION_108 = (
+    """
+    CREATE TABLE production_photo_calls (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        called_on TEXT NOT NULL,
+        photographer TEXT NOT NULL DEFAULT '',
+        scenes_planned INTEGER NOT NULL DEFAULT 0,
+        scenes_shot INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX photo_idx ON production_photo_calls (production_id, called_on)",
+)
+
+MIGRATION_109 = (
+    """
+    CREATE TABLE box_office_discrepancies (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
