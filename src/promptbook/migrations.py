@@ -53,6 +53,8 @@ from promptbook.migrations_core import (
     MIGRATION_87,
     MIGRATION_88,
     MIGRATION_89,
+)
+from promptbook.migrations_final import (
     MIGRATION_90,
     MIGRATION_91,
     MIGRATION_92,
