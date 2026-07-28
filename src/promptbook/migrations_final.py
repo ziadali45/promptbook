@@ -198,3 +198,53 @@ MIGRATION_100 = (
         status TEXT NOT NULL DEFAULT 'timed',
         notes TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX timing_idx ON rehearsal_scene_timings (rehearsal_id, scene_id)",
+)
+
+MIGRATION_101 = (
+    """
+    CREATE TABLE performance_crew_calls (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        department TEXT NOT NULL,
+        call_at TEXT NOT NULL,
+        headcount INTEGER NOT NULL DEFAULT 0,
+        arrived_count INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'called',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX crew_idx ON performance_crew_calls (performance_id, department)",
+)
+
+MIGRATION_102 = (
+    """
+    CREATE TABLE bill_approvals (
+        id INTEGER PRIMARY KEY,
+        bill_id INTEGER NOT NULL REFERENCES bills (id),
+        approver TEXT NOT NULL,
+        decided_on TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'approved',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX approval_idx ON bill_approvals (bill_id, status)",
+)
+
+MIGRATION_103 = (
+    """
+    CREATE TABLE production_budget_reviews (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        reviewed_on TEXT NOT NULL,
+        reviewer TEXT NOT NULL,
+        planned_cents INTEGER NOT NULL DEFAULT 0,
+        actual_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'reviewed',
