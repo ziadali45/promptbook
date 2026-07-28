@@ -98,3 +98,53 @@ MIGRATION_94 = (
 )
 
 MIGRATION_95 = (
+    """
+    CREATE TABLE rehearsal_late_arrivals (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        minutes_late INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL DEFAULT 'transport',
+        excused INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'recorded',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX late_idx ON rehearsal_late_arrivals (rehearsal_id, person_id)",
+)
+
+MIGRATION_96 = (
+    """
+    CREATE TABLE box_office_shifts (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        cashier TEXT NOT NULL,
+        opened_at TEXT NOT NULL,
+        closed_at TEXT,
+        expected_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX shift_idx ON box_office_shifts (performance_id, cashier)",
+)
+
+MIGRATION_97 = (
+    """
+    CREATE TABLE production_load_ins (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        venue_id INTEGER NOT NULL REFERENCES venues (id),
+        load_in_on TEXT NOT NULL,
+        crew_size INTEGER NOT NULL DEFAULT 0,
+        truck_count INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
