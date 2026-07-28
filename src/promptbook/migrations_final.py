@@ -248,3 +248,53 @@ MIGRATION_103 = (
         planned_cents INTEGER NOT NULL DEFAULT 0,
         actual_cents INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'reviewed',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX review_idx ON production_budget_reviews (production_id, reviewed_on)",
+)
+
+MIGRATION_104 = (
+    """
+    CREATE TABLE ticket_comp_approvals (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        requested_by TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        reason TEXT NOT NULL DEFAULT 'press',
+        approved_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX comp_idx ON ticket_comp_approvals (performance_id, status)",
+)
+
+MIGRATION_105 = (
+    """
+    CREATE TABLE performance_latecomer_holds (
+        id INTEGER PRIMARY KEY,
+        performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        party_name TEXT NOT NULL,
+        seats INTEGER NOT NULL DEFAULT 1,
+        held_until TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'held',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX hold_idx ON performance_latecomer_holds (performance_id, status)",
+)
+
+MIGRATION_106 = (
+    """
+    CREATE TABLE invoice_payment_plans (
+        id INTEGER PRIMARY KEY,
+        invoice_id INTEGER NOT NULL REFERENCES invoices (id),
+        instalments INTEGER NOT NULL DEFAULT 1,
+        instalment_cents INTEGER NOT NULL DEFAULT 0,
+        first_due_on TEXT NOT NULL,
