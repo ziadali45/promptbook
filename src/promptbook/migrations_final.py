@@ -348,3 +348,33 @@ MIGRATION_109 = (
     CREATE TABLE box_office_discrepancies (
         id INTEGER PRIMARY KEY,
         performance_id INTEGER NOT NULL
+            REFERENCES performances (id),
+        reported_on TEXT NOT NULL,
+        expected_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        explained_by TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX discrepancy_idx ON box_office_discrepancies (performance_id, status)",
+)
+
+MIGRATION_110 = (
+    """
+    CREATE TABLE performance_recording_consents (
+        id INTEGER PRIMARY KEY,
+        production_id INTEGER NOT NULL
+            REFERENCES productions (id),
+        person_id INTEGER NOT NULL REFERENCES people (id),
+        scope TEXT NOT NULL DEFAULT 'archive',
+        granted_on TEXT NOT NULL,
+        expires_on TEXT,
+        status TEXT NOT NULL DEFAULT 'granted',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX consent_idx ON performance_recording_consents (production_id, person_id)",
+)
