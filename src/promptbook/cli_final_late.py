@@ -16,6 +16,7 @@ from promptbook import (
     latecomer_holds,
     payment_plans,
     photo_calls,
+    recording_consents,
     room_setups,
 )
 from promptbook.cli_core import actor_call, record_handler, require_conn
@@ -167,4 +168,20 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
     ("discrepancy-summary", "till discrepancy summary",
      record_handler(lambda a, c: discrepancies.discrepancy_summary(
          require_conn(c))), args_with(())),
+    ("consent-grant", "grant a recording consent",
+     record_handler(lambda a, c: actor_call(
+         recording_consents.grant_recording_consent, c, a.id,
+         a.person_id, granted_on=a.granted_on,
+         scope=a.scope or "archive", expires_on=a.expires_on)),
+     args_with((("id", "int", None), ("person_id", "int", None),
+                ("granted_on", "text", None), ("scope", "text", None),
+                ("expires_on", "text", None)),
+               required=("id", "person_id", "granted_on"))),
+    ("consent-withdraw", "withdraw a recording consent",
+     record_handler(lambda a, c: actor_call(
+         recording_consents.withdraw_recording_consent, c, a.id)),
+     ID_ARGS),
+    ("consent-summary", "recording consent summary",
+     record_handler(lambda a, c: recording_consents.recording_consent_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
