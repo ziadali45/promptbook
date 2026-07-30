@@ -122,5 +122,14 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "rehearsal_room_setups": ("id", "rehearsal_id", "layout", "chairs",
                               "tables", "setup_minutes", "status",
                               "notes"),
+    "production_photo_calls": ("id", "production_id", "called_on",
+                               "photographer", "scenes_planned",
+                               "scenes_shot", "status", "notes"),
+    "box_office_discrepancies": ("id", "performance_id", "reported_on",
+                                 "expected_cents", "counted_cents",
+                                 "explained_by", "status", "notes"),
+    "performance_recording_consents": ("id", "production_id", "person_id",
+                                       "scope", "granted_on",
+                                       "expires_on", "status", "notes"),
 }
 # fmt: on

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.props import get_prop
@@ -127,8 +128,8 @@ def prop_repair_summary(conn: Conn) -> dict[str, Any]:
     ]
     return {
         "repairs": len(rows),
-        "open_repairs": sum(1 for row in rows if row["status"] == "reported"),
-        "written_off": sum(1 for row in rows if row["status"] == "written_off"),
+        "open_repairs": count_status(rows, "reported"),
+        "written_off": count_status(rows, "written_off"),
         "cost_cents": sum(int(row["cost_cents"]) for row in rows),
         "average_days_out": sum(spans) / len(spans) if spans else 0,
         "slowest_days_out": max(spans) if spans else 0,

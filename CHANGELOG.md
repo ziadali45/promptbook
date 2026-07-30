@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.71.0] - 2024-12-28
+
+### Added
+
+- Production photo calls (migration 108), box office
+  discrepancies (migration 109), and performance
+  recording consents (migration 110), plus CLI leaves.
+  Final-depth CLI leaves and migrations 90+ split into
+  their own modules.
+
 ## [0.70.0] - 2024-12-28
 
 ### Added

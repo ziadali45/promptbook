@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
@@ -113,7 +114,7 @@ def stage_door_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         "signins": len(rows),
         "people": len({int(row["person_id"]) for row in rows}),
         "in_building": len(inside),
-        "signed_out": sum(1 for row in rows if row["status"] == "signed_out"),
+        "signed_out": count_status(rows, "signed_out"),
         "earliest_signin": str(rows[0]["signed_in_at"]) if rows else "",
         "latest_signin": str(rows[-1]["signed_in_at"]) if rows else "",
     }

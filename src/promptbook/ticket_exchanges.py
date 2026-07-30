@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -104,5 +105,5 @@ def exchange_summary(conn: Conn, production_id: int) -> dict[str, Any]:
             if completed
             else 0
         ),
-        "reversed": sum(1 for row in rows if row["status"] == "reversed"),
+        "reversed": count_status(rows, "reversed"),
     }

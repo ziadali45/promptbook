@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -102,7 +103,7 @@ def interval_order_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     return {
         "performance_id": performance_id,
         "orders": len(rows),
-        "collected": sum(1 for row in rows if row["status"] == "collected"),
+        "collected": count_status(rows, "collected"),
         "unclaimed": len(unclaimed),
         "unclaimed_bp": int(len(unclaimed) * 10000 / len(rows)) if rows else 0,
         "takings_cents": sum(int(row["total_cents"]) for row in rows),

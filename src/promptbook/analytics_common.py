@@ -66,3 +66,8 @@ def count_by(
         choice: sum(1 for row in rows if row[field] == choice)
         for choice in choices
     }
+
+
+def count_status(rows: list[dict[str, Any]], status: str) -> int:
+    """Count summary rows carrying one status value."""
+    return sum(1 for row in rows if row["status"] == status)

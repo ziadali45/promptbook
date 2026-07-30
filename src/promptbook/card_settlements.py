@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -99,5 +100,5 @@ def card_fee_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "fees_cents": fees,
         "net_cents": sum(int(row["net_cents"]) for row in rows),
         "fee_bp": int(fees * 10000 / gross) if gross else 0,
-        "queried": sum(1 for row in rows if row["status"] == "queried"),
+        "queried": count_status(rows, "queried"),
     }

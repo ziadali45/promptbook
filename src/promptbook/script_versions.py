@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.productions import get_production
@@ -101,6 +102,6 @@ def script_version_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "current_label": str(current["version_label"]) if current else "",
         "current_pages": current_pages,
         "page_change": current_pages - first_pages if rows else 0,
-        "superseded": sum(1 for row in rows if row["status"] == "superseded"),
-        "locked": sum(1 for row in rows if row["status"] == "locked"),
+        "superseded": count_status(rows, "superseded"),
+        "locked": count_status(rows, "locked"),
     }

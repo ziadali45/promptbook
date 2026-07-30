@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from promptbook.analytics_common import count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.people import get_person
@@ -98,5 +99,5 @@ def quick_change_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "actors": len({int(row["person_id"]) for row in rows}),
         "dressers": len({str(row["dresser"]) for row in rows if str(row["dresser"]).strip()}),
         "unassigned": sum(1 for row in rows if not str(row["dresser"]).strip()),
-        "rehearsed": sum(1 for row in rows if row["status"] == "rehearsed"),
+        "rehearsed": count_status(rows, "rehearsed"),
     }
