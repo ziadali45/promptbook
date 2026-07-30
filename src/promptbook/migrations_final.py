@@ -378,3 +378,19 @@ MIGRATION_110 = (
     """,
     "CREATE INDEX consent_idx ON performance_recording_consents (production_id, person_id)",
 )
+
+MIGRATION_111 = (
+    """
+    CREATE TABLE finance_cash_counts (
+        id INTEGER PRIMARY KEY,
+        counted_on TEXT NOT NULL,
+        counted_by TEXT NOT NULL,
+        expected_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'counted',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX cash_idx ON finance_cash_counts (counted_on, status)",
+)

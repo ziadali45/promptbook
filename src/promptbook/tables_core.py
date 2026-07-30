@@ -131,5 +131,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "performance_recording_consents": ("id", "production_id", "person_id",
                                        "scope", "granted_on",
                                        "expires_on", "status", "notes"),
+    "finance_cash_counts": ("id", "counted_on", "counted_by",
+                            "expected_cents", "counted_cents",
+                            "status", "notes"),
 }
 # fmt: on
