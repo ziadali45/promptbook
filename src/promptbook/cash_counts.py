@@ -34,3 +34,39 @@ get_cash_count = _COUNTS.get
 list_cash_counts = _COUNTS.lister(
     "counted_on", "status", COUNT_STATUSES, active=False
 )
+
+
+def record_cash_count(
+    conn: Conn,
+    *,
+    actor: str,
+    counted_on: str,
+    counted_by: str,
+    expected_cents: int,
+    counted_cents: int,
+    now: Stamp = None,
+) -> CashCount:
+    """Record a safe count against the expected balance."""
+    if not counted_by.strip():
+        raise validation("count_counter", "counter is required")
+    if expected_cents < 0 or counted_cents < 0:
+        raise validation("count_amounts", "amounts cannot be negative")
+    variance = counted_cents - expected_cents
+    return _COUNTS.create(
+        conn,
+        {
+            "counted_on": parse_date("counted_on", counted_on).isoformat(),
+            "counted_by": counted_by.strip(),
+            "expected_cents": expected_cents,
+            "counted_cents": counted_cents,
+            "status": "flagged" if variance else "counted",
+        },
+        actor,
+        now,
+    )
+
+
+def verify_cash_count(
+    conn: Conn, count_id: int, *, actor: str, now: Stamp = None
+) -> CashCount:
+    """Verify a cash count with a second pair of eyes."""
