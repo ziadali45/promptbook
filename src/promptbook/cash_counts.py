@@ -70,3 +70,30 @@ def verify_cash_count(
     conn: Conn, count_id: int, *, actor: str, now: Stamp = None
 ) -> CashCount:
     """Verify a cash count with a second pair of eyes."""
+    count = get_cash_count(conn, count_id)
+    if count.status == "verified":
+        raise conflict("count_verified", "cash count already verified")
+    if actor == count.counted_by:
+        raise conflict("count_self", "counter cannot verify their own count")
+    return _COUNTS.update(conn, count_id, {"status": "verified"}, actor, now)
+
+
+def cash_count_summary(conn: Conn) -> dict[str, Any]:
+    """Cash count variances and verification coverage."""
+    count_rows = query_dicts(
+        conn,
+        "SELECT expected_cents, counted_cents, status"
+        " FROM finance_cash_counts",
+        (),
+    )
+    verified = count_status(count_rows, "verified")
+    return {
+        "counts": len(count_rows),
+        "flagged": count_status(count_rows, "flagged"),
+        "verified": verified,
+        "variance_cents": sum(
+            int(row["counted_cents"]) - int(row["expected_cents"])
+            for row in count_rows
+        ),
+        "verified_bp": share_bp(verified, len(count_rows)),
+    }
