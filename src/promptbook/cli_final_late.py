@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from promptbook import (
     bill_approvals,
+    cash_counts,
     budget_reviews,
     comp_approvals,
     crew_calls,
@@ -184,4 +185,20 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
     ("consent-summary", "recording consent summary",
      record_handler(lambda a, c: recording_consents.recording_consent_summary(
          require_conn(c), a.id)), ID_ARGS),
+    ("cash-count", "record a finance cash count",
+     record_handler(lambda a, c: actor_call(
+         cash_counts.record_cash_count, c, counted_on=a.counted_on,
+         counted_by=a.counted_by,
+         expected_cents=a.expected_cents or 0,
+         counted_cents=a.counted_cents or 0)),
+     args_with((("counted_on", "text", None), ("counted_by", "text", None),
+                ("expected_cents", "int", None),
+                ("counted_cents", "int", None)),
+               required=("counted_on", "counted_by"))),
+    ("cash-verify", "verify a cash count",
+     record_handler(lambda a, c: actor_call(
+         cash_counts.verify_cash_count, c, a.id)), ID_ARGS),
+    ("cash-summary", "cash count summary",
+     record_handler(lambda a, c: cash_counts.cash_count_summary(
+         require_conn(c))), args_with(())),
 )
