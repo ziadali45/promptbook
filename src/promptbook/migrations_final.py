@@ -394,3 +394,20 @@ MIGRATION_111 = (
     """,
     "CREATE INDEX cash_idx ON finance_cash_counts (counted_on, status)",
 )
+
+MIGRATION_112 = (
+    """
+    CREATE TABLE ticket_seat_upgrades (
+        id INTEGER PRIMARY KEY,
+        sale_id INTEGER NOT NULL REFERENCES ticket_sales (id),
+        upgraded_on TEXT NOT NULL,
+        from_section TEXT NOT NULL DEFAULT '',
+        to_section TEXT NOT NULL DEFAULT '',
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'applied',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX upgrade_idx ON ticket_seat_upgrades (sale_id, status)",
+)

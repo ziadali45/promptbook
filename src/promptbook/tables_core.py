@@ -134,5 +134,8 @@ TABLES_CORE: dict[str, tuple[str, ...]] = {
     "finance_cash_counts": ("id", "counted_on", "counted_by",
                             "expected_cents", "counted_cents",
                             "status", "notes"),
+    "ticket_seat_upgrades": ("id", "sale_id", "upgraded_on",
+                             "from_section", "to_section", "fee_cents",
+                             "status", "notes"),
 }
 # fmt: on
