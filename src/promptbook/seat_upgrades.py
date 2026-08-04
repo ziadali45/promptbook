@@ -34,3 +34,39 @@ class SeatUpgrade(TimestampedRecord):
 _UPGRADES = Family("ticket_seat_upgrades", SeatUpgrade, "seat_upgrade")
 get_seat_upgrade = _UPGRADES.get
 list_seat_upgrades = _UPGRADES.child_lister(
+    get_sale, "sale_id", "upgraded_on", status_choices=UPGRADE_STATUSES
+)
+
+
+def upgrade_seats(
+    conn: Conn,
+    sale_id: int,
+    *,
+    actor: str,
+    upgraded_on: str,
+    from_section: str,
+    to_section: str,
+    fee_cents: int = 0,
+    now: Stamp = None,
+) -> SeatUpgrade:
+    """Move a sale to a better section for a fee."""
+    sale = get_sale(conn, sale_id)
+    if not from_section.strip() or not to_section.strip():
+        raise validation("upgrade_sections", "both sections are required")
+    if from_section.strip() == to_section.strip():
+        raise conflict("upgrade_same", "upgrade needs a different section")
+    if fee_cents < 0:
+        raise validation("upgrade_fee", "fee cannot be negative")
+    return _UPGRADES.create(
+        conn,
+        {
+            "sale_id": sale.id,
+            "upgraded_on": parse_date("upgraded_on", upgraded_on).isoformat(),
+            "from_section": from_section.strip(),
+            "to_section": to_section.strip(),
+            "fee_cents": fee_cents,
+            "status": "applied",
+        },
+        actor,
+        now,
+    )
