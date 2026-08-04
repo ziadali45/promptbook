@@ -70,3 +70,31 @@ def upgrade_seats(
         actor,
         now,
     )
+
+
+def reverse_seat_upgrade(
+    conn: Conn, upgrade_id: int, *, actor: str, now: Stamp = None
+) -> SeatUpgrade:
+    """Reverse a seat upgrade, keeping its record."""
+    upgrade = get_seat_upgrade(conn, upgrade_id)
+    if upgrade.status != "applied":
+        raise conflict("upgrade_reversed", "seat upgrade already reversed")
+    return _UPGRADES.update(conn, upgrade_id, {"status": "reversed"}, actor, now)
+
+
+def seat_upgrade_summary(conn: Conn) -> dict[str, Any]:
+    """Upgrade fees kept against upgrades reversed."""
+    upgrade_rows = query_dicts(
+        conn,
+        "SELECT fee_cents, status, to_section FROM ticket_seat_upgrades",
+        (),
+    )
+    applied = [row for row in upgrade_rows if row["status"] == "applied"]
+    return {
+        "upgrades": len(upgrade_rows),
+        "applied": len(applied),
+        "reversed": count_status(upgrade_rows, "reversed"),
+        "fees_kept_cents": sum(int(row["fee_cents"]) for row in applied),
+        "sections": sorted({str(row["to_section"]) for row in applied}),
+        "applied_bp": share_bp(len(applied), len(upgrade_rows)),
+    }
