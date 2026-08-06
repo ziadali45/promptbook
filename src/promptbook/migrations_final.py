@@ -411,3 +411,21 @@ MIGRATION_112 = (
     """,
     "CREATE INDEX upgrade_idx ON ticket_seat_upgrades (sale_id, status)",
 )
+
+MIGRATION_113 = (
+    """
+    CREATE TABLE rehearsal_warmups (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        led_by TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'vocal',
+        minutes INTEGER NOT NULL DEFAULT 0,
+        participants INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX warmup_idx ON rehearsal_warmups (rehearsal_id, kind)",
+)
