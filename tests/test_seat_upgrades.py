@@ -28,3 +28,36 @@ def test_seat_upgrade_summary(db: sqlite3.Connection) -> None:
     )
     booking = act(
         sell_tickets,
+        db,
+        upgrade_performance,
+        balcony.id,
+        sold_on="2027-02-01",
+        quantity=2,
+    )
+    refuses(
+        "upgrade_same",
+        upgrade_seats,
+        db,
+        booking.id,
+        upgraded_on="2027-02-15",
+        from_section="balcony",
+        to_section="balcony",
+    )
+    moved = act(
+        upgrade_seats,
+        db,
+        booking.id,
+        upgraded_on="2027-02-15",
+        from_section="balcony",
+        to_section="stalls",
+        fee_cents=1200,
+    )
+    summary = seat_upgrade_summary(db)
+    assert summary["fees_kept_cents"] == 1200
+    assert summary["sections"] == ["stalls"]
+    assert summary["applied_bp"] == 10000
+    act(reverse_seat_upgrade, db, moved.id)
+    refuses("upgrade_reversed", reverse_seat_upgrade, db, moved.id)
+    after = seat_upgrade_summary(db)
+    assert after["fees_kept_cents"] == 0
+    assert after["reversed"] == 1
