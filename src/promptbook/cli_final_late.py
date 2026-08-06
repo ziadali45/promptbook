@@ -19,6 +19,7 @@ from promptbook import (
     photo_calls,
     recording_consents,
     room_setups,
+    seat_upgrades,
 )
 from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
@@ -200,5 +201,21 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
          cash_counts.verify_cash_count, c, a.id)), ID_ARGS),
     ("cash-summary", "cash count summary",
      record_handler(lambda a, c: cash_counts.cash_count_summary(
+         require_conn(c))), args_with(())),
+    ("seat-upgrade", "upgrade a sale to better seats",
+     record_handler(lambda a, c: actor_call(
+         seat_upgrades.upgrade_seats, c, a.sale_id,
+         upgraded_on=a.upgraded_on, from_section=a.from_section,
+         to_section=a.to_section, fee_cents=a.fee_cents or 0)),
+     args_with((("sale_id", "int", None), ("upgraded_on", "text", None),
+                ("from_section", "text", None),
+                ("to_section", "text", None), ("fee_cents", "int", None)),
+               required=("sale_id", "upgraded_on", "from_section",
+                         "to_section"))),
+    ("seat-upgrade-reverse", "reverse a seat upgrade",
+     record_handler(lambda a, c: actor_call(
+         seat_upgrades.reverse_seat_upgrade, c, a.id)), ID_ARGS),
+    ("seat-upgrade-summary", "seat upgrade summary",
+     record_handler(lambda a, c: seat_upgrades.seat_upgrade_summary(
          require_conn(c))), args_with(())),
 )
