@@ -70,3 +70,39 @@ def plan_warmup(
             "led_by": led_by.strip(),
             "kind": kind,
             "minutes": minutes,
+            "participants": participants,
+            "status": "planned",
+        },
+        actor,
+        now,
+    )
+
+
+def settle_warmup(
+    conn: Conn,
+    warmup_id: int,
+    *,
+    actor: str,
+    skipped: bool = False,
+    now: Stamp = None,
+) -> Warmup:
+    """Mark a warmup done, or skipped with the record kept."""
+    warmup = get_warmup(conn, warmup_id)
+    if warmup.status != "planned":
+        raise conflict("warmup_settled", "warmup already settled")
+    return _WARMUPS.update(
+        conn,
+        warmup_id,
+        {"status": "skipped" if skipped else "done"},
+        actor,
+        now,
+    )
+
+
+def warmup_summary(conn: Conn, production_id: int) -> dict[str, Any]:
+    """Warmup minutes banked across a production."""
+    warmup_rows = query_dicts(
+        conn,
+        "SELECT w.kind, w.minutes, w.status FROM rehearsal_warmups w"
+        " JOIN rehearsals r ON r.id = w.rehearsal_id"
+        " WHERE r.production_id = ?",
