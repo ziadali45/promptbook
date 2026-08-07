@@ -34,3 +34,39 @@ class Warmup(TimestampedRecord):
 _WARMUPS = Family("rehearsal_warmups", Warmup, "warmup")
 get_warmup = _WARMUPS.get
 list_warmups = _WARMUPS.child_lister(
+    get_rehearsal, "rehearsal_id", "kind", status_choices=WARMUP_STATUSES
+)
+
+
+def plan_warmup(
+    conn: Conn,
+    rehearsal_id: int,
+    *,
+    actor: str,
+    kind: str = "vocal",
+    led_by: str = "",
+    minutes: int = 0,
+    participants: int = 0,
+    now: Stamp = None,
+) -> Warmup:
+    """Plan one warmup inside a rehearsal."""
+    rehearsal = get_rehearsal(conn, rehearsal_id)
+    if kind not in WARMUP_KINDS:
+        raise validation("warmup_kind", "unknown warmup kind")
+    if minutes < 0 or participants < 0:
+        raise validation("warmup_counts", "warmup counts cannot be negative")
+    existing = query_dicts(
+        conn,
+        "SELECT id FROM rehearsal_warmups WHERE rehearsal_id = ?"
+        " AND kind = ? AND status != 'skipped'",
+        (rehearsal.id, kind),
+    )
+    if existing:
+        raise conflict("warmup_planned", "warmup kind already planned")
+    return _WARMUPS.create(
+        conn,
+        {
+            "rehearsal_id": rehearsal.id,
+            "led_by": led_by.strip(),
+            "kind": kind,
+            "minutes": minutes,
