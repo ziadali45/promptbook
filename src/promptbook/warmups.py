@@ -106,3 +106,14 @@ def warmup_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "SELECT w.kind, w.minutes, w.status FROM rehearsal_warmups w"
         " JOIN rehearsals r ON r.id = w.rehearsal_id"
         " WHERE r.production_id = ?",
+        (production_id,),
+    )
+    done = [row for row in warmup_rows if row["status"] == "done"]
+    return {
+        "production_id": production_id,
+        "warmups": len(warmup_rows),
+        "done": len(done),
+        "by_kind": count_by(done, "kind", WARMUP_KINDS),
+        "minutes_done": sum(int(row["minutes"]) for row in done),
+        "done_bp": share_bp(len(done), len(warmup_rows)),
+    }
