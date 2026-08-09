@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from promptbook.analytics_common import count_by
+from promptbook.analytics_common import count_by, count_status
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
 from promptbook.performances import get_performance
@@ -120,7 +120,7 @@ def headset_loan_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         "performance_id": performance_id,
         "loans": len(rows),
         "by_kind": by_kind,
-        "returned": sum(1 for row in rows if row["status"] == "returned"),
+        "returned": count_status(rows, "returned"),
         "unreturned": len(unreturned),
         "deposits_held_cents": sum(
             int(row["deposit_cents"]) for row in rows if row["status"] == "loaned"
