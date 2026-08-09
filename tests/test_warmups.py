@@ -26,3 +26,27 @@ def test_warmup_summary(db: sqlite3.Connection, show: Production) -> None:
         db,
         morning.id,
         kind="vocal",
+        led_by="voice coach",
+        minutes=20,
+        participants=14,
+    )
+    physical = act(
+        plan_warmup,
+        db,
+        morning.id,
+        kind="physical",
+        led_by="movement",
+        minutes=15,
+        participants=14,
+    )
+    refuses("warmup_planned", plan_warmup, db, morning.id, kind="vocal")
+    refuses("warmup_kind", plan_warmup, db, morning.id, kind="yoga")
+    act(settle_warmup, db, vocal.id)
+    act(settle_warmup, db, physical.id, skipped=True)
+    refuses("warmup_settled", settle_warmup, db, vocal.id)
+    summary = warmup_summary(db, show.id)
+    assert summary["warmups"] == 2
+    assert summary["done"] == 1
+    assert summary["by_kind"]["vocal"] == 1
+    assert summary["minutes_done"] == 20
+    assert summary["done_bp"] == 5000
