@@ -20,6 +20,7 @@ from promptbook import (
     recording_consents,
     room_setups,
     seat_upgrades,
+    warmups,
 )
 from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
@@ -218,4 +219,21 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
     ("seat-upgrade-summary", "seat upgrade summary",
      record_handler(lambda a, c: seat_upgrades.seat_upgrade_summary(
          require_conn(c))), args_with(())),
+    ("warmup-plan", "plan a rehearsal warmup",
+     record_handler(lambda a, c: actor_call(
+         warmups.plan_warmup, c, a.rehearsal_id,
+         kind=a.kind or "vocal", led_by=a.led_by or "",
+         minutes=a.minutes or 0, participants=a.participants or 0)),
+     args_with((("rehearsal_id", "int", None), ("kind", "text", None),
+                ("led_by", "text", None), ("minutes", "int", None),
+                ("participants", "int", None)),
+               required=("rehearsal_id",))),
+    ("warmup-settle", "settle a rehearsal warmup",
+     record_handler(lambda a, c: actor_call(
+         warmups.settle_warmup, c, a.id, skipped=a.skipped == "yes")),
+     args_with((("id", "int", None), ("skipped", "flag", None)),
+               required=("id",))),
+    ("warmup-summary", "warmup summary for a production",
+     record_handler(lambda a, c: warmups.warmup_summary(
+         require_conn(c), a.id)), ID_ARGS),
 )
