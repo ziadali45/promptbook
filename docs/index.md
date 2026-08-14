@@ -11,6 +11,7 @@
 - [Touring](touring.md)
 - [Finance](finance.md)
 - [Core depth](core-depth.md)
+- [Final core depth](final-depth.md)
 - [Audience and front of house](audience.md)
 - [Technical and stage management](technical.md)
 - [Marketing](marketing.md)
