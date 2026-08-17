@@ -31,9 +31,7 @@ class CashCount(TimestampedRecord):
 
 _COUNTS = Family("finance_cash_counts", CashCount, "cash_count")
 get_cash_count = _COUNTS.get
-list_cash_counts = _COUNTS.lister(
-    "counted_on", "status", COUNT_STATUSES, active=False
-)
+list_cash_counts = _COUNTS.lister("counted_on", "status", COUNT_STATUSES, active=False)
 
 
 def record_cash_count(
@@ -66,9 +64,7 @@ def record_cash_count(
     )
 
 
-def verify_cash_count(
-    conn: Conn, count_id: int, *, actor: str, now: Stamp = None
-) -> CashCount:
+def verify_cash_count(conn: Conn, count_id: int, *, actor: str, now: Stamp = None) -> CashCount:
     """Verify a cash count with a second pair of eyes."""
     count = get_cash_count(conn, count_id)
     if count.status == "verified":
@@ -82,8 +78,7 @@ def cash_count_summary(conn: Conn) -> dict[str, Any]:
     """Cash count variances and verification coverage."""
     count_rows = query_dicts(
         conn,
-        "SELECT expected_cents, counted_cents, status"
-        " FROM finance_cash_counts",
+        "SELECT expected_cents, counted_cents, status FROM finance_cash_counts",
         (),
     )
     verified = count_status(count_rows, "verified")
@@ -92,8 +87,7 @@ def cash_count_summary(conn: Conn) -> dict[str, Any]:
         "flagged": count_status(count_rows, "flagged"),
         "verified": verified,
         "variance_cents": sum(
-            int(row["counted_cents"]) - int(row["expected_cents"])
-            for row in count_rows
+            int(row["counted_cents"]) - int(row["expected_cents"]) for row in count_rows
         ),
         "verified_bp": share_bp(verified, len(count_rows)),
     }

@@ -57,8 +57,7 @@ def call_crew(
         raise validation("crew_headcount", "headcount must be positive")
     existing = query_dicts(
         conn,
-        "SELECT id FROM performance_crew_calls WHERE performance_id = ?"
-        " AND department = ?",
+        "SELECT id FROM performance_crew_calls WHERE performance_id = ? AND department = ?",
         (performance.id, department),
     )
     if existing:

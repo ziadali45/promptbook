@@ -53,8 +53,7 @@ def review_production_budget(
         raise validation("review_reviewer", "reviewer is required")
     totals = query_dicts(
         conn,
-        "SELECT planned_cents, actual_cents FROM budget_lines"
-        " WHERE production_id = ?",
+        "SELECT planned_cents, actual_cents FROM budget_lines WHERE production_id = ?",
         (production.id,),
     )
     planned = sum(int(row["planned_cents"]) for row in totals)
@@ -102,8 +101,6 @@ def budget_review_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "latest_planned_cents": int(latest["planned_cents"]) if latest else 0,
         "latest_actual_cents": int(latest["actual_cents"]) if latest else 0,
         "latest_variance_cents": (
-            int(latest["actual_cents"]) - int(latest["planned_cents"])
-            if latest
-            else 0
+            int(latest["actual_cents"]) - int(latest["planned_cents"]) if latest else 0
         ),
     }

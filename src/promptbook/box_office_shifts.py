@@ -115,9 +115,7 @@ def shift_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         (performance_id,),
     )
     settled = [row for row in shift_rows if row["status"] != "open"]
-    variance = sum(
-        int(row["counted_cents"]) - int(row["expected_cents"]) for row in settled
-    )
+    variance = sum(int(row["counted_cents"]) - int(row["expected_cents"]) for row in settled)
     return {
         "performance_id": performance_id,
         "shifts": len(shift_rows),

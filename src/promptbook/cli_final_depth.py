@@ -24,6 +24,7 @@ from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
 _PERF = ("performance_id", "int", None)
+# fmt: off
 FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
     ("swap-confirm", "confirm an understudy cover",
      record_handler(lambda a, c: actor_call(
@@ -226,3 +227,4 @@ FINAL_DEPTH_LEAVES: tuple[Leaf, ...] = (
      record_handler(lambda a, c: scene_timings.scene_timing_summary(
          require_conn(c), a.id)), ID_ARGS),
 )
+# fmt: on
