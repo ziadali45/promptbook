@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from promptbook import (
     bill_approvals,
+    cash_counts,
     budget_reviews,
     comp_approvals,
     crew_calls,
@@ -18,6 +19,8 @@ from promptbook import (
     photo_calls,
     recording_consents,
     room_setups,
+    seat_upgrades,
+    warmups,
 )
 from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
@@ -183,5 +186,54 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
      ID_ARGS),
     ("consent-summary", "recording consent summary",
      record_handler(lambda a, c: recording_consents.recording_consent_summary(
+         require_conn(c), a.id)), ID_ARGS),
+    ("cash-count", "record a finance cash count",
+     record_handler(lambda a, c: actor_call(
+         cash_counts.record_cash_count, c, counted_on=a.counted_on,
+         counted_by=a.counted_by,
+         expected_cents=a.expected_cents or 0,
+         counted_cents=a.counted_cents or 0)),
+     args_with((("counted_on", "text", None), ("counted_by", "text", None),
+                ("expected_cents", "int", None),
+                ("counted_cents", "int", None)),
+               required=("counted_on", "counted_by"))),
+    ("cash-verify", "verify a cash count",
+     record_handler(lambda a, c: actor_call(
+         cash_counts.verify_cash_count, c, a.id)), ID_ARGS),
+    ("cash-summary", "cash count summary",
+     record_handler(lambda a, c: cash_counts.cash_count_summary(
+         require_conn(c))), args_with(())),
+    ("seat-upgrade", "upgrade a sale to better seats",
+     record_handler(lambda a, c: actor_call(
+         seat_upgrades.upgrade_seats, c, a.sale_id,
+         upgraded_on=a.upgraded_on, from_section=a.from_section,
+         to_section=a.to_section, fee_cents=a.fee_cents or 0)),
+     args_with((("sale_id", "int", None), ("upgraded_on", "text", None),
+                ("from_section", "text", None),
+                ("to_section", "text", None), ("fee_cents", "int", None)),
+               required=("sale_id", "upgraded_on", "from_section",
+                         "to_section"))),
+    ("seat-upgrade-reverse", "reverse a seat upgrade",
+     record_handler(lambda a, c: actor_call(
+         seat_upgrades.reverse_seat_upgrade, c, a.id)), ID_ARGS),
+    ("seat-upgrade-summary", "seat upgrade summary",
+     record_handler(lambda a, c: seat_upgrades.seat_upgrade_summary(
+         require_conn(c))), args_with(())),
+    ("warmup-plan", "plan a rehearsal warmup",
+     record_handler(lambda a, c: actor_call(
+         warmups.plan_warmup, c, a.rehearsal_id,
+         kind=a.kind or "vocal", led_by=a.led_by or "",
+         minutes=a.minutes or 0, participants=a.participants or 0)),
+     args_with((("rehearsal_id", "int", None), ("kind", "text", None),
+                ("led_by", "text", None), ("minutes", "int", None),
+                ("participants", "int", None)),
+               required=("rehearsal_id",))),
+    ("warmup-settle", "settle a rehearsal warmup",
+     record_handler(lambda a, c: actor_call(
+         warmups.settle_warmup, c, a.id, skipped=a.skipped == "yes")),
+     args_with((("id", "int", None), ("skipped", "flag", None)),
+               required=("id",))),
+    ("warmup-summary", "warmup summary for a production",
+     record_handler(lambda a, c: warmups.warmup_summary(
          require_conn(c), a.id)), ID_ARGS),
 )

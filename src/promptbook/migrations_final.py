@@ -378,3 +378,54 @@ MIGRATION_110 = (
     """,
     "CREATE INDEX consent_idx ON performance_recording_consents (production_id, person_id)",
 )
+
+MIGRATION_111 = (
+    """
+    CREATE TABLE finance_cash_counts (
+        id INTEGER PRIMARY KEY,
+        counted_on TEXT NOT NULL,
+        counted_by TEXT NOT NULL,
+        expected_cents INTEGER NOT NULL DEFAULT 0,
+        counted_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'counted',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX cash_idx ON finance_cash_counts (counted_on, status)",
+)
+
+MIGRATION_112 = (
+    """
+    CREATE TABLE ticket_seat_upgrades (
+        id INTEGER PRIMARY KEY,
+        sale_id INTEGER NOT NULL REFERENCES ticket_sales (id),
+        upgraded_on TEXT NOT NULL,
+        from_section TEXT NOT NULL DEFAULT '',
+        to_section TEXT NOT NULL DEFAULT '',
+        fee_cents INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'applied',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX upgrade_idx ON ticket_seat_upgrades (sale_id, status)",
+)
+
+MIGRATION_113 = (
+    """
+    CREATE TABLE rehearsal_warmups (
+        id INTEGER PRIMARY KEY,
+        rehearsal_id INTEGER NOT NULL
+            REFERENCES rehearsals (id),
+        led_by TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'vocal',
+        minutes INTEGER NOT NULL DEFAULT 0,
+        participants INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'planned',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX warmup_idx ON rehearsal_warmups (rehearsal_id, kind)",
+)
