@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [0.72.0] - 2024-12-28
+
+### Added
+
+- Finance cash counts (migration 111), ticket seat
+  upgrades (migration 112), and rehearsal warmups
+  (migration 113), plus CLI leaves, a final-depth
+  guide, and CLI round-trip tests.
+
 ## [0.71.0] - 2024-12-28
 
 ### Added
