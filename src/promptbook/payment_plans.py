@@ -55,8 +55,7 @@ def create_payment_plan(
         raise conflict("plan_settled", "invoice has nothing outstanding")
     active = query_dicts(
         conn,
-        "SELECT id FROM invoice_payment_plans WHERE invoice_id = ?"
-        " AND status = 'active'",
+        "SELECT id FROM invoice_payment_plans WHERE invoice_id = ? AND status = 'active'",
         (invoice.id,),
     )
     if active:
@@ -76,9 +75,7 @@ def create_payment_plan(
     )
 
 
-def pay_instalment(
-    conn: Conn, plan_id: int, *, actor: str, now: Stamp = None
-) -> PaymentPlan:
+def pay_instalment(conn: Conn, plan_id: int, *, actor: str, now: Stamp = None) -> PaymentPlan:
     """Record one instalment paid against a plan."""
     plan = get_payment_plan(conn, plan_id)
     if plan.status != "active":
@@ -100,8 +97,7 @@ def payment_plan_summary(conn: Conn) -> dict[str, Any]:
     """Instalment collection across all payment plans."""
     plan_rows = query_dicts(
         conn,
-        "SELECT instalments, instalment_cents, paid_instalments, status"
-        " FROM invoice_payment_plans",
+        "SELECT instalments, instalment_cents, paid_instalments, status FROM invoice_payment_plans",
         (),
     )
     due = sum(
@@ -110,8 +106,7 @@ def payment_plan_summary(conn: Conn) -> dict[str, Any]:
         if row["status"] != "defaulted"
     )
     collected = sum(
-        int(row["paid_instalments"]) * int(row["instalment_cents"])
-        for row in plan_rows
+        int(row["paid_instalments"]) * int(row["instalment_cents"]) for row in plan_rows
     )
     return {
         "plans": len(plan_rows),

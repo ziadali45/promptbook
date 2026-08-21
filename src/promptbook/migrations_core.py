@@ -498,4 +498,3 @@ MIGRATION_89 = (
     """,
     "CREATE INDEX first_aid_idx ON first_aid_incidents (performance_id, severity)",
 )
-

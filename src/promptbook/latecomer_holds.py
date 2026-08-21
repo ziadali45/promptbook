@@ -88,26 +88,17 @@ def latecomer_hold_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Held, seated, and lost seats for one performance."""
     hold_rows = query_dicts(
         conn,
-        "SELECT seats, status FROM performance_latecomer_holds"
-        " WHERE performance_id = ?",
+        "SELECT seats, status FROM performance_latecomer_holds WHERE performance_id = ?",
         (performance_id,),
     )
-    seated = sum(
-        int(row["seats"]) for row in hold_rows if row["status"] == "seated"
-    )
+    seated = sum(int(row["seats"]) for row in hold_rows if row["status"] == "seated")
     return {
         "performance_id": performance_id,
         "holds": len(hold_rows),
-        "seats_held": sum(
-            int(row["seats"]) for row in hold_rows if row["status"] == "held"
-        ),
+        "seats_held": sum(int(row["seats"]) for row in hold_rows if row["status"] == "held"),
         "seats_seated": seated,
         "seats_lost": sum(
-            int(row["seats"])
-            for row in hold_rows
-            if row["status"] in ("released", "no_show")
+            int(row["seats"]) for row in hold_rows if row["status"] in ("released", "no_show")
         ),
-        "seated_bp": share_bp(
-            seated, sum(int(row["seats"]) for row in hold_rows)
-        ),
+        "seated_bp": share_bp(seated, sum(int(row["seats"]) for row in hold_rows)),
     }

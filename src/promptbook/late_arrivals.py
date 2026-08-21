@@ -58,8 +58,7 @@ def record_late_arrival(
         raise validation("late_minutes", "minutes late must be positive")
     existing = query_dicts(
         conn,
-        "SELECT id FROM rehearsal_late_arrivals WHERE rehearsal_id = ?"
-        " AND person_id = ?",
+        "SELECT id FROM rehearsal_late_arrivals WHERE rehearsal_id = ? AND person_id = ?",
         (rehearsal.id, latecomer.id),
     )
     if existing:
@@ -118,10 +117,6 @@ def late_arrival_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "late_arrivals": len(late_rows),
         "unexcused": len(unexcused),
         "unexcused_minutes": sum(int(row["minutes_late"]) for row in unexcused),
-        "worst_minutes": max(
-            (int(row["minutes_late"]) for row in late_rows), default=0
-        ),
-        "excused_share_bp": share_bp(
-            len(late_rows) - len(unexcused), len(late_rows)
-        ),
+        "worst_minutes": max((int(row["minutes_late"]) for row in late_rows), default=0),
+        "excused_share_bp": share_bp(len(late_rows) - len(unexcused), len(late_rows)),
     }

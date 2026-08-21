@@ -56,8 +56,7 @@ def record_scene_timing(
         raise validation("timing_target", "target cannot be negative")
     existing = query_dicts(
         conn,
-        "SELECT id FROM rehearsal_scene_timings WHERE rehearsal_id = ?"
-        " AND scene_id = ?",
+        "SELECT id FROM rehearsal_scene_timings WHERE rehearsal_id = ? AND scene_id = ?",
         (rehearsal.id, scene.id),
     )
     if existing:
@@ -76,9 +75,7 @@ def record_scene_timing(
     )
 
 
-def lock_scene_timing(
-    conn: Conn, timing_id: int, *, actor: str, now: Stamp = None
-) -> SceneTiming:
+def lock_scene_timing(conn: Conn, timing_id: int, *, actor: str, now: Stamp = None) -> SceneTiming:
     """Lock a timing once the director accepts the pace."""
     timing = get_scene_timing(conn, timing_id)
     if timing.status != "timed":
@@ -99,8 +96,7 @@ def scene_timing_summary(conn: Conn, rehearsal_id: int) -> dict[str, Any]:
     over = [
         row
         for row in timing_rows
-        if int(row["target_seconds"])
-        and int(row["timed_seconds"]) > int(row["target_seconds"])
+        if int(row["target_seconds"]) and int(row["timed_seconds"]) > int(row["target_seconds"])
     ]
     return {
         "rehearsal_id": rehearsal_id,

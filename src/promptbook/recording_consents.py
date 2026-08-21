@@ -33,9 +33,7 @@ class RecordingConsent(TimestampedRecord):
     notes: str
 
 
-_CONSENTS = Family(
-    "performance_recording_consents", RecordingConsent, "recording_consent"
-)
+_CONSENTS = Family("performance_recording_consents", RecordingConsent, "recording_consent")
 get_recording_consent = _CONSENTS.get
 list_recording_consents = _CONSENTS.child_lister(
     get_production,

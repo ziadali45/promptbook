@@ -33,9 +33,7 @@ def test_final_depth_cli_round_trip(cli: CliRunner) -> None:
     )
     assert royalty["royalty_cents"] == 80000
     assert royalty["status"] == "draft"
-    summary = cli.ok(
-        "productions", "royalty-summary", "--id", production_id
-    )
+    summary = cli.ok("productions", "royalty-summary", "--id", production_id)
     assert summary["statements"] == 1
     assert summary["owed_cents"] == 0
     liability = cli.ok("productions", "refund-liability")

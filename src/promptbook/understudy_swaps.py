@@ -80,9 +80,7 @@ def confirm_understudy_swap(
     )
 
 
-def stand_down_swap(
-    conn: Conn, swap_id: int, *, actor: str, now: Stamp = None
-) -> UnderstudySwap:
+def stand_down_swap(conn: Conn, swap_id: int, *, actor: str, now: Stamp = None) -> UnderstudySwap:
     """Stand a cover down when the principal returns."""
     swap = get_understudy_swap(conn, swap_id)
     if swap.status != "confirmed":
@@ -94,8 +92,7 @@ def swap_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Covers by reason and how many were announced."""
     rows = query_dicts(
         conn,
-        "SELECT reason, announced, status FROM understudy_swaps"
-        " WHERE performance_id = ?",
+        "SELECT reason, announced, status FROM understudy_swaps WHERE performance_id = ?",
         (performance_id,),
     )
     live = [row for row in rows if row["status"] == "confirmed"]

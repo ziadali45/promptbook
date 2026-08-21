@@ -59,8 +59,7 @@ def draft_royalty_statement(
         raise validation("royalty_rate", "rate must be 0..10000 bp")
     duplicate = query_dicts(
         conn,
-        "SELECT id FROM royalty_statements WHERE production_id = ?"
-        " AND period_label = ?",
+        "SELECT id FROM royalty_statements WHERE production_id = ? AND period_label = ?",
         (production.id, period_label.strip()),
     )
     if duplicate:
@@ -118,18 +117,11 @@ def royalty_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Royalties drafted, issued, and paid for a production."""
     royalty_rows = query_dicts(
         conn,
-        "SELECT status, gross_cents, royalty_cents FROM royalty_statements"
-        " WHERE production_id = ?",
+        "SELECT status, gross_cents, royalty_cents FROM royalty_statements WHERE production_id = ?",
         (production_id,),
     )
-    owed = sum(
-        int(row["royalty_cents"])
-        for row in royalty_rows
-        if row["status"] == "issued"
-    )
-    settled = sum(
-        int(row["royalty_cents"]) for row in royalty_rows if row["status"] == "paid"
-    )
+    owed = sum(int(row["royalty_cents"]) for row in royalty_rows if row["status"] == "issued")
+    settled = sum(int(row["royalty_cents"]) for row in royalty_rows if row["status"] == "paid")
     return {
         "production_id": production_id,
         "statements": len(royalty_rows),

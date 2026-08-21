@@ -58,9 +58,7 @@ def change_ticket_price(
     if new_price_cents == ticket_type.price_cents:
         raise conflict("price_unchanged", "new price equals current price")
     with mutation(conn, actor, now):
-        update_row(
-            conn, "ticket_types", ticket_type.id, {"price_cents": new_price_cents}
-        )
+        update_row(conn, "ticket_types", ticket_type.id, {"price_cents": new_price_cents})
         return _CHANGES.create(
             conn,
             {
@@ -97,22 +95,18 @@ def price_change_summary(conn: Conn) -> dict[str, Any]:
     """Price movement across all ticket types."""
     price_rows = query_dicts(
         conn,
-        "SELECT status, old_price_cents, new_price_cents"
-        " FROM ticket_price_changes",
+        "SELECT status, old_price_cents, new_price_cents FROM ticket_price_changes",
         (),
     )
     applied = [row for row in price_rows if row["status"] == "applied"]
-    rises = sum(
-        1 for row in applied if int(row["new_price_cents"]) > int(row["old_price_cents"])
-    )
+    rises = sum(1 for row in applied if int(row["new_price_cents"]) > int(row["old_price_cents"]))
     return {
         "changes": len(price_rows),
         "applied": len(applied),
         "rises": rises,
         "falls": len(applied) - rises,
         "net_movement_cents": sum(
-            int(row["new_price_cents"]) - int(row["old_price_cents"])
-            for row in applied
+            int(row["new_price_cents"]) - int(row["old_price_cents"]) for row in applied
         ),
         "rise_share_bp": share_bp(rises, len(applied)),
     }
