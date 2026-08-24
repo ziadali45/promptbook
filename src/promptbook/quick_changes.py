@@ -95,9 +95,13 @@ def quick_change_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "production_id": production_id,
         "changes": len(change_rows),
         "tight_changes": len(tight),
-        "tightest_seconds": (min(int(row["allowed_seconds"]) for row in change_rows) if change_rows else 0),
+        "tightest_seconds": (
+            min(int(row["allowed_seconds"]) for row in change_rows) if change_rows else 0
+        ),
         "actors": len({int(row["person_id"]) for row in change_rows}),
-        "dressers": len({str(row["dresser"]) for row in change_rows if str(row["dresser"]).strip()}),
+        "dressers": len(
+            {str(row["dresser"]) for row in change_rows if str(row["dresser"]).strip()}
+        ),
         "unassigned": sum(1 for row in change_rows if not str(row["dresser"]).strip()),
         "rehearsed": count_status(change_rows, "rehearsed"),
     }

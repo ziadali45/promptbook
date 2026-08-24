@@ -114,5 +114,7 @@ def first_aid_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         "ambulance_calls": sum(int(row["ambulance_called"]) for row in aid_rows),
         "open_cases": count_status(aid_rows, "open"),
         "referred": count_status(aid_rows, "referred"),
-        "locations": sorted({str(row["location"]) for row in aid_rows if str(row["location"]).strip()}),
+        "locations": sorted(
+            {str(row["location"]) for row in aid_rows if str(row["location"]).strip()}
+        ),
     }
