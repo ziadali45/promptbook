@@ -38,3 +38,43 @@ def test_final_listers(db: sqlite3.Connection, show: Production) -> None:
         doors_at="19:00",
     )
     lister_performance = performance.id
+    act(
+        record_cash_count,
+        db,
+        counted_on="2027-03-08",
+        counted_by="priya",
+        expected_cents=1000,
+        counted_cents=1000,
+    )
+    assert list_cash_counts(db).total == 1
+    assert list_cash_counts(db, status="flagged").total == 0
+    act(request_comp_tickets, db, lister_performance, seats=2)
+    assert list_comp_approvals(db, lister_performance).total == 1
+    act(
+        call_crew,
+        db,
+        lister_performance,
+        department="stage",
+        call_at="18:00",
+        headcount=4,
+    )
+    assert list_crew_calls(db, lister_performance).total == 1
+    act(
+        report_discrepancy,
+        db,
+        lister_performance,
+        reported_on="2027-03-02",
+        expected_cents=5000,
+        counted_cents=4900,
+    )
+    assert list_discrepancies(db, lister_performance).total == 1
+    act(
+        hold_latecomer_seats,
+        db,
+        lister_performance,
+        party_name="Smith",
+        held_until="19:45",
+        seats=2,
+    )
+    assert list_latecomer_holds(db, lister_performance).total == 1
+    act(
