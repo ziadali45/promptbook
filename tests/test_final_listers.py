@@ -78,3 +78,43 @@ def test_final_listers(db: sqlite3.Connection, show: Production) -> None:
     )
     assert list_latecomer_holds(db, lister_performance).total == 1
     act(
+        plan_photo_call,
+        db,
+        show.id,
+        called_on="2027-02-27",
+        scenes_planned=5,
+    )
+    assert list_photo_calls(db, show.id).total == 1
+    ada = make_person(db)
+    act(
+        grant_recording_consent,
+        db,
+        show.id,
+        ada.id,
+        granted_on="2027-02-20",
+    )
+    assert list_recording_consents(db, show.id).total == 1
+    rehearsal = act(
+        schedule_rehearsal,
+        db,
+        show.id,
+        rehearsal_on="2027-02-27",
+        starts_at="10:00",
+        ends_at="13:00",
+        called_by="director",
+    )
+    act(plan_room_setup, db, rehearsal.id, layout="studio", chairs=10)
+    assert list_room_setups(db, rehearsal.id).total == 1
+    scene = act(
+        create_scene,
+        db,
+        show.id,
+        act_number=1,
+        scene_number=1,
+        title="Opening",
+    )
+    act(record_scene_timing, db, rehearsal.id, scene.id, timed_seconds=300)
+    assert list_scene_timings(db, rehearsal.id).total == 1
+    act(plan_warmup, db, rehearsal.id, kind="vocal", minutes=10)
+    assert list_warmups(db, rehearsal.id).total == 1
+    assert list_warmups(db, rehearsal.id, status="done").total == 0
