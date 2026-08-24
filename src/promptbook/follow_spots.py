@@ -76,7 +76,7 @@ def assign_follow_spot(
 
 def follow_spot_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Assigned spots, positions covered, targets picked up."""
-    rows = query_dicts(
+    spot_rows = query_dicts(
         conn,
         """
         SELECT operator_name, position, target_role, status
@@ -85,7 +85,7 @@ def follow_spot_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    assigned = [row for row in rows if row["status"] == "assigned"]
+    assigned = [row for row in spot_rows if row["status"] == "assigned"]
     return {
         "performance_id": performance_id,
         "assigned": len(assigned),
@@ -97,5 +97,5 @@ def follow_spot_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
             {str(row["target_role"]) for row in assigned if str(row["target_role"]).strip()}
         ),
         "without_position": sum(1 for row in assigned if not str(row["position"]).strip()),
-        "relieved": count_status(rows, "relieved"),
+        "relieved": count_status(spot_rows, "relieved"),
     }

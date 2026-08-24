@@ -97,7 +97,7 @@ def close_first_aid(
 
 def first_aid_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Incidents by severity, ambulance calls, open cases."""
-    rows = query_dicts(
+    aid_rows = query_dicts(
         conn,
         """
         SELECT severity, ambulance_called, status, location
@@ -106,13 +106,13 @@ def first_aid_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    by_severity = count_by(rows, "severity", SEVERITIES)
+    by_severity = count_by(aid_rows, "severity", SEVERITIES)
     return {
         "performance_id": performance_id,
-        "incidents": len(rows),
+        "incidents": len(aid_rows),
         "by_severity": by_severity,
-        "ambulance_calls": sum(int(row["ambulance_called"]) for row in rows),
-        "open_cases": count_status(rows, "open"),
-        "referred": count_status(rows, "referred"),
-        "locations": sorted({str(row["location"]) for row in rows if str(row["location"]).strip()}),
+        "ambulance_calls": sum(int(row["ambulance_called"]) for row in aid_rows),
+        "open_cases": count_status(aid_rows, "open"),
+        "referred": count_status(aid_rows, "referred"),
+        "locations": sorted({str(row["location"]) for row in aid_rows if str(row["location"]).strip()}),
     }

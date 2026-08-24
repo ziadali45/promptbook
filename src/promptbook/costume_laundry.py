@@ -101,14 +101,14 @@ def return_costume_laundry(
 
 def laundry_turnaround(conn: Conn) -> dict[str, Any]:
     """Laundry volume, cost, and turnaround across costumes."""
-    rows = query_dicts(
+    laundry_rows = query_dicts(
         conn,
         """
         SELECT sent_on, returned_on, cost_cents, status
         FROM costume_laundry
         """,
     )
-    returned = [row for row in rows if row["status"] == "returned"]
+    returned = [row for row in laundry_rows if row["status"] == "returned"]
     spans = [
         (
             parse_date("returned_on", str(row["returned_on"]))
@@ -117,10 +117,10 @@ def laundry_turnaround(conn: Conn) -> dict[str, Any]:
         for row in returned
     ]
     return {
-        "runs": len(rows),
-        "out_now": count_status(rows, "sent"),
-        "lost": count_status(rows, "lost"),
-        "cost_cents": sum(int(row["cost_cents"]) for row in rows),
+        "runs": len(laundry_rows),
+        "out_now": count_status(laundry_rows, "sent"),
+        "lost": count_status(laundry_rows, "lost"),
+        "cost_cents": sum(int(row["cost_cents"]) for row in laundry_rows),
         "average_turnaround_days": sum(spans) / len(spans) if spans else 0,
         "slowest_turnaround_days": max(spans) if spans else 0,
     }

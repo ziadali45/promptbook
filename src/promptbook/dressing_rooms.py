@@ -78,7 +78,7 @@ def assign_dressing_room(
 
 def dressing_room_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Assigned people by room, busiest room first."""
-    rows = query_dicts(
+    room_rows = query_dicts(
         conn,
         """
         SELECT room, person_id, mirror_number
@@ -88,7 +88,7 @@ def dressing_room_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         (production_id,),
     )
     by_room: dict[str, int] = {}
-    for row in rows:
+    for row in room_rows:
         room = str(row["room"])
         by_room[room] = by_room.get(room, 0) + 1
     rooms = [
@@ -97,10 +97,10 @@ def dressing_room_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     ]
     return {
         "production_id": production_id,
-        "assigned": len(rows),
+        "assigned": len(room_rows),
         "rooms": rooms,
         "room_count": len(rooms),
         "busiest_room": rooms[0]["room"] if rooms else "",
         "busiest_people": rooms[0]["people"] if rooms else 0,
-        "without_mirror": sum(1 for row in rows if int(row["mirror_number"]) == 0),
+        "without_mirror": sum(1 for row in room_rows if int(row["mirror_number"]) == 0),
     }

@@ -114,7 +114,7 @@ def decide_expense_claim(
 def expense_claim_queue(conn: Conn, *, as_of: str) -> dict[str, Any]:
     """Submitted and approved claims awaiting money movement."""
     cutoff = parse_date("as_of", as_of).isoformat()
-    rows = query_dicts(
+    expense_rows = query_dicts(
         conn,
         """
         SELECT status, amount_cents, submitted_on, receipt_ref
@@ -122,15 +122,15 @@ def expense_claim_queue(conn: Conn, *, as_of: str) -> dict[str, Any]:
         WHERE status IN ('submitted', 'approved')
         """,
     )
-    submitted = [row for row in rows if row["status"] == "submitted"]
-    approved = [row for row in rows if row["status"] == "approved"]
+    submitted = [row for row in expense_rows if row["status"] == "submitted"]
+    approved = [row for row in expense_rows if row["status"] == "approved"]
     return {
         "as_of": cutoff,
         "submitted": len(submitted),
         "submitted_cents": sum(int(row["amount_cents"]) for row in submitted),
         "approved_unpaid": len(approved),
         "approved_unpaid_cents": sum(int(row["amount_cents"]) for row in approved),
-        "unreceipted": sum(1 for row in rows if not str(row["receipt_ref"]).strip()),
+        "unreceipted": sum(1 for row in expense_rows if not str(row["receipt_ref"]).strip()),
         "oldest_submitted_on": min((str(row["submitted_on"]) for row in submitted), default=""),
     }
 
@@ -141,7 +141,7 @@ def expense_claims_by_category(conn: Conn) -> list[dict[str, Any]]:
     Category concentration shows where receipt discipline
     and approval limits actually matter.
     """
-    rows = query_dicts(
+    expense_rows = query_dicts(
         conn,
         """
         SELECT category, COUNT(*) AS claims,
@@ -155,7 +155,7 @@ def expense_claims_by_category(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY claimed_cents DESC, category
         """,
     )
-    for row in rows:
+    for row in expense_rows:
         claimed = int(row["claimed_cents"] or 0)
         row["paid_bp"] = int(int(row["paid_cents"] or 0) * 10000 / claimed) if claimed else 0
-    return rows
+    return expense_rows
