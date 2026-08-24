@@ -80,7 +80,7 @@ def issue_script_version(
 
 def script_version_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Current draft and page movement across versions."""
-    rows = query_dicts(
+    version_rows = query_dicts(
         conn,
         """
         SELECT version_label, issued_on, page_count, status
@@ -91,17 +91,17 @@ def script_version_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         (production_id,),
     )
     current = next(
-        (row for row in reversed(rows) if row["status"] in ("issued", "locked")),
+        (row for row in reversed(version_rows) if row["status"] in ("issued", "locked")),
         None,
     )
-    first_pages = int(rows[0]["page_count"]) if rows else 0
+    first_pages = int(version_rows[0]["page_count"]) if version_rows else 0
     current_pages = int(current["page_count"]) if current else 0
     return {
         "production_id": production_id,
-        "versions": len(rows),
+        "versions": len(version_rows),
         "current_label": str(current["version_label"]) if current else "",
         "current_pages": current_pages,
-        "page_change": current_pages - first_pages if rows else 0,
-        "superseded": count_status(rows, "superseded"),
-        "locked": count_status(rows, "locked"),
+        "page_change": current_pages - first_pages if version_rows else 0,
+        "superseded": count_status(version_rows, "superseded"),
+        "locked": count_status(version_rows, "locked"),
     }

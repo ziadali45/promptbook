@@ -81,7 +81,7 @@ def plan_quick_change(
 
 def quick_change_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Planned changes, tightest allowance, dressers needed."""
-    rows = query_dicts(
+    change_rows = query_dicts(
         conn,
         """
         SELECT allowed_seconds, dresser, status, person_id
@@ -90,14 +90,14 @@ def quick_change_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         """,
         (production_id,),
     )
-    tight = [row for row in rows if int(row["allowed_seconds"]) < 45]
+    tight = [row for row in change_rows if int(row["allowed_seconds"]) < 45]
     return {
         "production_id": production_id,
-        "changes": len(rows),
+        "changes": len(change_rows),
         "tight_changes": len(tight),
-        "tightest_seconds": (min(int(row["allowed_seconds"]) for row in rows) if rows else 0),
-        "actors": len({int(row["person_id"]) for row in rows}),
-        "dressers": len({str(row["dresser"]) for row in rows if str(row["dresser"]).strip()}),
-        "unassigned": sum(1 for row in rows if not str(row["dresser"]).strip()),
-        "rehearsed": count_status(rows, "rehearsed"),
+        "tightest_seconds": (min(int(row["allowed_seconds"]) for row in change_rows) if change_rows else 0),
+        "actors": len({int(row["person_id"]) for row in change_rows}),
+        "dressers": len({str(row["dresser"]) for row in change_rows if str(row["dresser"]).strip()}),
+        "unassigned": sum(1 for row in change_rows if not str(row["dresser"]).strip()),
+        "rehearsed": count_status(change_rows, "rehearsed"),
     }

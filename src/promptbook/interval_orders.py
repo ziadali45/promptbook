@@ -90,7 +90,7 @@ def settle_interval_order(
 
 def interval_order_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Orders, takings, and unclaimed waste for a performance."""
-    rows = query_dicts(
+    interval_rows = query_dicts(
         conn,
         """
         SELECT status, total_cents
@@ -99,13 +99,13 @@ def interval_order_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    unclaimed = [row for row in rows if row["status"] == "unclaimed"]
+    unclaimed = [row for row in interval_rows if row["status"] == "unclaimed"]
     return {
         "performance_id": performance_id,
-        "orders": len(rows),
-        "collected": count_status(rows, "collected"),
+        "orders": len(interval_rows),
+        "collected": count_status(interval_rows, "collected"),
         "unclaimed": len(unclaimed),
-        "unclaimed_bp": int(len(unclaimed) * 10000 / len(rows)) if rows else 0,
-        "takings_cents": sum(int(row["total_cents"]) for row in rows),
+        "unclaimed_bp": int(len(unclaimed) * 10000 / len(interval_rows)) if interval_rows else 0,
+        "takings_cents": sum(int(row["total_cents"]) for row in interval_rows),
         "waste_cents": sum(int(row["total_cents"]) for row in unclaimed),
     }

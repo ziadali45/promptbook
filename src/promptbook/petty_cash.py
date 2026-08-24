@@ -77,7 +77,7 @@ def record_petty_cash(
 
 def petty_cash_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Petty-cash totals and receipt coverage by production."""
-    rows = query_dicts(
+    petty_rows = query_dicts(
         conn,
         """
         SELECT category, amount_cents, receipt_ref, status
@@ -86,22 +86,22 @@ def petty_cash_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         """,
         (production_id,),
     )
-    total = sum(int(row["amount_cents"]) for row in rows)
+    total = sum(int(row["amount_cents"]) for row in petty_rows)
     unreceipted = sum(
-        int(row["amount_cents"]) for row in rows if not str(row["receipt_ref"]).strip()
+        int(row["amount_cents"]) for row in petty_rows if not str(row["receipt_ref"]).strip()
     )
     by_category: dict[str, int] = {}
-    for row in rows:
+    for row in petty_rows:
         key = str(row["category"])
         by_category[key] = by_category.get(key, 0) + int(row["amount_cents"])
     top = max(by_category.items(), key=lambda item: item[1], default=("", 0))
     return {
         "production_id": production_id,
-        "entries": len(rows),
+        "entries": len(petty_rows),
         "total_cents": total,
         "unreceipted_cents": unreceipted,
         "unreceipted_bp": int(unreceipted * 10000 / total) if total else 0,
-        "queried": count_status(rows, "queried"),
+        "queried": count_status(petty_rows, "queried"),
         "top_category": top[0],
         "top_category_cents": top[1],
     }
