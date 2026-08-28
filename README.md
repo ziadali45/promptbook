@@ -125,6 +125,21 @@ devcontainer (`.devcontainer/devcontainer.json`): it
 installs uv and runs `pip install -e ".[dev]"` on creation, with
 Ruff and pytest wired into the editor.
 
-## Licence
+## Usage
 
-MIT. See [LICENSE](LICENSE).
+Every invocation takes `--database PATH` before the command
+group; without it, `promptbook.db` in the working directory
+is used. Command groups mirror the company's departments:
+`productions`, `people`, `rehearsals`, `castings`, `venues`,
+`performances`, `tickets`, `budgets`, `invoices`, `tours`,
+`analytics`, and the registers documented in the guides.
+Run `promptbook <group> --help` for the leaves in a group
+and `promptbook <group> <leaf> --help` for its flags.
+
+Mutations are recorded with an actor and a timestamp, and
+each register refuses duplicate, out-of-order, or
+over-capacity input with a stable error code instead of
+repairing it silently. Reports never mutate: summaries,
+boards, and dashboards are read-only queries over the same
+tables the registers write.
+
