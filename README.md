@@ -143,3 +143,45 @@ repairing it silently. Reports never mutate: summaries,
 boards, and dashboards are read-only queries over the same
 tables the registers write.
 
+## Environment
+
+Configuration is deliberately small; see `.env.example`.
+
+- `PROMPTBOOK_DB` — database path used by the container
+  entrypoint (default `/data/promptbook.db` there).
+- `PROMPTBOOK_LOG_LEVEL` — structured log level on stderr
+  (`DEBUG`, `INFO`, `WARNING`, `ERROR`; default `INFO`).
+- `SENTRY_DSN` — when set, unhandled errors are reported
+  to Sentry; unset means no network traffic at all.
+
+There are no other required settings and no secrets in the
+database file itself, which is created owner-only (`0600`).
+
+## Deployment
+
+The supported deployment is the container image above or a
+locked `pip install -e .` checkout on any Python 3.10+ host. The
+database is a single SQLite file: back it up by copying it
+while no command is running, or use the transfer export in
+[Import, export, and backup](docs/transfer.md). Upgrades
+apply numbered migrations in place on the next command;
+downgrading past a migration is not supported, so keep the
+pre-upgrade copy until the new version has answered a
+`healthcheck` and a dashboard query.
+
+## API contract
+
+The CLI is the API: one JSON object per invocation on
+stdout, diagnostics on stderr, and exit codes 0 (answered),
+1 (conflict or missing record), and 2 (unusable input).
+Error objects carry a stable `error` code from
+[Error codes](docs/errors.md); scripts should branch on the
+code, never on the human-readable message. Money fields are
+integer USD cents, dates are ISO `YYYY-MM-DD`, and shares
+are integer basis points, so consumers never re-parse
+floats. The Python package mirrors the CLI one function per
+leaf for embedding, with the same guards and error codes.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
