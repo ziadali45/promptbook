@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [1.0.0] - 2024-12-28
+
+### Added
+
+- README usage, environment, deployment, and API
+  contract sections; final-depth lister tests.
+
+### Fixed
+
+- Ruff formatting and import order across the final
+  depth modules; strict mypy creator return type and
+  budget concentration typing.
+
 ## [0.72.0] - 2024-12-28
 
 ### Added
