@@ -105,7 +105,7 @@ def return_headset(
 
 def headset_loan_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Loans by kind, deposits held, and unreturned units."""
-    rows = query_dicts(
+    headset_rows = query_dicts(
         conn,
         """
         SELECT kind, deposit_cents, status
@@ -114,16 +114,16 @@ def headset_loan_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    unreturned = [row for row in rows if row["status"] == "unreturned"]
-    by_kind = count_by(rows, "kind", KINDS)
+    unreturned = [row for row in headset_rows if row["status"] == "unreturned"]
+    by_kind = count_by(headset_rows, "kind", KINDS)
     return {
         "performance_id": performance_id,
-        "loans": len(rows),
+        "loans": len(headset_rows),
         "by_kind": by_kind,
-        "returned": count_status(rows, "returned"),
+        "returned": count_status(headset_rows, "returned"),
         "unreturned": len(unreturned),
         "deposits_held_cents": sum(
-            int(row["deposit_cents"]) for row in rows if row["status"] == "loaned"
+            int(row["deposit_cents"]) for row in headset_rows if row["status"] == "loaned"
         ),
         "deposits_kept_cents": sum(int(row["deposit_cents"]) for row in unreturned),
     }

@@ -90,7 +90,7 @@ def float_variance(conn: Conn, production_id: int) -> dict[str, Any]:
     counted minus expected, summed with sign, separates
     a drawer that leaks from one that merely miscounts.
     """
-    rows = query_dicts(
+    float_rows = query_dicts(
         conn,
         """
         SELECT f.opening_float_cents, f.cash_takings_cents,
@@ -103,15 +103,15 @@ def float_variance(conn: Conn, production_id: int) -> dict[str, Any]:
     )
     variances = [
         int(row["counted_cents"]) - int(row["opening_float_cents"]) - int(row["cash_takings_cents"])
-        for row in rows
+        for row in float_rows
     ]
     return {
         "production_id": production_id,
-        "counts": len(rows),
+        "counts": len(float_rows),
         "exact_counts": sum(1 for variance in variances if variance == 0),
         "short_counts": sum(1 for variance in variances if variance < 0),
         "over_counts": sum(1 for variance in variances if variance > 0),
         "net_variance_cents": sum(variances),
         "worst_shortfall_cents": min(variances) if variances else 0,
-        "disputed": count_status(rows, "disputed"),
+        "disputed": count_status(float_rows, "disputed"),
     }

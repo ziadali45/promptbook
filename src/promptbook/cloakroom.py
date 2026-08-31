@@ -99,7 +99,7 @@ def claim_cloakroom_item(
 
 def cloakroom_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Checked, claimed, unclaimed, and fees for a performance."""
-    rows = query_dicts(
+    cloak_rows = query_dicts(
         conn,
         """
         SELECT status, fee_cents
@@ -108,12 +108,12 @@ def cloakroom_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    unclaimed = [row for row in rows if row["status"] == "unclaimed"]
+    unclaimed = [row for row in cloak_rows if row["status"] == "unclaimed"]
     return {
         "performance_id": performance_id,
-        "tickets": len(rows),
-        "claimed": count_status(rows, "claimed"),
+        "tickets": len(cloak_rows),
+        "claimed": count_status(cloak_rows, "claimed"),
         "unclaimed": len(unclaimed),
-        "still_checked": count_status(rows, "checked"),
-        "fees_cents": sum(int(row["fee_cents"]) for row in rows),
+        "still_checked": count_status(cloak_rows, "checked"),
+        "fees_cents": sum(int(row["fee_cents"]) for row in cloak_rows),
     }

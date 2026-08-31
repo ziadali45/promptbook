@@ -55,8 +55,7 @@ def send_invoice_reminder(
         raise conflict("reminder_settled", "invoice has nothing outstanding")
     same_day = query_dicts(
         conn,
-        "SELECT id FROM invoice_reminders WHERE invoice_id = ?"
-        " AND sent_on = ? AND channel = ?",
+        "SELECT id FROM invoice_reminders WHERE invoice_id = ? AND sent_on = ? AND channel = ?",
         (invoice.id, parse_date("sent_on", sent_on).isoformat(), channel),
     )
     if same_day:

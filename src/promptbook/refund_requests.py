@@ -95,9 +95,7 @@ def decide_refund(
     )
 
 
-def pay_refund(
-    conn: Conn, request_id: int, *, actor: str, now: Stamp = None
-) -> RefundRequest:
+def pay_refund(conn: Conn, request_id: int, *, actor: str, now: Stamp = None) -> RefundRequest:
     """Mark an approved refund as paid out."""
     approved = get_refund_request(conn, request_id)
     if approved.status != "approved":
@@ -113,13 +111,9 @@ def refund_liability(conn: Conn) -> dict[str, Any]:
         (),
     )
     promised = sum(
-        int(row["amount_cents"])
-        for row in refund_rows
-        if row["status"] in ("pending", "approved")
+        int(row["amount_cents"]) for row in refund_rows if row["status"] in ("pending", "approved")
     )
-    paid_out = sum(
-        int(row["amount_cents"]) for row in refund_rows if row["status"] == "paid"
-    )
+    paid_out = sum(int(row["amount_cents"]) for row in refund_rows if row["status"] == "paid")
     return {
         "requests": len(refund_rows),
         "promised_cents": promised,

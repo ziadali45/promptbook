@@ -259,14 +259,15 @@ def category_concentration(conn: Conn, production_id: int) -> dict[str, Any]:
         (production_id,),
     )
     planned_total = sum(int(row["planned_cents"]) for row in rows)
-    largest = rows[0] if rows else {"category": None, "planned_cents": 0}
+    largest_category = str(rows[0]["category"]) if rows else None
+    largest_cents = int(rows[0]["planned_cents"]) if rows else 0
     top_three = sum(int(row["planned_cents"]) for row in rows[:3])
     return {
         "production_id": production_id,
         "categories": len(rows),
         "planned_cents": planned_total,
-        "largest_category": largest["category"],
-        "largest_share_bp": share_bp(int(largest["planned_cents"]), planned_total),
+        "largest_category": largest_category,
+        "largest_share_bp": share_bp(largest_cents, planned_total),
         "top_three_share_bp": share_bp(top_three, planned_total),
-        "concentrated": share_bp(int(largest["planned_cents"]), planned_total) >= 5000,
+        "concentrated": share_bp(largest_cents, planned_total) >= 5000,
     }

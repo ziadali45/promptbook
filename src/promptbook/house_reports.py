@@ -83,7 +83,7 @@ def file_house_report(
 
 def curtain_delay_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Curtain delays across a production's filed reports."""
-    rows = query_dicts(
+    house_rows = query_dicts(
         conn,
         """
         SELECT h.curtain_delay_minutes, h.house_count
@@ -93,14 +93,14 @@ def curtain_delay_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         """,
         (production_id,),
     )
-    delays = [int(row["curtain_delay_minutes"]) for row in rows]
+    delays = [int(row["curtain_delay_minutes"]) for row in house_rows]
     return {
         "production_id": production_id,
-        "reports": len(rows),
+        "reports": len(house_rows),
         "late_curtains": sum(1 for delay in delays if delay > 0),
         "worst_delay_minutes": max(delays) if delays else 0,
         "average_delay_minutes": sum(delays) / len(delays) if delays else 0,
-        "total_house": sum(int(row["house_count"]) for row in rows),
+        "total_house": sum(int(row["house_count"]) for row in house_rows),
     }
 
 
@@ -167,7 +167,7 @@ def house_fill_by_venue(conn: Conn) -> list[dict[str, Any]]:
     Fill by venue separates a room that is too big for
     the work from a production that is not selling.
     """
-    rows = query_dicts(
+    house_rows = query_dicts(
         conn,
         """
         SELECT v.code AS venue_code, v.name AS venue_name,
@@ -181,7 +181,7 @@ def house_fill_by_venue(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY v.code
         """,
     )
-    for row in rows:
+    for row in house_rows:
         capacity = int(row["capacity_total"] or 0)
         row["fill_bp"] = int(int(row["house_total"]) * 10000 / capacity) if capacity else 0
-    return rows
+    return house_rows

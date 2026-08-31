@@ -109,8 +109,7 @@ def load_in_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Crew and truck commitment across a production's load-ins."""
     load_rows = query_dicts(
         conn,
-        "SELECT status, crew_size, truck_count FROM production_load_ins"
-        " WHERE production_id = ?",
+        "SELECT status, crew_size, truck_count FROM production_load_ins WHERE production_id = ?",
         (production_id,),
     )
     live = [row for row in load_rows if row["status"] != "cancelled"]

@@ -81,7 +81,7 @@ def record_card_settlement(
 
 def card_fee_summary(conn: Conn, production_id: int) -> dict[str, Any]:
     """Card gross, fees, and fee rate for a production."""
-    rows = query_dicts(
+    card_rows = query_dicts(
         conn,
         """
         SELECT s.gross_cents, s.fees_cents, s.net_cents, s.status
@@ -91,14 +91,14 @@ def card_fee_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         """,
         (production_id,),
     )
-    gross = sum(int(row["gross_cents"]) for row in rows)
-    fees = sum(int(row["fees_cents"]) for row in rows)
+    gross = sum(int(row["gross_cents"]) for row in card_rows)
+    fees = sum(int(row["fees_cents"]) for row in card_rows)
     return {
         "production_id": production_id,
-        "settlements": len(rows),
+        "settlements": len(card_rows),
         "gross_cents": gross,
         "fees_cents": fees,
-        "net_cents": sum(int(row["net_cents"]) for row in rows),
+        "net_cents": sum(int(row["net_cents"]) for row in card_rows),
         "fee_bp": int(fees * 10000 / gross) if gross else 0,
-        "queried": count_status(rows, "queried"),
+        "queried": count_status(card_rows, "queried"),
     }

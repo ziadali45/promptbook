@@ -54,6 +54,17 @@ from promptbook.migrations_core import (
     MIGRATION_88,
     MIGRATION_89,
 )
+from promptbook.migrations_depth import (
+    MIGRATION_44,
+    MIGRATION_45,
+    MIGRATION_46,
+    MIGRATION_47,
+    MIGRATION_48,
+    MIGRATION_49,
+    MIGRATION_50,
+    MIGRATION_51,
+    MIGRATION_52,
+)
 from promptbook.migrations_final import (
     MIGRATION_90,
     MIGRATION_91,
@@ -79,17 +90,6 @@ from promptbook.migrations_final import (
     MIGRATION_111,
     MIGRATION_112,
     MIGRATION_113,
-)
-from promptbook.migrations_depth import (
-    MIGRATION_44,
-    MIGRATION_45,
-    MIGRATION_46,
-    MIGRATION_47,
-    MIGRATION_48,
-    MIGRATION_49,
-    MIGRATION_50,
-    MIGRATION_51,
-    MIGRATION_52,
 )
 from promptbook.migrations_finance import (
     MIGRATION_19,

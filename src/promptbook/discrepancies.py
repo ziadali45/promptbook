@@ -31,9 +31,7 @@ class Discrepancy(TimestampedRecord):
     notes: str
 
 
-_DISCREPANCIES = Family(
-    "box_office_discrepancies", Discrepancy, "box_office_discrepancy"
-)
+_DISCREPANCIES = Family("box_office_discrepancies", Discrepancy, "box_office_discrepancy")
 get_discrepancy = _DISCREPANCIES.get
 list_discrepancies = _DISCREPANCIES.child_lister(
     get_performance,
@@ -101,8 +99,7 @@ def discrepancy_summary(conn: Conn) -> dict[str, Any]:
     """Open and explained till differences across performances."""
     discrepancy_rows = query_dicts(
         conn,
-        "SELECT expected_cents, counted_cents, status"
-        " FROM box_office_discrepancies",
+        "SELECT expected_cents, counted_cents, status FROM box_office_discrepancies",
         (),
     )
     open_rows = [row for row in discrepancy_rows if row["status"] == "open"]
@@ -111,10 +108,7 @@ def discrepancy_summary(conn: Conn) -> dict[str, Any]:
         "open": len(open_rows),
         "explained": count_status(discrepancy_rows, "explained"),
         "open_variance_cents": sum(
-            int(row["counted_cents"]) - int(row["expected_cents"])
-            for row in open_rows
+            int(row["counted_cents"]) - int(row["expected_cents"]) for row in open_rows
         ),
-        "explained_bp": share_bp(
-            len(discrepancy_rows) - len(open_rows), len(discrepancy_rows)
-        ),
+        "explained_bp": share_bp(len(discrepancy_rows) - len(open_rows), len(discrepancy_rows)),
     }

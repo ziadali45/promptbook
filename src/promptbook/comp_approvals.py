@@ -41,8 +41,7 @@ list_comp_approvals = _COMPS.child_lister(
 def _held_seats(conn: Conn, performance_id: int) -> int:
     comp_rows = query_dicts(
         conn,
-        "SELECT seats FROM ticket_comp_approvals WHERE performance_id = ?"
-        " AND status != 'refused'",
+        "SELECT seats FROM ticket_comp_approvals WHERE performance_id = ? AND status != 'refused'",
         (performance_id,),
     )
     return sum(int(row["seats"]) for row in comp_rows)
@@ -111,21 +110,16 @@ def comp_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     performance = get_performance(conn, performance_id)
     comp_rows = query_dicts(
         conn,
-        "SELECT seats, status, reason FROM ticket_comp_approvals"
-        " WHERE performance_id = ?",
+        "SELECT seats, status, reason FROM ticket_comp_approvals WHERE performance_id = ?",
         (performance_id,),
     )
-    approved_seats = sum(
-        int(row["seats"]) for row in comp_rows if row["status"] == "approved"
-    )
+    approved_seats = sum(int(row["seats"]) for row in comp_rows if row["status"] == "approved")
     cap = max(1, performance.capacity // 10)
     return {
         "performance_id": performance_id,
         "requests": len(comp_rows),
         "approved_seats": approved_seats,
-        "pending_seats": sum(
-            int(row["seats"]) for row in comp_rows if row["status"] == "pending"
-        ),
+        "pending_seats": sum(int(row["seats"]) for row in comp_rows if row["status"] == "pending"),
         "cap_seats": cap,
         "cap_used_bp": share_bp(_held_seats(conn, performance_id), cap),
     }

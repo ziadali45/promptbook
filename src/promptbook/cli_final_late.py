@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from promptbook import (
     bill_approvals,
-    cash_counts,
     budget_reviews,
+    cash_counts,
     comp_approvals,
     crew_calls,
     discrepancies,
@@ -26,6 +26,7 @@ from promptbook.cli_core import actor_call, record_handler, require_conn
 from promptbook.cli_specs import ID_ARGS, Leaf, args_with
 
 _PERF = ("performance_id", "int", None)
+# fmt: off
 FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
     ("crew-call", "call a crew department",
      record_handler(lambda a, c: actor_call(
@@ -237,3 +238,4 @@ FINAL_LATE_LEAVES: tuple[Leaf, ...] = (
      record_handler(lambda a, c: warmups.warmup_summary(
          require_conn(c), a.id)), ID_ARGS),
 )
+# fmt: on

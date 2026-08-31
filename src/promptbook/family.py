@@ -9,6 +9,7 @@ them, split out as the family surface grew.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Generic, TypeVar
 
 from promptbook.errors import conflict
@@ -149,7 +150,7 @@ class Family(Generic[T]):
         window: tuple[str, str, str, str] | None = None,
         row_guard: Any = None,
         **options: Any,
-    ) -> Any:
+    ) -> Callable[..., T]:
         """The create-register-record function families repeat."""
 
         def create(conn: Conn, *, actor: str, now: Stamp = None, **values: Any) -> T:

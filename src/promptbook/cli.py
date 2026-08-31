@@ -49,6 +49,8 @@ from promptbook.cli_depth import (
     INSTALMENT_LEAVES,
     LICENCE_LEAVES,
 )
+from promptbook.cli_final_depth import FINAL_DEPTH_LEAVES
+from promptbook.cli_final_late import FINAL_LATE_LEAVES
 from promptbook.cli_finance import (
     ACCOUNT_LEAVES,
     BILL_LEAVES,
@@ -71,8 +73,6 @@ from promptbook.cli_front import (
     MERCH_SALE_LEAVES,
     SHIFT_LEAVES,
 )
-from promptbook.cli_final_depth import FINAL_DEPTH_LEAVES
-from promptbook.cli_final_late import FINAL_LATE_LEAVES
 from promptbook.cli_front_depth import FRONT_DEPTH_LEAVES
 from promptbook.cli_funding import (
     DONATION_LEAVES,

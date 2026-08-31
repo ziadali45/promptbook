@@ -97,7 +97,7 @@ def mark_guest_arrived(
 
 def guest_list_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Listed parties, seats held, arrivals, and no-shows."""
-    rows = query_dicts(
+    guest_rows = query_dicts(
         conn,
         """
         SELECT host, seats, status
@@ -106,15 +106,15 @@ def guest_list_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    arrived = [row for row in rows if row["status"] == "arrived"]
-    no_show = [row for row in rows if row["status"] == "no_show"]
+    arrived = [row for row in guest_rows if row["status"] == "arrived"]
+    no_show = [row for row in guest_rows if row["status"] == "no_show"]
     return {
         "performance_id": performance_id,
-        "parties": len(rows),
-        "seats_held": sum(int(row["seats"]) for row in rows),
+        "parties": len(guest_rows),
+        "seats_held": sum(int(row["seats"]) for row in guest_rows),
         "arrived_parties": len(arrived),
         "arrived_seats": sum(int(row["seats"]) for row in arrived),
         "no_show_parties": len(no_show),
         "no_show_seats": sum(int(row["seats"]) for row in no_show),
-        "hosts": len({str(row["host"]) for row in rows if str(row["host"]).strip()}),
+        "hosts": len({str(row["host"]) for row in guest_rows if str(row["host"]).strip()}),
     }

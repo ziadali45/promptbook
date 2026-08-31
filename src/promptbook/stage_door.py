@@ -98,7 +98,7 @@ def sign_out_stage_door(
 
 def stage_door_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
     """Signed in, still inside, and earliest arrival."""
-    rows = query_dicts(
+    door_rows = query_dicts(
         conn,
         """
         SELECT person_id, signed_in_at, status
@@ -108,13 +108,13 @@ def stage_door_summary(conn: Conn, performance_id: int) -> dict[str, Any]:
         """,
         (performance_id,),
     )
-    inside = [row for row in rows if row["status"] == "in_building"]
+    inside = [row for row in door_rows if row["status"] == "in_building"]
     return {
         "performance_id": performance_id,
-        "signins": len(rows),
-        "people": len({int(row["person_id"]) for row in rows}),
+        "signins": len(door_rows),
+        "people": len({int(row["person_id"]) for row in door_rows}),
         "in_building": len(inside),
-        "signed_out": count_status(rows, "signed_out"),
-        "earliest_signin": str(rows[0]["signed_in_at"]) if rows else "",
-        "latest_signin": str(rows[-1]["signed_in_at"]) if rows else "",
+        "signed_out": count_status(door_rows, "signed_out"),
+        "earliest_signin": str(door_rows[0]["signed_in_at"]) if door_rows else "",
+        "latest_signin": str(door_rows[-1]["signed_in_at"]) if door_rows else "",
     }

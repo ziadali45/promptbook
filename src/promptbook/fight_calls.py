@@ -106,8 +106,6 @@ def fight_call_summary(conn: Conn, production_id: int) -> dict[str, Any]:
         "fight_calls": len(fight_rows),
         "completed": len(done),
         "combat_minutes": sum(int(row["duration_minutes"]) for row in done),
-        "largest_call": max(
-            (int(row["participants"]) for row in fight_rows), default=0
-        ),
+        "largest_call": max((int(row["participants"]) for row in fight_rows), default=0),
         "completion_bp": share_bp(len(done), len(fight_rows)),
     }

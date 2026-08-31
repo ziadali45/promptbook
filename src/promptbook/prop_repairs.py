@@ -111,14 +111,14 @@ def close_prop_repair(
 
 def prop_repair_summary(conn: Conn) -> dict[str, Any]:
     """Repair volume, cost, and time out of service."""
-    rows = query_dicts(
+    repair_rows = query_dicts(
         conn,
         """
         SELECT reported_on, repaired_on, cost_cents, status
         FROM prop_repairs
         """,
     )
-    repaired = [row for row in rows if row["status"] == "repaired"]
+    repaired = [row for row in repair_rows if row["status"] == "repaired"]
     spans = [
         (
             parse_date("repaired_on", str(row["repaired_on"]))
@@ -127,10 +127,10 @@ def prop_repair_summary(conn: Conn) -> dict[str, Any]:
         for row in repaired
     ]
     return {
-        "repairs": len(rows),
-        "open_repairs": count_status(rows, "reported"),
-        "written_off": count_status(rows, "written_off"),
-        "cost_cents": sum(int(row["cost_cents"]) for row in rows),
+        "repairs": len(repair_rows),
+        "open_repairs": count_status(repair_rows, "reported"),
+        "written_off": count_status(repair_rows, "written_off"),
+        "cost_cents": sum(int(row["cost_cents"]) for row in repair_rows),
         "average_days_out": sum(spans) / len(spans) if spans else 0,
         "slowest_days_out": max(spans) if spans else 0,
     }

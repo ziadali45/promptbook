@@ -40,8 +40,7 @@ list_grant_claims = _CLAIMS.child_lister(
 def _claimed_total(conn: Conn, grant_id: int) -> int:
     claim_rows = query_dicts(
         conn,
-        "SELECT amount_cents FROM grant_claims WHERE grant_id = ?"
-        " AND status != 'rejected'",
+        "SELECT amount_cents FROM grant_claims WHERE grant_id = ? AND status != 'rejected'",
         (grant_id,),
     )
     return sum(int(row["amount_cents"]) for row in claim_rows)
@@ -100,9 +99,7 @@ def decide_grant_claim(
     )
 
 
-def pay_grant_claim(
-    conn: Conn, claim_id: int, *, actor: str, now: Stamp = None
-) -> GrantClaim:
+def pay_grant_claim(conn: Conn, claim_id: int, *, actor: str, now: Stamp = None) -> GrantClaim:
     """Mark an approved grant claim as paid by the funder."""
     claim = get_grant_claim(conn, claim_id)
     if claim.status != "approved":
@@ -118,9 +115,7 @@ def grant_claim_summary(conn: Conn, grant_id: int) -> dict[str, Any]:
         "SELECT status, amount_cents FROM grant_claims WHERE grant_id = ?",
         (grant_id,),
     )
-    paid = sum(
-        int(row["amount_cents"]) for row in claim_rows if row["status"] == "paid"
-    )
+    paid = sum(int(row["amount_cents"]) for row in claim_rows if row["status"] == "paid")
     claimed = _claimed_total(conn, grant_id)
     return {
         "grant_id": grant_id,
