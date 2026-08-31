@@ -33,4 +33,4 @@ def test_ci_publishes_coverage_artifact() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "coverage xml" in workflow
     assert "upload-artifact" in workflow
-    assert "coverage-xml" in workflow
+    assert "coverage-reports" in workflow
