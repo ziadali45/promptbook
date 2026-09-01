@@ -53,3 +53,58 @@ def test_finance_guards(db: sqlite3.Connection) -> None:
         counted_by="priya",
         expected_cents=-1,
         counted_cents=100,
+    )
+    bill = act(
+        create_bill,
+        db,
+        supplier="Props Co",
+        received_on="2027-03-01",
+        due_on="2027-03-31",
+        amount_cents="100.00",
+        category="props",
+    )
+    refuses(
+        "approval_approver",
+        approve_bill,
+        db,
+        bill.id,
+        approver=" ",
+        decided_on="2027-03-05",
+    )
+    invoice = act(
+        create_invoice,
+        db,
+        code="INV-GUARD",
+        customer="School",
+        issued_on="2027-03-01",
+        due_on="2027-03-31",
+        amount_cents="100.00",
+    )
+    refuses(
+        "reminder_channel",
+        send_invoice_reminder,
+        db,
+        invoice.id,
+        sent_on="2027-04-02",
+        channel="pigeon",
+    )
+    refuses(
+        "plan_instalments",
+        create_payment_plan,
+        db,
+        invoice.id,
+        instalments=25,
+        first_due_on="2027-04-15",
+    )
+    grant = act(
+        create_grant,
+        db,
+        code="G-GUARD",
+        funder="Arts Council",
+        restricted=False,
+        purpose="general",
+        amount_cents="1000.00",
+    )
+    refuses(
+        "claim_amount",
+        submit_grant_claim,
