@@ -108,3 +108,58 @@ def test_finance_guards(db: sqlite3.Connection) -> None:
     refuses(
         "claim_amount",
         submit_grant_claim,
+        db,
+        grant.id,
+        claimed_on="2027-03-10",
+        amount_cents=0,
+        evidence_ref="receipts",
+    )
+
+
+def test_production_guards(db: sqlite3.Connection, show: Production) -> None:
+    refuses(
+        "royalty_period",
+        draft_royalty_statement,
+        db,
+        show.id,
+        period_label=" ",
+        gross_cents=100,
+        rate_bp=800,
+    )
+    refuses(
+        "royalty_gross",
+        draft_royalty_statement,
+        db,
+        show.id,
+        period_label="2027-03",
+        gross_cents=-1,
+        rate_bp=800,
+    )
+    refuses(
+        "photo_scenes",
+        plan_photo_call,
+        db,
+        show.id,
+        called_on="2027-02-27",
+        scenes_planned=0,
+    )
+    refuses(
+        "review_reviewer",
+        review_production_budget,
+        db,
+        show.id,
+        reviewed_on="2027-03-15",
+        reviewer=" ",
+    )
+    venue = act(create_venue, db, code="VEN-GUARD", name="Grand", capacity=100)
+    refuses(
+        "load_in_size",
+        plan_load_in,
+        db,
+        show.id,
+        venue.id,
+        load_in_on="2027-02-24",
+        crew_size=-1,
+    )
+    person = make_person(db)
+    refuses(
