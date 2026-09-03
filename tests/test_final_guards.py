@@ -218,3 +218,58 @@ def test_production_guards(db: sqlite3.Connection, show: Production) -> None:
         rehearsal.id,
         layout="studio",
         chairs=-1,
+    )
+    refuses(
+        "warmup_kind",
+        plan_warmup,
+        db,
+        rehearsal.id,
+        kind="yoga",
+    )
+    refuses(
+        "warmup_counts",
+        plan_warmup,
+        db,
+        rehearsal.id,
+        minutes=-5,
+    )
+    scene = act(
+        create_scene,
+        db,
+        show.id,
+        act_number=1,
+        scene_number=1,
+        title="Opening",
+    )
+    refuses(
+        "timing_seconds",
+        record_scene_timing,
+        db,
+        rehearsal.id,
+        scene.id,
+        timed_seconds=0,
+    )
+    refuses(
+        "timing_target",
+        record_scene_timing,
+        db,
+        rehearsal.id,
+        scene.id,
+        timed_seconds=60,
+        target_seconds=-1,
+    )
+
+
+def test_performance_guards(db: sqlite3.Connection) -> None:
+    production_id, performance_id = make_performance(db, capacity=100)
+    refuses(
+        "shift_cashier",
+        open_box_office_shift,
+        db,
+        performance_id,
+        cashier=" ",
+        opened_at="18:00",
+        expected_cents=1000,
+    )
+    refuses(
+        "shift_expected",
