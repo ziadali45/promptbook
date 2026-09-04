@@ -273,3 +273,34 @@ def test_performance_guards(db: sqlite3.Connection) -> None:
     )
     refuses(
         "shift_expected",
+        open_box_office_shift,
+        db,
+        performance_id,
+        cashier="priya",
+        opened_at="18:00",
+        expected_cents=-1,
+    )
+    refuses(
+        "crew_department",
+        call_crew,
+        db,
+        performance_id,
+        department="catering",
+        call_at="18:00",
+        headcount=2,
+    )
+    refuses(
+        "crew_headcount",
+        call_crew,
+        db,
+        performance_id,
+        department="stage",
+        call_at="18:00",
+        headcount=0,
+    )
+    refuses(
+        "comp_reason",
+        request_comp_tickets,
+        db,
+        performance_id,
+        seats=2,
