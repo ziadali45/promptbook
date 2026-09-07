@@ -13,8 +13,8 @@ from promptbook.timeutil import parse_date
 
 
 def _sum(conn: Conn, sql: str, params: tuple[Any, ...]) -> int:
-    rows = query_dicts(conn, sql, params)
-    return int(rows[0]["total"] or 0) if rows else 0
+    finance_rows = query_dicts(conn, sql, params)
+    return int(finance_rows[0]["total"] or 0) if finance_rows else 0
 
 
 def cashflow_forecast(conn: Conn, *, as_of: str, weeks: int = 8) -> list[dict[str, Any]]:
@@ -27,7 +27,7 @@ def cashflow_forecast(conn: Conn, *, as_of: str, weeks: int = 8) -> list[dict[st
     if not 1 <= weeks <= 52:
         raise validation("weeks_invalid", "weeks must be 1..52")
     start = parse_date("as_of", as_of)
-    rows: list[dict[str, Any]] = []
+    finance_rows: list[dict[str, Any]] = []
     for index in range(weeks):
         week_start = start + timedelta(days=7 * index)
         week_end = week_start + timedelta(days=6)
@@ -49,7 +49,7 @@ def cashflow_forecast(conn: Conn, *, as_of: str, weeks: int = 8) -> list[dict[st
             """,
             (lower, week_end.isoformat()),
         )
-        rows.append(
+        finance_rows.append(
             {
                 "week_start": week_start.isoformat(),
                 "inflow_cents": inflow,
@@ -57,7 +57,7 @@ def cashflow_forecast(conn: Conn, *, as_of: str, weeks: int = 8) -> list[dict[st
                 "net_cents": inflow - outflow,
             }
         )
-    return rows
+    return finance_rows
 
 
 def production_pnl(conn: Conn, production_id: int) -> dict[str, Any]:
@@ -466,7 +466,7 @@ def production_margin_ranking(conn: Conn) -> list[dict[str, Any]]:
     recorded spend — because its job is to start the
     conversation about which shows carry the season.
     """
-    rows = query_dicts(
+    finance_rows = query_dicts(
         conn,
         """
         SELECT p.id AS production_id, p.code, p.title,
@@ -480,7 +480,7 @@ def production_margin_ranking(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     ranked = []
-    for row in rows:
+    for row in finance_rows:
         margin = int(row["gross_cents"]) - int(row["actual_cents"])
         ranked.append({**row, "margin_cents": margin})
     ranked.sort(key=lambda item: (-int(item["margin_cents"]), str(item["code"])))

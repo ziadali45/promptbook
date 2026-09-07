@@ -130,7 +130,7 @@ list_instalments = _INSTALMENTS.child_lister(
 
 
 def _scheduled_cents(conn: Conn, commission_id: int) -> int:
-    rows = query_dicts(
+    commission_rows = query_dicts(
         conn,
         """
         SELECT COALESCE(SUM(amount_cents), 0) AS scheduled
@@ -139,7 +139,7 @@ def _scheduled_cents(conn: Conn, commission_id: int) -> int:
         """,
         (commission_id,),
     )
-    return int(rows[0]["scheduled"])
+    return int(commission_rows[0]["scheduled"])
 
 
 def schedule_instalment(

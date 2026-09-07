@@ -126,7 +126,7 @@ def dormant_accounts(conn: Conn, *, as_of: str, quiet_days: int = 180) -> list[d
     reference = parse_date("as_of", as_of)
     if quiet_days <= 0:
         raise conflict("quiet_days_required", "quiet_days must be positive")
-    rows = query_dicts(
+    ledger_rows = query_dicts(
         conn,
         """
         SELECT a.id AS account_id, a.code, a.name, a.kind,
@@ -142,7 +142,7 @@ def dormant_accounts(conn: Conn, *, as_of: str, quiet_days: int = 180) -> list[d
         """,
     )
     dormant = []
-    for row in rows:
+    for row in ledger_rows:
         last = row["last_entry_on"]
         if last is None:
             row["quiet_days"] = None
@@ -184,7 +184,7 @@ def account_kind_totals(conn: Conn) -> list[dict[str, Any]]:
     check that income, expense, asset, and liability
     postings are landing in the right families.
     """
-    rows = query_dicts(
+    ledger_rows = query_dicts(
         conn,
         """
         SELECT a.kind,
@@ -202,9 +202,9 @@ def account_kind_totals(conn: Conn) -> list[dict[str, Any]]:
         ORDER BY a.kind
         """,
     )
-    for row in rows:
+    for row in ledger_rows:
         row["net_cents"] = int(row["debit_cents"]) - int(row["credit_cents"])
-    return rows
+    return ledger_rows
 
 
 def posting_weekday_pattern(conn: Conn) -> list[dict[str, Any]]:
@@ -214,7 +214,7 @@ def posting_weekday_pattern(conn: Conn) -> list[dict[str, Any]]:
     up unpaid; the pattern is a workload signal as much
     as a finance one.
     """
-    rows = query_dicts(
+    ledger_rows = query_dicts(
         conn,
         """
         SELECT entry_on FROM journal_entries
@@ -223,7 +223,7 @@ def posting_weekday_pattern(conn: Conn) -> list[dict[str, Any]]:
     )
     names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
     counts = [0] * 7
-    for row in rows:
+    for row in ledger_rows:
         counts[parse_date("entry_on", str(row["entry_on"])).weekday()] += 1
     total = sum(counts)
     return [
