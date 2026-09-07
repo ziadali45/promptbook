@@ -304,3 +304,34 @@ def test_performance_guards(db: sqlite3.Connection) -> None:
         db,
         performance_id,
         seats=2,
+        reason="family",
+    )
+    refuses(
+        "hold_party",
+        hold_latecomer_seats,
+        db,
+        performance_id,
+        party_name=" ",
+        held_until="19:45",
+        seats=2,
+    )
+    refuses(
+        "discrepancy_amounts",
+        report_discrepancy,
+        db,
+        performance_id,
+        reported_on="2027-03-02",
+        expected_cents=-1,
+        counted_cents=100,
+    )
+    role = make_role(db, production_id)
+    cover = make_person(db, code="PER-COVER", name="Cover")
+    refuses(
+        "swap_reason",
+        confirm_understudy_swap,
+        db,
+        performance_id,
+        role.id,
+        cover.id,
+        reason="holiday",
+    )
