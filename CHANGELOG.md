@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [1.0.1] - 2024-12-28
+
+### Fixed
+
+- CI coverage artifact assertion now matches the
+  published `coverage-reports` artifact name; final
+  depth guard-refusal tests cover the validation
+  branches of the last registers.
+
 ## [1.0.0] - 2024-12-28
 
 ### Added

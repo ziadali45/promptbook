@@ -165,7 +165,7 @@ def customer_concentration(conn: Conn) -> dict[str, Any]:
     invoices is a credit risk the ageing buckets do not
     show; this names the largest exposure and its share.
     """
-    rows = query_dicts(
+    receivable_rows = query_dicts(
         conn,
         """
         SELECT customer,
@@ -177,15 +177,15 @@ def customer_concentration(conn: Conn) -> dict[str, Any]:
         ORDER BY outstanding_cents DESC, customer
         """,
     )
-    total = sum(int(row["outstanding_cents"]) for row in rows)
-    largest = rows[0] if rows else None
+    total = sum(int(row["outstanding_cents"]) for row in receivable_rows)
+    largest = receivable_rows[0] if receivable_rows else None
     return {
-        "customers": len(rows),
+        "customers": len(receivable_rows),
         "outstanding_cents": total,
         "largest_customer": largest["customer"] if largest else None,
         "largest_cents": int(largest["outstanding_cents"]) if largest else 0,
         "largest_share_bp": share_bp(int(largest["outstanding_cents"]) if largest else 0, total),
-        "by_customer": rows,
+        "by_customer": receivable_rows,
     }
 
 
@@ -280,7 +280,7 @@ def invoice_size_bands(conn: Conn) -> list[dict[str, Any]]:
     ones need a mail merge. The bands keep the chase
     strategy honest about which problem it has.
     """
-    rows = query_dicts(
+    receivable_rows = query_dicts(
         conn,
         """
         SELECT amount_cents - paid_cents AS outstanding_cents
@@ -288,7 +288,7 @@ def invoice_size_bands(conn: Conn) -> list[dict[str, Any]]:
         """,
     )
     bands = {"under_100": [0, 0], "100_to_1000": [0, 0], "over_1000": [0, 0]}
-    for row in rows:
+    for row in receivable_rows:
         owed = int(row["outstanding_cents"])
         label = "under_100" if owed < 10000 else "100_to_1000" if owed <= 100000 else "over_1000"
         bands[label][0] += 1

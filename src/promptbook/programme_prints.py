@@ -80,7 +80,7 @@ def record_programme_print(
 
 def programme_waste(conn: Conn, production_id: int) -> dict[str, Any]:
     """Printed against distributed programmes for a production."""
-    rows = query_dicts(
+    programme_rows = query_dicts(
         conn,
         """
         SELECT pp.printed_count, pp.distributed_count, pp.unit_cost_cents
@@ -90,22 +90,22 @@ def programme_waste(conn: Conn, production_id: int) -> dict[str, Any]:
         """,
         (production_id,),
     )
-    printed = sum(int(row["printed_count"]) for row in rows)
-    distributed = sum(int(row["distributed_count"]) for row in rows)
+    printed = sum(int(row["printed_count"]) for row in programme_rows)
+    distributed = sum(int(row["distributed_count"]) for row in programme_rows)
     waste = printed - distributed
     return {
         "production_id": production_id,
-        "print_runs": len(rows),
+        "print_runs": len(programme_rows),
         "printed": printed,
         "distributed": distributed,
         "waste": waste,
         "waste_bp": int(waste * 10000 / printed) if printed else 0,
         "print_cost_cents": sum(
-            int(row["printed_count"]) * int(row["unit_cost_cents"]) for row in rows
+            int(row["printed_count"]) * int(row["unit_cost_cents"]) for row in programme_rows
         ),
         "waste_cost_cents": sum(
             (int(row["printed_count"]) - int(row["distributed_count"]))
             * int(row["unit_cost_cents"])
-            for row in rows
+            for row in programme_rows
         ),
     }

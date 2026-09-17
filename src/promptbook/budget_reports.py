@@ -41,10 +41,10 @@ def budget_variance(conn: Conn, production_id: int) -> list[dict[str, Any]]:
 
 
 def budget_totals(conn: Conn, production_id: int) -> dict[str, Any]:
-    rows = budget_variance(conn, production_id)
-    totals: dict[str, Any] = {"production_id": production_id, "categories": len(rows)}
+    budget_rows = budget_variance(conn, production_id)
+    totals: dict[str, Any] = {"production_id": production_id, "categories": len(budget_rows)}
     for field in ("planned_cents", "committed_cents", "actual_cents", "variance_cents"):
-        totals[field] = sum(int(row[field]) for row in rows)
+        totals[field] = sum(int(row[field]) for row in budget_rows)
     return totals
 
 
@@ -96,12 +96,12 @@ def overspend_lines(conn: Conn, production_id: int) -> list[dict[str, Any]]:
 
 def category_share(conn: Conn, production_id: int) -> list[dict[str, Any]]:
     """Each category's share of the planned budget, in bp."""
-    rows = budget_variance(conn, production_id)
-    planned_total = sum(int(row["planned_cents"]) for row in rows)
-    for row in rows:
+    budget_rows = budget_variance(conn, production_id)
+    planned_total = sum(int(row["planned_cents"]) for row in budget_rows)
+    for row in budget_rows:
         planned = int(row["planned_cents"])
         row["share_bp"] = share_bp(planned, planned_total)
-    return rows
+    return budget_rows
 
 
 def forecast_at_completion(conn: Conn, production_id: int) -> dict[str, Any]:
@@ -209,7 +209,7 @@ def approval_coverage(conn: Conn, production_id: int) -> dict[str, Any]:
     is what the producer needs to chase.
     """
     get_production(conn, production_id)
-    rows = query_dicts(
+    budget_rows = query_dicts(
         conn,
         """
         SELECT status, COUNT(*) AS lines, SUM(planned_cents) AS planned_cents
@@ -224,7 +224,7 @@ def approval_coverage(conn: Conn, production_id: int) -> dict[str, Any]:
             "lines": int(row["lines"]),
             "planned_cents": int(row["planned_cents"]),
         }
-        for row in rows
+        for row in budget_rows
     }
     total = sum(entry["planned_cents"] for entry in by_status.values())
     approved = sum(
@@ -249,7 +249,7 @@ def category_concentration(conn: Conn, production_id: int) -> dict[str, Any]:
     that exposure a number instead of a feeling.
     """
     get_production(conn, production_id)
-    rows = query_dicts(
+    budget_rows = query_dicts(
         conn,
         """
         SELECT category, SUM(planned_cents) AS planned_cents
@@ -258,13 +258,13 @@ def category_concentration(conn: Conn, production_id: int) -> dict[str, Any]:
         """,
         (production_id,),
     )
-    planned_total = sum(int(row["planned_cents"]) for row in rows)
-    largest_category = str(rows[0]["category"]) if rows else None
-    largest_cents = int(rows[0]["planned_cents"]) if rows else 0
-    top_three = sum(int(row["planned_cents"]) for row in rows[:3])
+    planned_total = sum(int(row["planned_cents"]) for row in budget_rows)
+    largest_category = str(budget_rows[0]["category"]) if budget_rows else None
+    largest_cents = int(budget_rows[0]["planned_cents"]) if budget_rows else 0
+    top_three = sum(int(row["planned_cents"]) for row in budget_rows[:3])
     return {
         "production_id": production_id,
-        "categories": len(rows),
+        "categories": len(budget_rows),
         "planned_cents": planned_total,
         "largest_category": largest_category,
         "largest_share_bp": share_bp(largest_cents, planned_total),
