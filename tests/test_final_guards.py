@@ -7,13 +7,18 @@ import sqlite3
 from tests.conftest import act, make_performance, make_person, make_role, refuses
 
 from promptbook.bill_approvals import approve_bill
-from promptbook.box_office_shifts import open_box_office_shift
+from promptbook.box_office_shifts import close_box_office_shift, open_box_office_shift
 from promptbook.budget_reviews import review_production_budget
 from promptbook.cash_counts import record_cash_count
 from promptbook.comp_approvals import request_comp_tickets
 from promptbook.crew_calls import call_crew
+from promptbook.design_approvals import approve_design
+from promptbook.director_notes import add_director_note
 from promptbook.discrepancies import report_discrepancy
-from promptbook.fight_calls import schedule_fight_call
+from promptbook.dressing_rooms import assign_dressing_room
+from promptbook.expense_claims import submit_expense_claim
+from promptbook.fight_calls import complete_fight_call, schedule_fight_call
+from promptbook.follow_spots import assign_follow_spot
 from promptbook.grant_claims import submit_grant_claim
 from promptbook.grants import create_grant
 from promptbook.invoice_reminders import send_invoice_reminder
@@ -114,4 +119,37 @@ def test_performance_guards(db: sqlite3.Connection) -> None:
     cover = make_person(db, code="PER-COVER", name="Cover")
     refuses("swap_reason", confirm_understudy_swap, db, performance_id,
             role.id, cover.id, reason="holiday")
+    refuses("comp_seats", request_comp_tickets, db, performance_id, seats=0)
+    shift = act(open_box_office_shift, db, performance_id, cashier="priya",
+                opened_at="18:00", expected_cents=1000)
+    refuses("shift_counted", close_box_office_shift, db, shift.id,
+            closed_at="22:00", counted_cents=-1)
+    refuses("follow_spot_operator", assign_follow_spot, db, performance_id,
+            operator_name=" ")
+    refuses("design_area", approve_design, db, production_id, area="video",
+            approved_on="2027-02-20")
+    refuses("dressing_room_empty", assign_dressing_room, db, production_id,
+            cover.id, room=" ")
+    refuses("expense_category", submit_expense_claim, db, cover.id,
+            submitted_on="2027-03-10", amount_cents="10.00", category=" ")
+
+
+def test_rehearsal_guards(db: sqlite3.Connection, show: Production) -> None:
+    rehearsal = act(schedule_rehearsal, db, show.id, rehearsal_on="2027-02-26",
+                    starts_at="18:00", ends_at="21:00", called_by="director")
+    call = act(schedule_fight_call, db, rehearsal.id, participants=4)
+    refuses("fight_director", complete_fight_call, db, call.id,
+            weapons_checked=True)
+    refuses("director_note_priority", add_director_note, db, rehearsal.id,
+            note="Tighten the duel", priority="urgent")
+
+
+def test_module_entrypoint(monkeypatch) -> None:
+    import runpy
+
+    monkeypatch.setattr("sys.argv", ["promptbook", "version"])
+    try:
+        runpy.run_module("promptbook", run_name="__main__")
+    except SystemExit as exit_error:
+        assert exit_error.code == 0
 # fmt: on
