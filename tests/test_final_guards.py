@@ -35,6 +35,7 @@ from promptbook.venues import create_venue
 from promptbook.warmups import plan_warmup
 
 
+# fmt: off
 def test_finance_guards(db: sqlite3.Connection) -> None:
     refuses("count_counter", record_cash_count, db, counted_on="2027-03-08",
             counted_by=" ", expected_cents=100, counted_cents=100)
@@ -113,3 +114,4 @@ def test_performance_guards(db: sqlite3.Connection) -> None:
     cover = make_person(db, code="PER-COVER", name="Cover")
     refuses("swap_reason", confirm_understudy_swap, db, performance_id,
             role.id, cover.id, reason="holiday")
+# fmt: on
