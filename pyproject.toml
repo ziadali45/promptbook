@@ -9,7 +9,7 @@ description = "Operations management for theatre companies"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Ziad Ali", email = "dev@..dev" }]
+authors = [{ name = "Promptbook Contributors" }]
 keywords = ["theatre", "operations", "cli", "sqlite"]
 dependencies = [
     "prometheus-client>=0.20",

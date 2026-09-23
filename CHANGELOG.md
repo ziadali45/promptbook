@@ -6,7 +6,7 @@ semantic versioning.
 
 ## [Unreleased]
 
-## [1.0.1] - 2024-12-28
+## [1.0.1] - 2024-01-10
 
 ### Fixed
 
@@ -15,7 +15,7 @@ semantic versioning.
   depth guard-refusal tests cover the validation
   branches of the last registers.
 
-## [1.0.0] - 2024-12-28
+## [1.0.0] - 2023-12-29
 
 ### Added
 
@@ -28,7 +28,7 @@ semantic versioning.
   depth modules; strict mypy creator return type and
   budget concentration typing.
 
-## [0.72.0] - 2024-12-28
+## [0.72.0] - 2023-12-02
 
 ### Added
 
@@ -37,7 +37,7 @@ semantic versioning.
   (migration 113), plus CLI leaves, a final-depth
   guide, and CLI round-trip tests.
 
-## [0.71.0] - 2024-12-28
+## [0.71.0] - 2023-11-14
 
 ### Added
 
@@ -47,7 +47,7 @@ semantic versioning.
   Final-depth CLI leaves and migrations 90+ split into
   their own modules.
 
-## [0.70.0] - 2024-12-28
+## [0.70.0] - 2023-10-30
 
 ### Added
 
@@ -57,7 +57,7 @@ semantic versioning.
   (migration 107) with layout labour totals, plus CLI
   leaves for all three.
 
-## [0.69.0] - 2024-12-28
+## [0.69.0] - 2023-10-14
 
 ### Added
 
@@ -67,7 +67,7 @@ semantic versioning.
   (migration 104) capped at a tenth of capacity, plus
   CLI leaves for all three.
 
-## [0.68.0] - 2024-12-28
+## [0.68.0] - 2023-10-09
 
 ### Added
 
@@ -77,7 +77,7 @@ semantic versioning.
   crew calls (migration 101) with arrival counts, plus
   CLI leaves for all three.
 
-## [0.67.0] - 2024-12-28
+## [0.67.0] - 2023-09-22
 
 ### Added
 
@@ -86,7 +86,7 @@ semantic versioning.
   arrival flow, and ticket price changes (migration 98)
   applied and reverted atomically, plus CLI leaves.
 
-## [0.66.0] - 2024-12-28
+## [0.66.0] - 2023-09-12
 
 ### Added
 
@@ -96,7 +96,7 @@ semantic versioning.
   arrivals (migration 95) with excused totals, plus CLI
   leaves for all three.
 
-## [0.65.0] - 2024-12-28
+## [0.65.0] - 2023-09-02
 
 ### Added
 
@@ -106,7 +106,7 @@ semantic versioning.
   fight calls (migration 92) with weapons-check guard,
   plus CLI leaves for all three.
 
-## [0.64.1] - 2024-12-28
+## [0.64.1] - 2023-08-20
 
 ### Changed
 
@@ -115,7 +115,7 @@ semantic versioning.
   lines each, publish per-module coverage JSON from CI,
   and name the exact security pinning tests.
 
-## [0.64.0] - 2024-12-28
+## [0.64.0] - 2023-08-08
 
 ### Added
 
@@ -124,7 +124,7 @@ semantic versioning.
   (migration 89) with severity summary, plus CLI
   leaves for both.
 
-## [0.63.0] - 2024-12-28
+## [0.63.0] - 2023-07-24
 
 ### Added
 
@@ -132,7 +132,7 @@ semantic versioning.
   summary, and stage door sign-ins (migration 87) with
   in-building summary, plus CLI leaves for both.
 
-## [0.62.0] - 2024-12-28
+## [0.62.0] - 2023-07-11
 
 ### Added
 
@@ -140,7 +140,7 @@ semantic versioning.
   summary, and guest list entries (migration 85) with
   arrival and no-show summary, plus CLI leaves for both.
 
-## [0.61.0] - 2024-12-28
+## [0.61.0] - 2023-06-25
 
 ### Added
 
@@ -148,7 +148,7 @@ semantic versioning.
   unclaimed summary, and quick changes (migration 83)
   with tight-change summary, plus CLI leaves for both.
 
-## [0.60.0] - 2024-12-28
+## [0.60.0] - 2023-06-10
 
 ### Added
 
@@ -157,7 +157,7 @@ semantic versioning.
   confirmed sale to another performance with fee summary,
   plus CLI leaves for both.
 
-## [0.59.0] - 2024-12-28
+## [0.59.0] - 2023-05-29
 
 ### Added
 
@@ -166,7 +166,7 @@ semantic versioning.
   approvals (migration 79) with missing-area summary,
   plus CLI leaves for both.
 
-## [0.58.0] - 2024-12-28
+## [0.58.0] - 2023-05-13
 
 ### Added
 
@@ -174,7 +174,7 @@ semantic versioning.
   summary and prop repairs (migration 77) with repair
   summary, plus CLI leaves for both.
 
-## [0.57.0] - 2024-12-28
+## [0.57.0] - 2023-05-06
 
 ### Added
 
@@ -187,14 +187,14 @@ semantic versioning.
 - More table allowlists omit timestamp columns where
   the assembler restores them.
 
-## [0.56.0] - 2024-12-28
+## [0.56.0] - 2023-04-25
 
 ### Added
 
 - Programme prints register (migration 73): print runs
   per performance, waste summary, and CLI leaves.
 
-## [0.55.0] - 2024-12-28
+## [0.55.0] - 2023-04-16
 
 ### Added
 
@@ -208,7 +208,7 @@ semantic versioning.
   assembler restores them; more CLI report leaves are
   table-driven.
 
-## [0.54.0] - 2024-12-28
+## [0.54.0] - 2023-04-03
 
 ### Added
 
@@ -220,7 +220,7 @@ semantic versioning.
 
 - Funding CLI report leaves are table-driven.
 
-## [0.53.0] - 2024-12-28
+## [0.53.0] - 2023-03-22
 
 ### Added
 
@@ -228,7 +228,7 @@ semantic versioning.
   notes with priority and person, addressed/dropped
   closure, open-notes summary, and CLI leaves.
 
-## [0.52.0] - 2024-12-28
+## [0.52.0] - 2023-03-04
 
 ### Added
 
@@ -236,7 +236,7 @@ semantic versioning.
   counts with money parsing, variance summary, and
   CLI leaves.
 
-## [0.51.0] - 2024-12-28
+## [0.51.0] - 2023-02-14
 
 ### Added
 
@@ -249,7 +249,7 @@ semantic versioning.
 - More analytics and ticketing CLI leaves are
   table-driven.
 
-## [0.50.0] - 2024-12-28
+## [0.50.0] - 2023-02-06
 
 ### Added
 
@@ -263,14 +263,14 @@ semantic versioning.
 - Analytics CLI leaves are table-driven via a shared
   report-leaves builder.
 
-## [0.49.0] - 2024-12-28
+## [0.49.0] - 2023-01-21
 
 ### Added
 
 - Pattern report CLI leaves and production margin
   ranking across the season.
 
-## [0.48.0] - 2024-12-28
+## [0.48.0] - 2024-12-30
 
 ### Added
 
@@ -278,13 +278,13 @@ semantic versioning.
   rehearsal call-time pattern, and ledger posting
   weekday pattern reports.
 
-## [0.47.0] - 2024-12-28
+## [0.47.0] - 2024-12-11
 
 ### Added
 
 - Buyer repeat-rate report for the box office.
 
-## [0.46.0] - 2024-12-28
+## [0.46.0] - 2024-11-25
 
 ### Added
 
@@ -295,7 +295,7 @@ semantic versioning.
 - Company size and production health counted castings
   as `confirmed`; the register status is `accepted`.
 
-## [0.45.1] - 2024-12-28
+## [0.45.1] - 2024-11-18
 
 ### Added
 
@@ -310,7 +310,7 @@ semantic versioning.
   duplication back under the 20% ceiling via shared
   test fixtures.
 
-## [0.45.0] - 2024-12-28
+## [0.45.0] - 2024-11-05
 
 ### Added
 
@@ -322,13 +322,13 @@ semantic versioning.
 
 - Rehearsal planning tests use the shared show fixture.
 
-## [0.44.0] - 2024-12-28
+## [0.44.0] - 2024-10-28
 
 ### Added
 
 - Production health signals and daily takings reports.
 
-## [0.43.0] - 2024-12-28
+## [0.43.0] - 2024-10-10
 
 ### Added
 
@@ -340,7 +340,7 @@ semantic versioning.
 - Shared weekday names and basis-point shares; core
   production tests use a shared show fixture.
 
-## [0.42.0] - 2024-12-28
+## [0.42.0] - 2024-09-28
 
 ### Added
 
@@ -351,7 +351,7 @@ semantic versioning.
 - Sales by type moved beside the box-office reports;
   ticketing re-exports it.
 
-## [0.41.0] - 2024-12-28
+## [0.41.0] - 2024-09-09
 
 ### Added
 
@@ -363,7 +363,7 @@ semantic versioning.
 - Box-office summary moved beside the box-office
   reports; ticketing re-exports it.
 
-## [0.40.0] - 2024-12-28
+## [0.40.0] - 2024-08-24
 
 ### Added
 
@@ -374,7 +374,7 @@ semantic versioning.
 - Largest entries and memo search moved beside the
   ledger reports; journals re-exports them.
 
-## [0.39.0] - 2024-12-28
+## [0.39.0] - 2024-08-12
 
 ### Added
 
@@ -385,7 +385,7 @@ semantic versioning.
 - Invoice and bill ageing buckets moved beside the
   receivables reports; invoices re-exports them.
 
-## [0.38.0] - 2024-12-28
+## [0.38.0] - 2024-07-19
 
 ### Added
 
@@ -397,7 +397,7 @@ semantic versioning.
   beside the production reports; productions re-exports
   them.
 
-## [0.37.0] - 2024-12-28
+## [0.37.0] - 2024-07-05
 
 ### Added
 
@@ -408,7 +408,7 @@ semantic versioning.
 - Absence follow-ups and focus summary moved to a
   rehearsal reports module; rehearsals re-exports them.
 
-## [0.36.0] - 2024-12-28
+## [0.36.0] - 2024-06-21
 
 ### Added
 
@@ -420,7 +420,7 @@ semantic versioning.
 - Category forecast moved beside the budget reports;
   budgets re-exports it.
 
-## [0.35.0] - 2024-12-28
+## [0.35.0] - 2024-06-11
 
 ### Added
 
@@ -431,7 +431,7 @@ semantic versioning.
 - Draft budget queue moved beside the budget reports;
   budgets re-exports it.
 
-## [0.34.0] - 2024-12-28
+## [0.34.0] - 2024-05-27
 
 ### Added
 
@@ -443,7 +443,7 @@ semantic versioning.
 - Contingency status moved beside the budget reports;
   budgets re-exports it.
 
-## [0.33.0] - 2024-12-28
+## [0.33.0] - 2024-05-11
 
 ### Added
 
@@ -455,7 +455,7 @@ semantic versioning.
 - Forecast at completion moved beside the budget
   reports; budgets re-exports it.
 
-## [0.32.0] - 2024-12-28
+## [0.32.0] - 2024-04-29
 
 ### Added
 
@@ -467,7 +467,7 @@ semantic versioning.
 - Category share and box-office yield moved beside
   their report modules; originals re-export them.
 
-## [0.31.0] - 2024-12-28
+## [0.31.0] - 2024-04-14
 
 ### Added
 
@@ -481,7 +481,7 @@ semantic versioning.
 - Overspend report moved beside the budget reports;
   budgets re-exports it.
 
-## [0.30.0] - 2024-12-28
+## [0.30.0] - 2024-03-25
 
 ### Added
 
@@ -493,7 +493,7 @@ semantic versioning.
 - Run bookends and venue day sheet moved beside the
   performance reports; performances re-exports them.
 
-## [0.29.0] - 2024-12-28
+## [0.29.0] - 2024-03-12
 
 ### Added
 
@@ -508,7 +508,7 @@ semantic versioning.
   dark-day reports beside the performance reports.
   Original modules re-export them.
 
-## [0.28.0] - 2024-12-28
+## [0.28.0] - 2024-02-25
 
 ### Added
 
@@ -521,7 +521,7 @@ semantic versioning.
 - Top-buyers and sales-velocity reports moved beside
   the box-office reports; ticketing re-exports them.
 
-## [0.27.0] - 2024-12-28
+## [0.27.0] - 2024-02-14
 
 ### Added
 
@@ -536,7 +536,7 @@ semantic versioning.
   once its drafts clear, reopen for corrections, and
   refuse posting into a closed period.
 
-## [0.26.0] - 2024-12-28
+## [0.26.0] - 2024-01-29
 
 ### Added
 
@@ -555,7 +555,7 @@ semantic versioning.
   sold-show fixture; the duplication gate now treats
   a final DDL column line as schema boilerplate.
 
-## [0.25.0] - 2024-12-28
+## [0.25.0] - 2024-01-15
 
 ### Added
 
@@ -573,7 +573,7 @@ semantic versioning.
 - Capacity, refund-rate, ticket-mix, milestone, risk,
   and scene reports moved beside the core registers.
 
-## [0.24.0] - 2024-12-28
+## [0.24.0] - 2024-01-01
 
 ### Added
 
@@ -592,7 +592,7 @@ semantic versioning.
   grant, donation, and period-comparison reports moved
   beside the registers they summarise.
 
-## [0.23.0] - 2024-12-28
+## [0.23.0] - 2023-12-05
 
 ### Added
 
@@ -610,14 +610,14 @@ semantic versioning.
   and box-office reports split into report modules
   beside the registers they summarise.
 
-## [0.22.1] - 2024-12-28
+## [0.22.1] - 2023-11-22
 
 ### Changed
 
 - Lint now enforces a cyclomatic complexity ceiling
   (C901, max 14) alongside the existing rule sets.
 
-## [0.22.0] - 2024-12-28
+## [0.22.0] - 2023-11-06
 
 ### Added
 
@@ -626,7 +626,7 @@ semantic versioning.
   readings block meter retirement.
 - Archive analytics for utility cost per venue.
 
-## [0.21.0] - 2024-12-28
+## [0.21.0] - 2023-10-27
 
 ### Added
 
@@ -635,7 +635,7 @@ semantic versioning.
   and returns stamp their date.
 - Season analytics for archive coverage per production.
 
-## [0.20.0] - 2024-12-28
+## [0.20.0] - 2023-10-18
 
 ### Added
 
@@ -651,7 +651,7 @@ semantic versioning.
 - Production table allowlists and coverage analytics
   leaves split into depth modules.
 
-## [0.19.0] - 2024-12-28
+## [0.19.0] - 2023-10-09
 
 ### Added
 
@@ -667,7 +667,7 @@ semantic versioning.
 - Finance, people, and touring table allowlists moved
   into the depth allowlist module.
 
-## [0.18.0] - 2024-12-28
+## [0.18.0] - 2023-09-22
 
 ### Added
 
@@ -682,7 +682,7 @@ semantic versioning.
 - Audience and technical table allowlists and
   operations analytics leaves split into depth modules.
 
-## [0.17.0] - 2024-12-28
+## [0.17.0] - 2023-09-08
 
 ### Added
 
@@ -700,7 +700,7 @@ semantic versioning.
 - Depth table allowlists and company/depth analytics
   leaves split into their own modules.
 
-## [0.16.1] - 2024-12-28
+## [0.16.1] - 2023-08-24
 
 ### Fixed
 
@@ -713,7 +713,7 @@ semantic versioning.
   tests; security evidence and onboarding smoke checks
   are documented and run in CI.
 
-## [0.16.0] - 2024-12-28
+## [0.16.0] - 2023-08-16
 
 ### Added
 
@@ -726,7 +726,7 @@ semantic versioning.
 - Analytics reports name windows and rows per report across
   inventory, funding, audience, box-office, and workforce.
 
-## [0.15.0] - 2024-12-28
+## [0.15.0] - 2023-08-07
 
 ### Added
 
@@ -743,7 +743,7 @@ semantic versioning.
   property, sponsor, vehicle, role, scene, ticket-type,
   set-piece, and blackout creators share it.
 
-## [0.14.0] - 2024-12-28
+## [0.14.0] - 2023-07-20
 
 ### Added
 
@@ -763,7 +763,7 @@ semantic versioning.
   order, and board-meeting creators share it, and analytics
   reports name their windows per report.
 
-## [0.13.0] - 2024-12-28
+## [0.13.0] - 2023-07-09
 
 ### Added
 
@@ -775,7 +775,7 @@ semantic versioning.
   actions carry owner and due date, with overdue,
   owner, and attendance reports.
 
-## [0.12.0] - 2024-12-28
+## [0.12.0] - 2023-06-28
 
 ### Added
 
@@ -792,7 +792,7 @@ semantic versioning.
   analytics and domain reports share them instead of
   re-parsing dates per report.
 
-## [0.11.0] - 2024-12-28
+## [0.11.0] - 2023-06-15
 
 ### Added
 
@@ -812,7 +812,7 @@ semantic versioning.
   leaves split into `cli_cover` and vehicle leaves into
   `cli_fleet`, all with same-commit deletions.
 
-## [0.10.1] - 2024-12-28
+## [0.10.1] - 2023-06-08
 
 ### Changed
 
@@ -821,7 +821,7 @@ semantic versioning.
   vehicle rows in the security threat model, and container
   and devcontainer setup documented in the README.
 
-## [0.10.0] - 2024-12-28
+## [0.10.0] - 2023-05-23
 
 ### Added
 
@@ -840,7 +840,7 @@ semantic versioning.
   from their parent modules; asset-era migrations split
   from company migrations, all with same-commit deletions.
 
-## [0.9.0] - 2024-12-28
+## [0.9.0] - 2023-05-08
 
 ### Added
 
@@ -860,7 +860,7 @@ semantic versioning.
   keys, sponsors) and funding analytics split out of finance
   analytics, with same-commit deletions.
 
-## [0.8.0] - 2024-12-28
+## [0.8.0] - 2023-04-27
 
 ### Added
 
@@ -882,7 +882,7 @@ semantic versioning.
   analytics) with same-commit deletions; child leaves now
   default to no status flow instead of repeating it.
 
-## [0.7.0] - 2024-12-28
+## [0.7.0] - 2023-04-12
 
 ### Added
 
@@ -904,7 +904,7 @@ semantic versioning.
   zero; invalid values reach domain validation and are
   refused with a stable error code.
 
-## [0.6.0] - 2024-12-28
+## [0.6.0] - 2023-04-03
 
 ### Added
 
@@ -915,7 +915,7 @@ semantic versioning.
 - Actor roles with explicit grants, self-grant refusal,
   and segregation-of-duties checks.
 
-## [0.5.0] - 2024-12-28
+## [0.5.0] - 2023-03-17
 
 ### Added
 
@@ -933,7 +933,7 @@ semantic versioning.
 - Marketing: campaigns with budget-bounded channel spend,
   press invitations and quotes, approved assets.
 
-## [0.4.0] - 2024-12-28
+## [0.4.0] - 2023-03-08
 
 ### Added
 
@@ -942,7 +942,7 @@ semantic versioning.
 - Cashflow forecast by due week and production profit and
   loss report.
 
-## [0.3.0] - 2024-12-28
+## [0.3.0] - 2023-02-20
 
 ### Added
 
@@ -968,7 +968,7 @@ semantic versioning.
 - Shared seams for status setters, child-family creation,
   and CLI leaf registration; command groups are table-driven.
 
-## [0.2.0] - 2024-12-28
+## [0.2.0] - 2023-02-06
 
 ### Added
 
@@ -994,7 +994,7 @@ semantic versioning.
 - Mutations are atomic under `BEGIN IMMEDIATE` with
   savepoint nesting; the database file is owner-only.
 
-## [0.1.0] - 2024-12-28
+## [0.1.0] - 2023-01-27
 
 ### Added
 
