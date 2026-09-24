@@ -13,6 +13,7 @@ from typing import Any
 from promptbook.analytics_common import share_bp
 from promptbook.errors import conflict, validation
 from promptbook.family import Family, TimestampedRecord
+from promptbook.permissions import check_segregation
 from promptbook.store import Conn, Stamp, query_dicts
 from promptbook.ticketing import get_sale
 from promptbook.timeutil import parse_date
@@ -86,6 +87,13 @@ def decide_refund(
     pending = get_refund_request(conn, request_id)
     if pending.status != "pending":
         raise conflict("refund_decided", "refund request is already decided")
+    creator_row = conn.execute(
+        "SELECT actor FROM audit_log WHERE entity = 'refund_request'"
+        " AND entity_id = ? AND action = 'refund_request.created' LIMIT 1",
+        (request_id,),
+    ).fetchone()
+    if creator_row is not None:
+        check_segregation(str(creator_row[0]), actor)
     return _REQUESTS.update(
         conn,
         request_id,
