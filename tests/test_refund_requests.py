@@ -62,7 +62,7 @@ def test_refund_liability(db: sqlite3.Connection) -> None:
     )
     assert claim.amount_cents == 5000
     refuses("refund_unapproved", pay_refund, db, claim.id)
-    act(decide_refund, db, claim.id)
+    act(decide_refund, db, claim.id, actor="finance_lead")
     refuses("refund_decided", decide_refund, db, claim.id)
     act(pay_refund, db, claim.id)
     liability = refund_liability(db)
