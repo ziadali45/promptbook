@@ -18,11 +18,9 @@ from typing import Any
 
 from promptbook.errors import PromptbookError, conflict
 from promptbook.migrations import MIGRATIONS
-from promptbook.observability import get_logger, record_mutation
+from promptbook.observability import record_mutation
 from promptbook.tables import TABLES
 from promptbook.timeutil import now_stamp
-
-_log = get_logger("promptbook.store")
 
 Conn = sqlite3.Connection
 Stamp = str | None

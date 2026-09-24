@@ -28,9 +28,7 @@ from promptbook.cli_specs import (
     spec_values,
 )
 from promptbook.errors import ConflictError, NotFoundError, PromptbookError, ValidationError
-from promptbook.observability import get_logger, init_error_tracking, record_command
-
-_log = get_logger("promptbook.cli")
+from promptbook.observability import init_error_tracking, record_command
 from promptbook.store import Conn
 
 __all__ = [
