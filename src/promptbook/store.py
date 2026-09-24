@@ -8,7 +8,9 @@ multi-row write runs in one transaction via ``mutation``.
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
+import stat
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,8 +18,11 @@ from typing import Any
 
 from promptbook.errors import PromptbookError, conflict
 from promptbook.migrations import MIGRATIONS
+from promptbook.observability import get_logger, record_mutation
 from promptbook.tables import TABLES
 from promptbook.timeutil import now_stamp
+
+_log = get_logger("promptbook.store")
 
 Conn = sqlite3.Connection
 Stamp = str | None
@@ -117,15 +122,21 @@ def apply_migrations(conn: Conn) -> int:
 
 
 def init_db(path: str) -> Conn:
-    parent = Path(path).expanduser().parent
+    p = Path(path).expanduser()
+    if path != ":memory:" and p.exists():
+        if p.is_symlink():
+            raise PromptbookError("database_symlink", "database path is a symlink")
+        if os.name != "nt":
+            mode = p.stat().st_mode
+            if mode & (stat.S_IROTH | stat.S_IWOTH):
+                raise PromptbookError("database_world_readable", "database is world-readable")
+    parent = p.parent
     if str(parent) not in ("", "."):
         parent.mkdir(parents=True, exist_ok=True)
     conn = connect(path)
     apply_migrations(conn)
     if path != ":memory:":
-        # The database holds contact details and buyer emails;
-        # keep it readable only by its owner.
-        Path(path).expanduser().chmod(0o600)
+        p.chmod(0o600)
     return conn
 
 
@@ -197,6 +208,7 @@ def insert_row(conn: Conn, table: str, values: Mapping[str, Any]) -> int:
     cursor = conn.execute(
         f"INSERT INTO {table} ({columns}) VALUES ({placeholders})", tuple(values.values())
     )
+    record_mutation(table)
     return int(cursor.lastrowid or 0)
 
 

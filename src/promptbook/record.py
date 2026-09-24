@@ -108,17 +108,24 @@ def filtered_page(
         raise validation("unknown_column", f"unknown column {order_by}")
     if limit < 1 or limit > 500 or offset < 0:
         raise validation("paging_invalid", "limit must be 1..500, offset >= 0")
+    allowed_cols = TABLES[table]
     clauses: list[str] = []
     params: list[Any] = []
     for field, value in (filters.get("equals") or {}).items():
+        if field not in allowed_cols:
+            raise validation("unknown_column", f"unknown column {field}")
         if value is not None:
             clauses.append(f"{field} = ?")
             params.append(value)
     for field, value in (filters.get("flags") or {}).items():
+        if field not in allowed_cols:
+            raise validation("unknown_column", f"unknown column {field}")
         if value is not None:
             clauses.append(f"{field} = ?")
             params.append(int(value))
     for field, (value, allowed) in (filters.get("choices") or {}).items():
+        if field not in allowed_cols:
+            raise validation("unknown_column", f"unknown column {field}")
         if value is not None:
             if value not in allowed:
                 raise validation(f"{field}_invalid", f"{field} must be one of {allowed}")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
@@ -27,7 +28,7 @@ from promptbook.cli_specs import (
     spec_values,
 )
 from promptbook.errors import ConflictError, NotFoundError, PromptbookError, ValidationError
-from promptbook.observability import record_command
+from promptbook.observability import init_error_tracking, record_command
 from promptbook.store import Conn
 
 __all__ = [
@@ -59,7 +60,8 @@ def require_conn(conn: Conn | None) -> Conn:
 
 
 def actor_call(fn: Callable[..., Any], conn: Conn | None, *args: Any, **values: Any) -> Any:
-    return fn(require_conn(conn), *args, actor="cli", **values)
+    actor = os.environ.get("PROMPTBOOK_ACTOR", "cli")
+    return fn(require_conn(conn), *args, actor=actor, **values)
 
 
 def record_handler(fn: Handler) -> Handler:
@@ -127,6 +129,7 @@ def _serialise(value: Any) -> Any:
 def run(
     argv: list[str] | None, parser: argparse.ArgumentParser, connect: Callable[[str], Conn]
 ) -> int:
+    init_error_tracking()
     args = parser.parse_args(argv)
     handler: Handler | None = getattr(args, "handler", None)
     if handler is None:

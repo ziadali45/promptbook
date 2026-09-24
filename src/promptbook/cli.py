@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from typing import Any
 
 from promptbook import __version__
@@ -294,7 +295,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="promptbook", description="Operations management for theatre companies"
     )
-    parser.add_argument("--database", default="promptbook.db", help="SQLite database path")
+    parser.add_argument(
+        "--database",
+        default=os.environ.get("PROMPTBOOK_DB", "promptbook.db"),
+        help="SQLite database path (env: PROMPTBOOK_DB)",
+    )
+    parser.add_argument(
+        "--actor",
+        default=os.environ.get("PROMPTBOOK_ACTOR", "cli"),
+        help="actor identity for audit log (env: PROMPTBOOK_ACTOR)",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
     init_parser = subparsers.add_parser("init", help="initialise the database")
     init_parser.set_defaults(handler=lambda a, c: {"database": a.database, "initialised": True})
