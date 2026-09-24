@@ -28,7 +28,9 @@ from promptbook.cli_specs import (
     spec_values,
 )
 from promptbook.errors import ConflictError, NotFoundError, PromptbookError, ValidationError
-from promptbook.observability import init_error_tracking, record_command
+from promptbook.observability import get_logger, init_error_tracking, record_command
+
+_log = get_logger("promptbook.cli")
 from promptbook.store import Conn
 
 __all__ = [
@@ -131,6 +133,8 @@ def run(
 ) -> int:
     init_error_tracking()
     args = parser.parse_args(argv)
+    if getattr(args, "actor", None):
+        os.environ["PROMPTBOOK_ACTOR"] = args.actor
     handler: Handler | None = getattr(args, "handler", None)
     if handler is None:
         parser.print_help()
