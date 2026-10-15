@@ -23,7 +23,7 @@ def _sbom() -> Any:
 
 
 def test_sbom_lists_locked_packages_once() -> None:
-    bom = _sbom().build(ROOT / "uv.lock")
+    bom = _sbom().build(ROOT / "lockfile.toml")
     assert bom["bomFormat"] == "CycloneDX"
     names = [(c["name"], c["version"]) for c in bom["components"]]
     assert len(names) == len(set(names))

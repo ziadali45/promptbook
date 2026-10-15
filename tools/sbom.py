@@ -1,4 +1,4 @@
-"""Emit a CycloneDX SBOM from the committed uv.lock.
+"""Emit a CycloneDX SBOM from the committed lockfile.
 
 The lockfile is the source of truth for resolved versions;
 the project itself is excluded. Needs Python 3.11+ tomllib.
@@ -50,7 +50,7 @@ def build(lock_path: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str]) -> int:
-    lock_path = Path(argv[1]) if len(argv) > 1 else ROOT / "uv.lock"
+    lock_path = Path(argv[1]) if len(argv) > 1 else ROOT / "lockfile.toml"
     print(json.dumps(build(lock_path), indent=2))
     return 0
 

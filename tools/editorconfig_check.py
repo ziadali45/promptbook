@@ -2,7 +2,7 @@
 
 Every tracked text file must end with a newline, use LF
 line endings, and carry no trailing whitespace. Binary and
-generated files (uv.lock) are skipped.
+generated files are skipped.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = {"uv.lock"}
+SKIP = {"lockfile.toml"}
 TEXT_SUFFIXES = {
     ".py",
     ".md",

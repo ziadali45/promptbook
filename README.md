@@ -122,7 +122,7 @@ docker run --rm -v promptbook-data:/data promptbook healthcheck
 
 For development, open the repo in the provided
 devcontainer (`.devcontainer/devcontainer.json`): it
-installs uv and runs `pip install -e ".[dev]"` on creation, with
+installs dependencies and runs `pip install -e ".[dev]"` on creation, with
 Ruff and pytest wired into the editor.
 
 ## Usage
@@ -160,7 +160,7 @@ database file itself, which is created owner-only (`0600`).
 ## Deployment
 
 The supported deployment is the container image above or a
-locked `pip install -e .` checkout on any Python 3.10+ host. The
+locked `pip install` checkout on any Python 3.10+ host. The
 database is a single SQLite file: back it up by copying it
 while no command is running, or use the transfer export in
 [Import, export, and backup](docs/transfer.md). Upgrades
