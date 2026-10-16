@@ -17,6 +17,15 @@ dependencies = [
     "structlog>=24.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "coverage>=7.6",
+    "mypy>=1.11",
+    "pip-audit>=2.7",
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
+
 [dependency-groups]
 dev = [
     "coverage>=7.6",
